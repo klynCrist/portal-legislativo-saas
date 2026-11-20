@@ -1,0 +1,44 @@
+{
+  "name": "portal-legislativo-saas",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n painel,site -c blue,green \"npm:dev:painel\" \"npm:dev:site\"",
+    "dev:painel": "npm run dev -w @portal/painel",
+    "dev:site": "npm run dev -w @portal/site",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "biome lint .",
+    "test": "vitest run",
+    "test:integration": "vitest run -c vitest.integration.config.mts",
+    "db:local": "npm run local -w @portal/db",
+    "db:generate": "npm run generate -w @portal/db",
+    "db:migrate": "npm run migrate -w @portal/db",
+    "db:seed": "npm run seed -w @portal/db",
+    "auth:schema": "npm run schema -w @portal/auth",
+    "auth:superadmin": "npm run superadmin -w @portal/auth",
+    "postinstall": "npm run generate -w @portal/db"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "concurrently": "^9",
+    "typescript": "^5",
+    "vitest": "^4.1.8"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "@embedded-postgres/windows-x64@17.12.0-beta.19": true,
+    "@embedded-postgres/linux-x64@17.12.0-beta.19": true,
+    "esbuild@0.28.2": true
+  }
+}

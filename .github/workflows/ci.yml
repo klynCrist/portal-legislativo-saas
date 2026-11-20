@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # O postinstall gera o Prisma Client.
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (Biome)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Testes de unidade
+        run: npm test
+
+      # Sobe um PostgreSQL embutido e descartável: não precisa de serviço nem de secret.
+      - name: Testes de integração (RLS e isolamento entre órgãos)
+        run: npm run test:integration
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    needs: verificar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Imagem do painel
+        run: docker build -f apps/painel/Dockerfile -t portal-painel:ci .
+
+      - name: Imagem da vitrine
+        run: docker build -f apps/site/Dockerfile -t portal-site:ci .
+
+      # Sem banco: só confere que o container sobe e que o proxy responde.
+      - name: Vitrine sobe e manda /admin para o painel
+        run: |
+          docker run -d --name site -p 3001:3001 -e PAINEL_URL=https://painel.exemplo.test portal-site:ci
+          for i in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: camara.localhost' http://localhost:3001/admin || true)
+            [ "$status" = "307" ] && break
+            sleep 1
+          done
+          docker logs site
+          test "$status" = "307"

@@ -1,0 +1,392 @@
+# Plano: SaaS de portais para Câmaras Municipais
+
+> Status: **Fases 0, 1 e 2 implementadas.** Falta rodar o CI no GitHub (o
+> repositório remoto ainda não existe). Documento vivo: atualize "Decisões" e
+> "Perguntas em aberto" conforme forem fechadas.
+
+## 1. Visão
+
+Plataforma SaaS multi-tenant que hospeda o portal oficial de vários órgãos a
+partir de uma base de código e um banco de dados, com separação lógica por
+órgão (tenant). O público inicial é **exclusivamente a Câmara Municipal**; a
+arquitetura serve prefeituras depois, sem mudança estrutural.
+
+O sistema é único e tem **três camadas**:
+
+| Camada | Quem acessa | Onde | Para quê |
+|---|---|---|---|
+| **Super Admin** | Equipe da WWS (`SUPER_ADMIN`) | `app.<plataforma>/super-admin` | Implantar órgãos, contratos, módulos, domínios, auditoria global e suporte |
+| **Painel do Órgão** | Servidores da Câmara | `app.<plataforma>` | Construtor, conteúdo, Ouvidoria e e-SIC, transparência |
+| **Vitrine Pública** | Cidadãos, sem login | `{slug}.<vitrines>` ou domínio próprio (`.leg.br`, `.gov.br`) | Consultar conteúdo e abrir protocolos |
+
+> **Domínios:** `<plataforma>` e `<vitrines>` são marcadores. Nenhum domínio foi
+> registrado ainda; os nomes saem junto com o nome comercial (§14). A única
+> exigência é que sejam **dois domínios registráveis diferentes** (§3.3).
+
+**Proposta de valor:** portal pronto, em conformidade (eMAG, LAI, Lei 13.460,
+LGPD), operado pela WWS. A Câmara edita conteúdo, não código nem o layout de base.
+
+## 2. Decisões
+
+| Tema | Decisão |
+|---|---|
+| Público inicial | Apenas Câmaras Municipais |
+| Camadas e apps | Super Admin e Painel do Órgão no mesmo app (`apps/painel`); Vitrine Pública em outro (`apps/site`) |
+| Autenticação | Better Auth, só no painel: Organizations (órgão = organização) e papel global `SUPER_ADMIN` |
+| Domínios | Dois domínios registráveis diferentes, ainda a registrar: um para o painel, outro para os endereços padrão das vitrines |
+| Vitrine | Sem login nem sessão. Endereço padrão `{slug}.<vitrines>`. `/admin` e `/login` redirecionam (307) para o painel |
+| Templates | Template Base versionado (ex.: Template Câmara v1). Na implantação, o órgão recebe uma **cópia das páginas iniciais**; cabeçalho, rodapé e barra de acessibilidade ficam no **código** do template, iguais para todos os órgãos (§7) |
+| Construtor visual | Puck, restrito ao miolo das páginas, com blocos pré-aprovados |
+| Módulos por contrato | Ligados pelo Super Admin. Ex.: e-SIC nativo ou link externo para o Fala.BR |
+| Contrato suspenso | Tudo continua funcionando (painel, vitrine, Ouvidoria e e-SIC) por **30 dias corridos**, com avisos formais ao órgão no dia da suspensão e a cada 10 dias, todos registrados. No dia 30, o painel é bloqueado e a vitrine mostra uma página de indisponibilidade com os contatos oficiais do órgão. A regra vai escrita no contrato (§3.1) |
+| Transparência (MVP) | Links para os portais externos (contábil, folha) e upload dos arquivos obrigatórios |
+| Repositório | `portal-legislativo-saas`: monorepo novo (npm workspaces) |
+| Origem do código | O portal de Várzea Grande é **referência**: componentes e padrões são portados e reescritos (§11) |
+| Banco | PostgreSQL compartilhado, isolamento por órgão + RLS |
+| Hospedagem | VPS própria (Docker Compose) |
+| Migração de conteúdo | Manual, feita pela equipe WWS |
+
+## 3. Arquitetura
+
+```mermaid
+flowchart LR
+  equipe[Equipe WWS] --> superadmin
+  servidor[Servidor da Câmara] --> orgao
+  cidadao[Cidadão] --> site
+  subgraph painel["apps/painel"]
+    superadmin["Super Admin (/super-admin)"]
+    orgao["Painel do Órgão"]
+  end
+  site["apps/site (vitrines)"] -- "/admin e /login: 307" --> orgao
+  painel --> db[(PostgreSQL)]
+  site --> db
+  painel -- "publicou: limpar cache do órgão" --> site
+```
+
+### 3.1 Super Admin (`/super-admin`)
+
+- **Implantação de órgão:** cria a organização (nome, CNPJ, slug), escolhe o
+  Template Base e a versão, liga os módulos do contrato, cadastra domínios e
+  convida o primeiro admin da Câmara.
+- **Contratos:** status (`IMPLANTACAO`, `ATIVO`, `SUSPENSO`, `BLOQUEADO`,
+  `ENCERRADO`), vigência, módulos contratados e os contatos do contrato (gestor e
+  fiscal indicados pela Câmara). Órgão público paga por contrato e nota fiscal,
+  então não há gateway de pagamento.
+- **Suspensão** (regra que vai no contrato):
+  - **Dias 0 a 30:** tudo continua funcionando (painel, vitrine, Ouvidoria e
+    e-SIC). Nada aparece para o cidadão.
+  - **Avisos formais nos dias 0, 10, 20 e 30** (o último confirma o bloqueio):
+    e-mail para o gestor e o fiscal do contrato e para os admins do órgão, e uma
+    faixa no painel com o botão "Estou ciente".
+  - **Respaldo:** cada aviso fica registrado com data e hora, destinatários,
+    conteúdo e situação da entrega do e-mail; cada "Estou ciente", com usuário e
+    horário. Esses registros não podem ser editados nem apagados e entram no
+    `exportar-orgao`.
+  - **Dia 30:** status `BLOQUEADO`. O painel é bloqueado e a vitrine mostra uma
+    página neutra de indisponibilidade com os contatos oficiais do órgão
+    (telefone, e-mail, endereço). Protocolos de Ouvidoria e e-SIC ainda abertos
+    seguem no export, porque a Câmara continua responsável por respondê-los.
+  - O Super Admin pode prorrogar o prazo numa negociação; a prorrogação também
+    fica registrada e gera aviso.
+  - Reativar o contrato devolve tudo na hora: nem a suspensão nem o bloqueio
+    apagam dados.
+  - No encerramento, os dados são entregues (`exportar-orgao`) e eliminados no
+    prazo do contrato.
+  - **Base legal (revisar com advogado):** nos contratos da Lei 14.133, a empresa
+    só pode suspender a execução por falta de pagamento quando o atraso passa de
+    2 meses da nota fiscal (art. 137, §2º, IV, e §3º, II). A contagem dos 30
+    dias deve começar depois disso.
+- **Domínios próprios:** cadastro, verificação de DNS, certificado e domínio
+  canônico.
+- **Auditoria global e suporte:** logs de todos os órgãos e entrada no painel de
+  um órgão para suporte (impersonação), sempre registrada na auditoria
+  **daquele** órgão.
+- **Proteções:**
+  - só o papel `SUPER_ADMIN` entra, com 2FA obrigatório;
+  - toda página e Server Action confere o papel no servidor (o proxy não basta);
+  - órgãos só nascem aqui: `allowUserToCreateOrganization: false` no Better Auth;
+  - camada extra: Cloudflare Access na rota `/super-admin`, restrita à equipe
+    (o Zero Trust já é usado no túnel de VG).
+
+### 3.2 Painel do Órgão (`app.<plataforma>`)
+
+- Mesmo login para todos os órgãos. A sessão carrega a organização ativa; quem
+  tem acesso a mais de um órgão troca num seletor.
+- **White-label:** depois do login, o topo mostra o brasão e o nome do órgão ativo.
+- **Módulos:**
+  - construtor visual (Puck) no miolo das páginas (§7);
+  - conteúdo: notícias, agenda de eventos e sessões, vereadores e mesa diretora,
+    comissões, documentos legislativos (leis, resoluções, projetos), carta de
+    serviços;
+  - Ouvidoria e e-SIC com prazos legais (§6);
+  - transparência: links e arquivos obrigatórios (§9);
+  - configurações do órgão (identidade, tema, menu), usuários e papéis,
+    auditoria do órgão, LGPD.
+- Cookie de sessão **host-only** no domínio do painel, `noindex` e CSP rígida.
+
+### 3.3 Vitrine Pública (`apps/site`)
+
+- **Não contém código de login nem do painel.** Assim é impossível expor a gestão
+  num domínio de órgão por engano.
+- `proxy.ts` identifica o órgão pelo **host** e reescreve para `/[host]/...`;
+  `/admin` e `/login` redirecionam (307) para `app.<plataforma>/login?dominio=<host>`
+  (variável `PAINEL_URL`). *(Já implementado no esqueleto.)*
+- Páginas geradas e cacheadas por host, inclusive na borda (Cloudflare): sem
+  sessão, nada impede o cache.
+- Formulários do cidadão (Ouvidoria, e-SIC, LGPD) são Server Actions na própria
+  vitrine: o órgão vem do host, nunca de campo de formulário. Mantêm os padrões
+  de VG: consentimento, auditoria, rate limit e Turnstile.
+- **Por que um domínio só para as vitrines:** se elas ficassem em
+  `camarax.<plataforma>`, ao lado de `app.<plataforma>`, o navegador trataria
+  tudo como o mesmo site, e a proteção SameSite dos cookies do painel não valeria
+  contra páginas dos portais. É o motivo de existirem `myshopify.com` e
+  `github.io`.
+
+### 3.4 Pacotes
+
+| Pacote | Conteúdo | Quando |
+|---|---|---|
+| `packages/ui` | Tema, acessibilidade, componentes base | Já existe |
+| `packages/db` | Schema Prisma, migrations, RLS, `comOrgao`, PostgreSQL embutido para desenvolvimento e testes | Já existe |
+| `packages/auth` | Configuração do Better Auth (`organization`, `admin`, `twoFactor`); só o painel importa | Já existe (login na Fase 2) |
+| `packages/blocos` | Blocos do construtor: editados no painel, renderizados na vitrine | Fase 6 |
+
+Outros pacotes surgem quando houver código de fato compartilhado.
+
+### 3.5 Pré-visualização e publicação
+
+- A pré-visualização acontece **dentro do painel**: o construtor já mostra a
+  página como ela vai ficar, e o preview de uma notícia usa o mesmo componente
+  da vitrine.
+- Ao publicar, o painel chama `/api/revalidar` na vitrine (requisição assinada
+  com HMAC) com as tags do órgão (`t:{orgId}:noticias`). A vitrine chama
+  `revalidateTag(tag, { expire: 0 })` quando a mudança precisa aparecer na hora e
+  `revalidateTag(tag, 'max')` no resto. Se o HTML estiver cacheado na Cloudflare,
+  purga também lá.
+
+## 4. Isolamento multi-tenant
+
+1. **De onde vem o órgão:**
+   - Vitrine: do host (consulta em `Dominio`).
+   - Painel do Órgão: da organização ativa na sessão (vínculo conferido pelo
+     Better Auth).
+   - Super Admin: do órgão escolhido na tela, com o papel `SUPER_ADMIN` conferido.
+   - Nunca de entrada do cliente.
+2. **Transação por órgão:** todo acesso a dados de órgão passa por
+   `comOrgao(orgaoId, tx => ...)`, que abre uma transação e fixa `app.orgao_id`
+   com `set_config(..., true)` (vale só dentro da transação, então não vaza para a
+   próxima requisição na mesma conexão). Fora dela, o papel da aplicação vê as
+   tabelas com órgão vazias: o erro é sempre "não achou", nunca "achou o de outro".
+3. **RLS no Postgres:** em toda tabela com `orgao_id`, RLS ligado e forçado, com a
+   política `orgao_id = current_setting('app.orgao_id', true)` para leitura e
+   escrita. Três papéis no banco:
+   - `portal_owner`: dono das tabelas; só roda migrations;
+   - `portal_app`: painel e vitrine; sujeito ao RLS e só com as permissões
+     necessárias (ex.: só lê `contrato` e `dominio`);
+   - `portal_plataforma`: Super Admin (`obterPrismaPlataforma`); ignora o RLS, e
+     toda leitura de dados de um órgão por ele deve ficar registrada.
+
+   Exceção: `dominio` não tem RLS, porque a vitrine precisa achar o órgão pelo
+   host antes de saber qual é; só o Super Admin grava nela.
+4. **Testes de vazamento** no CI, contra um PostgreSQL real: dados em dois órgãos;
+   o órgão A não lê, edita, apaga nem move nada para o B. Um teste de cobertura
+   falha se alguma tabela com `orgao_id` ficar sem RLS.
+
+## 5. Modelo de dados (primeira versão)
+
+- **Órgão = `organization` do Better Auth.** O `organization.id` é o `tenantId`
+  de todo o sistema. Os dados próprios ficam em tabelas ligadas a ele:
+  - `OrgaoConfig`: nome oficial, CNPJ, brasão, contato, endereço, redes, textos
+    institucionais, tema, menu, Template Base e versão em uso (o que em VG está
+    em `Configuracao`);
+  - `Contrato`: status, vigência, módulos ligados, contatos do contrato e data
+    da suspensão (de onde se contam os 30 dias);
+  - `AvisoContrato`: cada aviso de suspensão (data, destinatários, conteúdo,
+    entrega) e o "Estou ciente" de quem leu. Só aceita inserção;
+  - `Dominio`: host, canônico, verificado em.
+- **Usuários:** `user`, `member` (vínculo e papel no órgão), `invitation` e
+  sessões do Better Auth. O papel global `SUPER_ADMIN` fica no próprio `user`
+  (plugin `admin`).
+- **Páginas do construtor:** `Pagina` (órgão, slug, título, JSON do Puck,
+  rascunho ou publicada, versões).
+- **Conteúdo:** notícias (versões, categorias, imagens, comentários), vereadores,
+  mesa diretora, comissões, eventos e sessões, documentos legislativos (tipo,
+  número, ano, ementa, data, situação, PDF), carta de serviços e mídia.
+- **Atendimento:** manifestações de Ouvidoria, pedidos e-SIC e recursos, com
+  **protocolo numerado por órgão e ano**. Em VG o protocolo é o `id` global, que
+  revelaria o volume dos outros órgãos.
+- **Transparência:** links por categoria e arquivos (categoria, competência, PDF).
+- **LGPD:** catálogos legais globais (`Finalidade`, `BaseLegal`, `CategoriaDado`);
+  ROPA, consentimentos e solicitações de titular por órgão.
+- **Regras:** `orgao_id` também nas tabelas filhas (política de RLS simples),
+  unicidades compostas (`@@unique([orgaoId, slug])`), índices começando por
+  `orgao_id` e migrations versionadas com `prisma migrate` desde o início.
+
+## 6. Ouvidoria e e-SIC
+
+- Caixa única no painel, com triagem, responsável, histórico e resposta. Tudo
+  fica no mesmo banco: o protocolo aparece no painel assim que o cidadão envia, e
+  o responsável recebe aviso por e-mail. Atualização instantânea na tela (sem
+  recarregar) é opcional.
+- **Prazos legais contados pelo sistema**, com alertas:
+  - e-SIC (LAI, art. 11): 20 dias, prorrogáveis por mais 10 com justificativa.
+    Recurso (art. 15): o cidadão tem 10 dias para recorrer, e a autoridade
+    superior responde em 5.
+  - Ouvidoria (Lei 13.460, art. 16): 30 dias, prorrogáveis uma vez por igual
+    período.
+- **Por contrato:** e-SIC e Ouvidoria nativos, ou link externo para o Fala.BR (ou
+  outro sistema que a Câmara já use).
+- O e-SIC é módulo novo; a Ouvidoria vem de VG, incluindo a consulta protegida
+  por chave.
+
+## 7. Templates, construtor e acessibilidade (eMAG)
+
+- Um **Template Base** (ex.: Template Câmara v1) tem duas partes:
+  - **Shell (código, compartilhado):** barra de acessibilidade, atalhos,
+    cabeçalho com brasão e busca, menu, rodapé com os links obrigatórios
+    (Ouvidoria, e-SIC, transparência, carta de serviços, LGPD/encarregado,
+    acessibilidade, mapa do site), VLibras e aviso de cookies. **Não é copiado:**
+    todos os órgãos daquele template usam o mesmo código, então uma correção de
+    acessibilidade chega a todos de uma vez.
+  - **Páginas iniciais (dados):** home e páginas institucionais montadas com
+    blocos, mais menu e acesso rápido padrão. Na implantação, são **copiadas**
+    para o órgão, que passa a editá-las no construtor.
+- **Nova versão do template:** cada órgão fica na versão em que está até migrar
+  (por enquanto, com ajuda da WWS); o shell de uma versão continua no código
+  enquanto houver órgãos nela.
+- **Construtor (Puck):** só edita as zonas de conteúdo que o template define, com
+  blocos pré-aprovados. Os primeiros saem das seções da home de VG: destaques,
+  acesso rápido, últimas notícias, agenda, mesa diretora, vídeos, mapa, texto
+  rico e mural de licitações.
+- **Tema por órgão:** o Tailwind 4 gera as utilities a partir de variáveis CSS; o
+  layout do órgão injeta os valores. A escala de cores é gerada a partir da cor
+  base, e **o contraste é validado ao salvar** (mínimo 4,5:1).
+- **Garantias no conteúdo:** texto rico sanitizado, imagem sem texto alternativo
+  não publica, testes automáticos (axe) por template no CI.
+
+## 8. Autenticação (Better Auth, só no painel)
+
+- Plugin `organization`: órgão, vínculos, papéis, convites e organização ativa
+  na sessão. Criação de órgão restrita ao Super Admin.
+- Plugin `admin`: papel global `SUPER_ADMIN`, bloqueio de contas e impersonação
+  para suporte.
+- Plugin `twoFactor`: obrigatório para o Super Admin e para quem é admin em
+  qualquer órgão (a exigência é da conta). Quem ainda não ativou cai em
+  `/conta/seguranca` antes de usar o painel. Aplicativo autenticador (TOTP) com QR
+  code e chave manual, 10 códigos de recuperação de uso único, opção de confiar
+  no dispositivo por 30 dias e bloqueio temporário depois de tentativas erradas.
+  Para admins, o 2FA não pode ser desativado; só gerar novos códigos.
+- **Papéis no órgão:** `ADMIN`, `EDITOR` (comunicação), `LICITACOES` (publicador de
+  licitações), `OUVIDOR`, `LEITOR`.
+- **Limite de tentativas:** login e cadastro rodam no navegador pelo cliente do
+  Better Auth, passando por `/api/auth`, onde vale o limite de tentativas (as
+  chamadas `auth.api.*` feitas no servidor não têm limite).
+- **Cadastro só por convite:** um hook recusa cadastro de e-mail sem convite
+  pendente e válido. Na implantação, o Super Admin (que não é membro do órgão)
+  grava o convite direto na tabela do Better Auth; o aceite passa pela API, que
+  confere e-mail, validade e status. O link do convite aparece no Super Admin
+  para ser enviado à pessoa (o envio por e-mail vem depois).
+- **Órgão não se autogerencia:** criar, excluir e alterar a organização (o slug é
+  o endereço da vitrine) é só com o Super Admin.
+- **Super admin:** criado por `npm run auth:superadmin`, pelo adaptador interno do
+  Better Auth (fora da regra do convite).
+- `?dominio=` no login só muda a tela (brasão do órgão) quando o domínio está
+  cadastrado.
+
+## 9. Transparência
+
+- **MVP:** links por categoria (portal contábil, folha, licitações) e upload dos
+  arquivos obrigatórios, com categoria e competência.
+- **Depois:** adapters de ERP (`TransparenciaProvider`) para exibir os dados
+  dentro do portal, começando pelo Fiorilli SCPI, que VG já integra. Ficam como
+  módulo opcional por contrato.
+
+## 10. Infraestrutura (VPS)
+
+- Containers: `painel`, `site`, `db` (Postgres 17) e `tools` (migrations e
+  scripts). Imagens `standalone` do Next.
+- **Desenvolvimento e testes sem Docker:** PostgreSQL 17 embutido
+  (`embedded-postgres`), sempre em UTF-8. Os papéis do banco são criados por
+  `criarPapeis` (`packages/db/src/papeis.ts`), uma vez por ambiente, como
+  superusuário; em produção, com senhas próprias.
+- **Domínios** (a registrar):
+  - `app.<plataforma>`: Painel do Órgão e Super Admin;
+  - `*.<vitrines>`: endereços padrão das vitrines, com DNS e certificado curinga;
+  - domínios próprios dos órgãos (`.leg.br`, `.gov.br`) apontando para a vitrine.
+- **Entrada de tráfego (§14):**
+  - *Cloudflare Tunnel + Cloudflare for SaaS:* modelo atual de VG (nenhuma porta
+    aberta, CDN, proteção DDoS); domínios dos órgãos como custom hostnames, com
+    certificado emitido pela Cloudflare. Verificar custo por hostname.
+  - *Caddy com on-demand TLS:* certificados Let's Encrypt na hora; exige portas
+    80/443 e o endpoint `ask`, que só autoriza hosts cadastrados.
+- **Turnstile:** cada domínio precisa estar cadastrado no widget (verificar
+  limite do plano ou automatizar via API).
+- **E-mail:** `noreply@` da plataforma com `Reply-To` do órgão.
+- **Backups:** um backup do banco inteiro; o script `exportar-orgao` restaura ou
+  devolve os dados de um órgão (também no fim de contrato).
+- **Observabilidade:** Sentry com tag do órgão nos dois apps.
+
+## 11. O que vem do portal de Várzea Grande
+
+O portal de VG continua no próprio repositório, em produção. Quando o SaaS estiver
+pronto, VG vira um órgão da plataforma, com migração de conteúdo como as outras
+Câmaras.
+
+| Portar (reescrevendo para multi-tenant) | Não portar |
+|---|---|
+| Barra e preferências de acessibilidade, VLibras, cabeçalho, menu e rodapé → shell do Template Câmara v1 | `Configuracao` de linha única |
+| Seções da home → blocos do construtor | Textos, cores e brasão de VG |
+| Notícias, vereadores, mesa diretora, comissões, eventos, carta de serviços | NextAuth v4 (troca pelo Better Auth) |
+| Ouvidoria (consulta por chave), LGPD (ROPA, consentimentos, solicitações, anonimização), auditoria | `revalidatePath` com caminhos fixos |
+| Mídia: upload, processamento, lixeira, GC, interface `MediaStorage` | Contingência estática na Vercel |
+| Scripts de migração do Portal Modelo → kit de migração | Histórico do Git |
+| Schemas Zod e padrão de testes de integração | |
+| Fiorilli → adapter de transparência (depois do MVP) | |
+
+**Módulos novos** (não têm tabela no banco de VG): e-SIC, documentos legislativos,
+sessões, páginas do construtor, contratos e domínios.
+
+Não confundir com `portal-legislativo-template`: é uma reescrita enxuta de
+referência (10 models, dados fictícios), não a fonte do SaaS.
+
+## 12. Implantação de uma nova Câmara (no Super Admin)
+
+1. Criar o órgão: organização, CNPJ, slug, Template Base e versão, módulos do
+   contrato. As páginas iniciais do template são copiadas e a vitrine já responde
+   em `{slug}.<vitrines>`.
+2. Convidar o primeiro admin da Câmara.
+3. Migração manual do conteúdo com o kit de migração.
+4. Revisão de conteúdo e de acessibilidade com a Câmara.
+5. Domínio próprio: a Câmara aponta o DNS, a plataforma verifica, emite o
+   certificado e marca o domínio canônico.
+6. Contrato `ATIVO`.
+
+## 13. Roteiro em fases
+
+| Fase | Entrega | Pronto quando |
+|---|---|---|
+| 0. Repositório *(feito; falta rodar no GitHub)* | Monorepo (`painel`, `site`, `ui`), proxy por host, redirecionamento `/admin`, CI (lint, typecheck, testes, build, imagens Docker), Dockerfiles dos dois apps | CI verde e os dois apps sobem em containers |
+| 1. Banco multi-tenant *(feito)* | `packages/db`, migrations, tabelas do Better Auth, `OrgaoConfig`/`Contrato`/`Dominio`, `comOrgao`, RLS, testes de vazamento; vitrine resolve host → órgão (404 se desconhecido) | Dois órgãos de teste isolados no banco |
+| 2. Acesso e Super Admin *(feito)* | Better Auth (`organization`, `admin`, `twoFactor`), login, cadastro só por convite, 2FA obrigatório para admins, seletor de órgão, white-label; Super Admin: implantar órgão, convidar admin, status do contrato. Ficam para depois: módulos por contrato (Fase 5, quando existirem), impersonação e auditoria das ações do Super Admin (Fase 4) | A WWS implanta um órgão de teste e o admin dele entra no painel |
+| 3. Vitrine | Template Câmara v1 (shell portado de VG), tema por órgão, páginas institucionais, notícias, vereadores, mesa, comissões, agenda, documentos legislativos, transparência | Duas vitrines lado a lado, cada uma com identidade própria |
+| 4. Conteúdo no painel | CRUDs (de VG e novos), mídia, auditoria, revalidação da vitrine ao publicar | Publicação no painel aparece na vitrine |
+| 5. Ouvidoria e e-SIC | Caixa de entrada, nativo ou link externo, prazos, recursos, avisos, solicitações LGPD | Ciclo completo: cidadão envia, servidor responde no prazo |
+| 6. Construtor e templates | Puck restrito, `packages/blocos`, páginas iniciais copiadas na implantação, contraste validado, axe no CI | Uma Câmara monta a home sem tocar em código |
+| 7. Domínios e operação | Domínios da plataforma e das vitrines registrados, domínio próprio com TLS, Turnstile multi-domínio, suspensão de contrato (30 dias, avisos a cada 10 dias com registro), kit de migração, `exportar-orgao`, Sentry, runbook | **Câmara piloto no ar** |
+
+Depois do piloto: SAPL (sessões, pautas, matérias, votações e normas), adapters
+de transparência, storage S3/R2, PNCP, Diário Oficial, prefeituras.
+
+## 14. Perguntas em aberto
+
+1. **Nome comercial e domínios:** o nome do produto e os dois domínios (painel e
+   vitrines), registráveis e diferentes entre si.
+2. **Entrada de tráfego:** Cloudflare for SaaS ou Caddy on-demand TLS?
+3. **Cache:** adotar `cacheComponents` (`'use cache'` + `cacheTag`) ou o modelo
+   atual com tags?
+4. **LGPD:** contas de usuário e acesso de suporte da WWS a dados pessoais
+   (manifestações, pedidos e-SIC). Provável: a Câmara como controladora e a WWS
+   como operadora, com contrato (DPA). Validar com o encarregado.
+5. **Contrato (revisão jurídica):** SLA, cláusula de suspensão (30 dias e avisos)
+   alinhada à Lei 14.133, devolução e eliminação de dados no fim do contrato,
+   responsabilidade pelo conteúdo publicado.

@@ -1,0 +1,60 @@
+<!-- BEGIN:nextjs-agent-rules -->
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+<!-- END:nextjs-agent-rules -->
+
+## Monorepo
+
+- `apps/painel` (`app.<plataforma>`): duas áreas no mesmo app.
+  - **Painel do Órgão:** construtor, CRUDs, Ouvidoria e e-SIC. O órgão ativo vem
+    da **sessão** (Better Auth Organizations).
+  - **Super Admin** (`/super-admin`): só `SUPER_ADMIN`. Conferir o papel em toda
+    página e Server Action, não só no proxy.
+- `apps/site`: vitrine pública (`{slug}.<vitrines>` e domínios dos órgãos).
+  **Sem login nem sessão.** O órgão vem do **host** da requisição (`proxy.ts`
+  reescreve para `/[host]/...`); `/admin` e `/login` redirecionam (307) para o
+  painel.
+- `<plataforma>` e `<vitrines>` são marcadores: nenhum domínio foi registrado
+  ainda. Nunca fixe domínio no código; use variáveis de ambiente (ex.: `PAINEL_URL`).
+- `packages/ui`: componentes compartilhados (acessibilidade, tema).
+- A documentação do Next fica em `node_modules/next/dist/docs/` na raiz (o npm
+  workspaces instala as dependências na raiz).
+- Plano e decisões: `docs/saas-multi-tenant.md`.
+
+## Autenticação e acesso (`packages/auth`, `apps/painel/lib/sessao.ts`)
+
+- **Toda página e toda Server Action do painel chama a checagem**: `exigirSessao`,
+  `exigirOrgaoAtivo` (confere o vínculo no banco) ou `exigirSuperAdmin` (404 para
+  quem não é). Layout não basta: ele não roda de novo a cada navegação. Páginas
+  do Super Admin usam `generateMetadata` com a mesma checagem, senão o título
+  vaza no 404.
+- **Verificação em duas etapas obrigatória** para super admin e para quem é
+  admin/owner em qualquer órgão: `exigirOrgaoAtivo` e `exigirSuperAdmin` mandam
+  para `/conta/seguranca?obrigatorio=1` quem ainda não ativou. Só a área `/conta`
+  usa `exigirSessao` puro (é onde o 2FA é ativado).
+- **Login e cadastro no navegador, com `authClient`** (`@portal/auth/cliente`): só
+  as rotas `/api/auth` têm limite de tentativas. `auth.api.*` no servidor fica
+  para o resto (sair, trocar de órgão).
+- **`await headers()` antes de `obterAuth()`**: é o `headers()` que torna a página
+  dinâmica; sem isso, o build tenta pré-renderizar e exige banco e segredo.
+- **Cadastro só por convite** (hook em `databaseHooks.user.create`). Convites do
+  Super Admin são gravados com `criarConvite`; o aceite passa pelo Better Auth.
+- O proxy do painel importa só `@portal/auth/cookies`, nunca o pacote inteiro.
+
+## Banco de dados (`packages/db`)
+
+- **Dados de órgão só dentro de `comOrgao(orgaoId, tx => ...)`.** A transação fixa
+  `app.orgao_id` e o RLS do Postgres esconde as linhas dos outros órgãos; fora
+  dela, as tabelas com órgão aparecem vazias para o papel da aplicação.
+- **Tabela nova com `orgao_id`:** na migration, conceder ao `portal_app` só o
+  necessário, `ENABLE` e `FORCE ROW LEVEL SECURITY` e criar a política
+  `isolamento_por_orgao` (modelo em `prisma/migrations/*_rls_e_permissoes`). O
+  teste `cobertura-rls` falha se faltar.
+- **`obterPrismaPlataforma()` (ignora o RLS) só em código do Super Admin.** Nunca
+  em `apps/site`.
+- **Tabelas do Better Auth:** regere com `npm run auth:schema` depois de mudar
+  `packages/auth` e confira o diff (as relações do órgão em `Organization` são
+  nossas).
+- Testes que tocam o banco terminam em `.integration.test.ts` e rodam com
+  `npm run test:integration` (PostgreSQL embutido e descartável).

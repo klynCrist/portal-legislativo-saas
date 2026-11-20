@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+.git
+.tmp
+packages/db/.postgres
+packages/db/src/generated
+**/.env
+**/.env.*
+!**/.env.example
+*.log

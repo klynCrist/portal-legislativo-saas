@@ -1,0 +1,27 @@
+{
+  "name": "@portal/db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "migrate:dev": "prisma migrate dev",
+    "seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
+    "local": "tsx --env-file-if-exists=.env scripts/postgres-local.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8",
+    "embedded-postgres": "17.12.0-beta.19",
+    "prisma": "7.10.1",
+    "tsx": "^4"
+  }
+}

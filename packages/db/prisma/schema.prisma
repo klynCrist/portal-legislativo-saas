@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================================
+//  Better Auth: gerado por `npm run auth:schema` a partir de packages/auth.
+//  Não edite à mão, exceto as relações do órgão em `Organization`.
+//  Contas e sessões são globais (sem órgão); o vínculo com o órgão é `Member`.
+// =============================================================================
+
+model User {
+  id               String       @id
+  name             String
+  email            String
+  emailVerified    Boolean      @default(false)
+  image            String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  role             String?
+  banned           Boolean?     @default(false)
+  banReason        String?
+  banExpires       DateTime?
+  twoFactorEnabled Boolean?     @default(false)
+  sessions         Session[]
+  accounts         Account[]
+  members          Member[]
+  invitations      Invitation[]
+  twofactors       TwoFactor[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id                   String   @id
+  expiresAt            DateTime
+  token                String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  ipAddress            String?
+  userAgent            String?
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganizationId String?
+  impersonatedBy       String?
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+/// Órgão. `organization.id` é o identificador do órgão em todo o sistema.
+model Organization {
+  id          String       @id
+  name        String
+  slug        String
+  logo        String?
+  createdAt   DateTime
+  metadata    String?
+  members     Member[]
+  invitations Invitation[]
+
+  // Relações do órgão (não vêm do Better Auth).
+  config    OrgaoConfig?
+  contratos Contrato[]
+  dominios  Dominio[]
+
+  @@unique([slug])
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String       @default("member")
+  createdAt      DateTime
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String?
+  status         String       @default("pending")
+  expiresAt      DateTime
+  createdAt      DateTime     @default(now())
+  inviterId      String
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("invitation")
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
+}
+
+// =============================================================================
+//  Órgão (tenant). Toda tabela com a coluna `orgao_id` precisa de RLS: veja a
+//  migration `rls_e_permissoes` e o teste de cobertura em packages/db/tests.
+// =============================================================================
+
+enum StatusContrato {
+  IMPLANTACAO
+  ATIVO
+  SUSPENSO
+  BLOQUEADO
+  ENCERRADO
+}
+
+/// Identidade e contatos oficiais do órgão (1:1 com `organization`).
+model OrgaoConfig {
+  orgaoId            String   @id @map("orgao_id")
+  nomeOficial        String   @map("nome_oficial")
+  cnpj               String   @unique
+  uf                 String   @db.Char(2)
+  municipio          String
+  template           String   @default("camara")
+  templateVersao     Int      @default(1) @map("template_versao")
+  brasaoUrl          String?  @map("brasao_url")
+  email              String?
+  telefone           String?
+  endereco           String?
+  horarioAtendimento String?  @map("horario_atendimento")
+  criadoEm           DateTime @default(now()) @map("criado_em")
+  atualizadoEm       DateTime @updatedAt @map("atualizado_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@map("orgao_config")
+}
+
+/// Contrato do órgão com a WWS. O órgão só lê; quem grava é o Super Admin.
+model Contrato {
+  id             String         @id @default(cuid())
+  orgaoId        String         @map("orgao_id")
+  status         StatusContrato @default(IMPLANTACAO)
+  inicioVigencia DateTime?      @map("inicio_vigencia") @db.Date
+  fimVigencia    DateTime?      @map("fim_vigencia") @db.Date
+  /// Início da suspensão: tudo segue funcionando por 30 dias a partir daqui.
+  suspensoEm     DateTime?      @map("suspenso_em")
+  criadoEm       DateTime       @default(now()) @map("criado_em")
+  atualizadoEm   DateTime       @updatedAt @map("atualizado_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@index([orgaoId, status])
+  @@map("contrato")
+}
+
+/// Domínio próprio do órgão. O endereço padrão (`{slug}.<vitrines>`) não precisa de linha aqui.
+/// Sem RLS de propósito: a vitrine precisa achar o órgão pelo host antes de saber qual é.
+model Dominio {
+  id           String    @id @default(cuid())
+  orgaoId      String    @map("orgao_id")
+  host         String    @unique
+  canonico     Boolean   @default(false)
+  verificadoEm DateTime? @map("verificado_em")
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@index([orgaoId])
+  @@map("dominio")
+}

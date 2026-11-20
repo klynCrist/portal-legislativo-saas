@@ -1,0 +1,22 @@
+{
+  "name": "@portal/auth",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./cliente": "./src/cliente.ts",
+    "./cookies": "./src/cookies.ts"
+  },
+  "scripts": {
+    "schema": "node --env-file-if-exists=../db/.env ../../node_modules/auth/dist/index.mjs generate --config src/cli.ts --output ../db/prisma/schema.prisma --yes",
+    "superadmin": "tsx --env-file-if-exists=../db/.env --env-file-if-exists=.env scripts/criar-superadmin.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@portal/db": "*",
+    "better-auth": "1.7.27"
+  },
+  "devDependencies": {
+    "auth": "1.7.27"
+  }
+}

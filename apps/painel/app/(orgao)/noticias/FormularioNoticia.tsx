@@ -16,6 +16,11 @@ export interface NoticiaDoFormulario {
   status: string;
   /** "AAAA-MM-DDTHH:mm" no horário do órgão. */
   publicadaEm: string;
+  imagemArquivoId: string;
+  /** Para a prévia da imagem atual. */
+  imagemChave: string;
+  imagemDescricao: string;
+  creditoImagem: string;
 }
 
 interface FormularioNoticiaProps {
@@ -33,9 +38,12 @@ const SITUACOES = [
 
 export function FormularioNoticia({ noticia, categorias, mensagemInicial }: FormularioNoticiaProps) {
   const [estado, acao, pendente] = useActionState<EstadoFormulario, FormData>(salvarNoticia, { mensagem: mensagemInicial });
-  const valor = (campo: keyof NoticiaDoFormulario) => estado.valores?.[campo] ?? noticia?.[campo] ?? '';
+  // Depois de um erro, vale o que voltou da Server Action (inclusive "sem imagem"); senão, o que está salvo.
+  const valor = (campo: keyof NoticiaDoFormulario) => (estado.valores ? (estado.valores[campo] ?? '') : (noticia?.[campo] ?? ''));
   const erros = estado.erros ?? {};
   const categoria = valor('categoriaId');
+  const imagemId = valor('imagemArquivoId');
+  const imagemChave = valor('imagemChave');
 
   return (
     <form action={acao} className="mt-6 space-y-6 rounded-md border border-gray-300 bg-white p-6">
@@ -70,6 +78,50 @@ export function FormularioNoticia({ noticia, categorias, mensagemInicial }: Form
         required
         ajuda="Separe os parágrafos com uma linha em branco."
       />
+
+      <fieldset className="space-y-4 rounded-md border border-gray-300 p-4">
+        <legend className="px-1 text-sm font-medium text-gray-900">Imagem (opcional)</legend>
+        <input type="hidden" name="imagemArquivoId" value={imagemId} />
+        <input type="hidden" name="imagemChave" value={imagemChave} />
+        {imagemId && imagemChave ? (
+          <div className="flex flex-wrap items-start gap-4">
+            {/* biome-ignore lint/performance/noImgElement: prévia servida pela rota do painel, já reduzida (480 px). */}
+            <img src={`/api/arquivos/${imagemChave}?largura=480`} alt="" className="h-28 w-auto rounded border border-gray-300" />
+            <div className="space-y-2 text-sm">
+              <p className="text-gray-700">Imagem atual. Para trocar, envie outra abaixo.</p>
+              <label className="flex items-center gap-2">
+                <input key={imagemId} type="checkbox" name="removerImagem" className="h-4 w-4 accent-blue-800" />
+                Remover a imagem
+              </label>
+            </div>
+          </div>
+        ) : null}
+        <Campo
+          type="file"
+          rotulo={imagemId ? 'Trocar a imagem' : 'Enviar imagem'}
+          name="imagem"
+          accept="image/jpeg,image/png,image/webp"
+          erro={erros.imagem}
+          ajuda="JPG, PNG ou WebP, até 10 MB. O portal guarda sem os dados de localização da foto."
+        />
+        <AreaDeTexto
+          rotulo="Descrição da imagem"
+          name="imagemDescricao"
+          rows={2}
+          maxLength={300}
+          defaultValue={valor('imagemDescricao')}
+          erro={erros.imagemDescricao}
+          ajuda="Obrigatória quando há imagem: diga o que ou quem aparece nela, para quem não enxerga (eMAG)."
+        />
+        <Campo
+          rotulo="Crédito (opcional)"
+          name="creditoImagem"
+          defaultValue={valor('creditoImagem')}
+          erro={erros.creditoImagem}
+          maxLength={120}
+          placeholder="Foto: Assessoria de Comunicação"
+        />
+      </fieldset>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Campo

@@ -16,6 +16,7 @@ import {
   listarProximosEventos,
   listarTransparencia,
   listarVereadores,
+  obterArquivo,
   obterDocumento,
   obterFiltrosDeDocumentos,
   obterMesaDiretora,
@@ -47,6 +48,9 @@ beforeAll(async () => {
     data: { orgaoId: V, tipoId: tipo.id, numero: 1, ano: 2026, ementa: 'Orçamento.', data: new Date('2026-01-02'), publicado: true },
   });
   await p.itemTransparencia.create({ data: { orgaoId: V, categoria: 'PESSOAL', titulo: 'Folha', url: 'https://folha.test', publicado: true } });
+  await p.arquivo.create({
+    data: { orgaoId: V, chave: 'chave-da-vitrine', caminho: 'v/2026/11/a.jpg', nome: 'a.jpg', nomeOriginal: 'a.jpg', tipo: 'image/jpeg', bytes: 10 },
+  });
 
   // Daqui em diante, o cliente da aplicação conecta como a vitrine.
   process.env.DATABASE_URL = URLS_TESTE.vitrine;
@@ -79,6 +83,7 @@ describe('papel da vitrine', () => {
     expect((await obterFiltrosDeDocumentos(V)).anos).toEqual([2026]);
     expect(await obterDocumento(V, 'lei', 2026, 1)).not.toBeNull();
     expect(await listarTransparencia(V)).toHaveLength(1);
+    expect((await obterArquivo(V, 'chave-da-vitrine'))?.tipo).toBe('image/jpeg');
 
     const resultados = await buscar(V, termosDeBusca('orcamento'));
     expect(resultados.noticias?.total).toBe(1);
@@ -93,6 +98,11 @@ describe('papel da vitrine', () => {
       comOrgao(V, (tx) => tx.orgaoConfig.update({ where: { orgaoId: V }, data: { telefone: '0' } })),
     ).rejects.toThrow(/permission denied/i);
     await expect(obterPrisma().organization.updateMany({ data: { name: 'x' } })).rejects.toThrow(/permission denied/i);
+    await expect(
+      comOrgao(V, (tx) =>
+        tx.arquivo.create({ data: { orgaoId: V, chave: 'x', caminho: 'x', nome: 'x', nomeOriginal: 'x', tipo: 'image/png', bytes: 1 } }),
+      ),
+    ).rejects.toThrow(/permission denied/i);
   });
 
   it('não enxerga contas, sessões nem a auditoria', async () => {

@@ -3,9 +3,10 @@
  * só deixa mexer no próprio órgão), confere as referências (a categoria tem de ser
  * do mesmo órgão) e registra a auditoria na mesma transação.
  */
+import { RESUMO_DA_IMAGEM } from './arquivos';
 import { type AutorDaAlteracao, diferencas, paraJson, registrarAuditoria } from './auditoria';
 import { Prisma, type StatusNoticia } from './generated/prisma/client';
-import { comOrgao } from './orgao';
+import { comOrgao, type TransacaoDoOrgao } from './orgao';
 
 export interface DadosDaNoticia {
   titulo: string;
@@ -19,9 +20,19 @@ export interface DadosDaNoticia {
   status: StatusNoticia;
   /** No futuro, com status PUBLICADA, a notícia fica agendada. */
   publicadaEm: Date | null;
+  /** Imagem enviada pelo painel (do mesmo órgão). */
+  imagemArquivoId: string | null;
+  /** Obrigatória com imagem: o que ela mostra, para quem não enxerga (eMAG). */
+  imagemDescricao: string | null;
+  creditoImagem: string | null;
 }
 
-export type ErroDeGravacao = 'slug-em-uso' | 'categoria-inexistente' | 'nao-encontrada';
+export type ErroDeGravacao =
+  | 'slug-em-uso'
+  | 'categoria-inexistente'
+  | 'imagem-inexistente'
+  | 'descricao-da-imagem'
+  | 'nao-encontrada';
 export type ResultadoDaGravacao = { ok: true; id: string } | { ok: false; erro: ErroDeGravacao };
 
 const CAMPOS_DA_NOTICIA = {
@@ -33,7 +44,23 @@ const CAMPOS_DA_NOTICIA = {
   categoriaId: true,
   status: true,
   publicadaEm: true,
+  imagemArquivoId: true,
+  imagemDescricao: true,
+  creditoImagem: true,
 } as const;
+
+/** Categoria e imagem precisam ser do mesmo órgão (o RLS esconde as dos outros); imagem exige descrição. */
+async function conferirReferencias(tx: TransacaoDoOrgao, dados: DadosDaNoticia): Promise<ErroDeGravacao | null> {
+  if (dados.categoriaId && !(await tx.categoriaNoticia.findFirst({ where: { id: dados.categoriaId }, select: { id: true } }))) {
+    return 'categoria-inexistente';
+  }
+  if (dados.imagemArquivoId) {
+    const imagem = await tx.arquivo.findFirst({ where: { id: dados.imagemArquivoId, tipo: { startsWith: 'image/' } }, select: { id: true } });
+    if (!imagem) return 'imagem-inexistente';
+    if (!dados.imagemDescricao?.trim()) return 'descricao-da-imagem';
+  }
+  return null;
+}
 
 function slugRepetido(erro: unknown): boolean {
   return erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2002';
@@ -53,9 +80,8 @@ function acaoDaMudanca(antes: StatusNoticia | null, depois: DadosDaNoticia): { a
 export async function criarNoticia(orgaoId: string, autor: AutorDaAlteracao, dados: DadosDaNoticia): Promise<ResultadoDaGravacao> {
   try {
     return await comOrgao(orgaoId, async (tx): Promise<ResultadoDaGravacao> => {
-      if (dados.categoriaId && !(await tx.categoriaNoticia.findFirst({ where: { id: dados.categoriaId }, select: { id: true } }))) {
-        return { ok: false, erro: 'categoria-inexistente' };
-      }
+      const erroDeReferencia = await conferirReferencias(tx, dados);
+      if (erroDeReferencia) return { ok: false, erro: erroDeReferencia };
       if (await tx.noticia.findFirst({ where: { slug: dados.slug }, select: { id: true } })) return { ok: false, erro: 'slug-em-uso' };
 
       const { id } = await tx.noticia.create({ data: { orgaoId, ...dados }, select: { id: true } });
@@ -88,9 +114,8 @@ export async function atualizarNoticia(
     return await comOrgao(orgaoId, async (tx): Promise<ResultadoDaGravacao> => {
       const atual = await tx.noticia.findFirst({ where: { id }, select: CAMPOS_DA_NOTICIA });
       if (!atual) return { ok: false, erro: 'nao-encontrada' };
-      if (dados.categoriaId && !(await tx.categoriaNoticia.findFirst({ where: { id: dados.categoriaId }, select: { id: true } }))) {
-        return { ok: false, erro: 'categoria-inexistente' };
-      }
+      const erroDeReferencia = await conferirReferencias(tx, dados);
+      if (erroDeReferencia) return { ok: false, erro: erroDeReferencia };
       if (await tx.noticia.findFirst({ where: { slug: dados.slug, NOT: { id } }, select: { id: true } })) {
         return { ok: false, erro: 'slug-em-uso' };
       }
@@ -213,7 +238,12 @@ export async function resumoDasNoticias(orgaoId: string): Promise<Record<Situaca
 }
 
 export async function obterNoticiaDoPainel(orgaoId: string, id: string) {
-  return comOrgao(orgaoId, (tx) => tx.noticia.findFirst({ where: { id }, select: { id: true, ...CAMPOS_DA_NOTICIA } }));
+  return comOrgao(orgaoId, (tx) =>
+    tx.noticia.findFirst({
+      where: { id },
+      select: { id: true, ...CAMPOS_DA_NOTICIA, imagemArquivo: { select: { id: true, ...RESUMO_DA_IMAGEM } } },
+    }),
+  );
 }
 
 // --- Categorias ---------------------------------------------------------------

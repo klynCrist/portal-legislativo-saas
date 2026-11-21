@@ -3,6 +3,7 @@ node_modules/
 .tmp/
 packages/db/.postgres/
 packages/db/src/generated/
+.arquivos/
 out/
 build/
 coverage/

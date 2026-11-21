@@ -1,3 +1,4 @@
+import { RESUMO_DA_IMAGEM } from './arquivos';
 import { comOrgao } from './orgao';
 
 export const NOTICIAS_POR_PAGINA = 9;
@@ -14,6 +15,7 @@ const RESUMO_DA_NOTICIA = {
   publicadaEm: true,
   imagemUrl: true,
   imagemDescricao: true,
+  imagemArquivo: { select: RESUMO_DA_IMAGEM },
   categoria: { select: { nome: true, slug: true } },
 } as const;
 
@@ -39,7 +41,7 @@ export async function obterNoticiaPublicada(orgaoId: string, slug: string) {
   return comOrgao(orgaoId, (tx) =>
     tx.noticia.findFirst({
       where: { slug, ...visivelNaVitrine() },
-      include: { categoria: { select: { nome: true, slug: true } } },
+      include: { categoria: { select: { nome: true, slug: true } }, imagemArquivo: { select: RESUMO_DA_IMAGEM } },
     }),
   );
 }

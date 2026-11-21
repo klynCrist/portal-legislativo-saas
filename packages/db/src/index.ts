@@ -1,4 +1,10 @@
 export {
+  type DadosDoArquivo,
+  obterArquivo,
+  type ResumoDaImagem,
+  registrarArquivo,
+} from './arquivos';
+export {
   type AutorDaAlteracao,
   diferencas,
   HISTORICO_POR_PAGINA,

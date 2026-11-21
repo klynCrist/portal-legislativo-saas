@@ -111,6 +111,7 @@ model Organization {
   tiposDeDocumento   TipoDocumento[]
   documentos         DocumentoLegislativo[]
   itensTransparencia ItemTransparencia[]
+  arquivos           Arquivo[]
 
   @@unique([slug])
   @@map("organization")
@@ -288,14 +289,18 @@ model Noticia {
   status          StatusNoticia @default(RASCUNHO)
   publicadaEm     DateTime?     @map("publicada_em")
   categoriaId     String?       @map("categoria_id")
+  /// Imagem enviada pelo painel; tem precedência sobre `imagemUrl` (endereço externo, do conteúdo migrado).
+  imagemArquivoId String?       @map("imagem_arquivo_id")
   criadaEm        DateTime      @default(now()) @map("criada_em")
   atualizadaEm    DateTime      @updatedAt @map("atualizada_em")
 
-  orgao     Organization      @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
-  categoria CategoriaNoticia? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  orgao         Organization      @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  categoria     CategoriaNoticia? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  imagemArquivo Arquivo?          @relation(fields: [imagemArquivoId], references: [id], onDelete: SetNull)
 
   @@unique([orgaoId, slug])
   @@index([orgaoId, status, publicadaEm])
+  @@index([imagemArquivoId])
   @@map("noticia")
 }
 
@@ -527,4 +532,38 @@ model Auditoria {
   @@index([orgaoId, criadoEm])
   @@index([entidade, entidadeId])
   @@map("auditoria")
+}
+
+// =============================================================================
+//  Arquivos (Fase 4b). O conteúdo fica no armazenamento (`ARQUIVOS_DIR`; depois
+//  S3/R2, ver packages/arquivos); aqui ficam o órgão, o tipo e o endereço. O painel
+//  só insere e lê; a vitrine só lê.
+// =============================================================================
+
+/// Imagem ou PDF enviado pelo painel. Endereço na vitrine: /arquivos/{chave}/{nome}.
+model Arquivo {
+  id           String   @id @default(cuid())
+  orgaoId      String   @map("orgao_id")
+  /// Parte aleatória do endereço (128 bits): não dá para adivinhar o de um rascunho.
+  chave        String   @unique
+  /// Caminho relativo no armazenamento; as versões reduzidas ficam ao lado.
+  caminho      String
+  /// Nome amigável para o endereço e o download (ex.: "sessao-solene.jpg").
+  nome         String
+  nomeOriginal String   @map("nome_original")
+  /// Tipo conferido pelo conteúdo no envio (ex.: "image/jpeg").
+  tipo         String
+  bytes        Int
+  largura      Int?
+  altura       Int?
+  /// Larguras das versões reduzidas (WebP), para o `srcset`.
+  variantes    Int[]    @default([])
+  enviadoPorId String?  @map("enviado_por_id")
+  criadoEm     DateTime @default(now()) @map("criado_em")
+
+  orgao    Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  noticias Noticia[]
+
+  @@index([orgaoId, criadoEm])
+  @@map("arquivo")
 }

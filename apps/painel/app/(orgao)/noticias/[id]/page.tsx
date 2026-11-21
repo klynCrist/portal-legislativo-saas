@@ -61,6 +61,10 @@ export default async function EditarNoticia({ params, searchParams }: PaginaProp
           categoriaId: noticia.categoriaId ?? '',
           status: noticia.status,
           publicadaEm: noticia.publicadaEm ? dataHoraNoFuso(noticia.publicadaEm, fuso) : '',
+          imagemArquivoId: noticia.imagemArquivo?.id ?? '',
+          imagemChave: noticia.imagemArquivo?.chave ?? '',
+          imagemDescricao: noticia.imagemDescricao ?? '',
+          creditoImagem: noticia.creditoImagem ?? '',
         }}
         categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
         mensagemInicial={textoDoParametro((await searchParams).criada) ? 'Notícia criada.' : undefined}

@@ -2,6 +2,7 @@ import { obterNoticiaPublicada } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ImagemDoArquivo } from '@/components/ImagemDoArquivo';
 import { dataPorExtenso } from '@/lib/datas';
 import { exigirOrgao, resolverOrgao } from '@/lib/orgao';
 import { paragrafos } from '@/lib/texto';
@@ -40,15 +41,25 @@ export default async function PaginaDaNoticia({ params }: PaginaProps) {
       </p>
       {noticia.resumo ? <p className="mt-4 text-lg text-gray-800">{noticia.resumo}</p> : null}
 
-      {noticia.imagemUrl ? (
+      {noticia.imagemArquivo || noticia.imagemUrl ? (
         <figure className="mt-6">
           {/* Com a descrição visível na legenda, o alt fica vazio para o leitor de tela não repetir. */}
-          {/* biome-ignore lint/performance/noImgElement: imagem cadastrada por URL; o upload próprio com next/image vem com a mídia. */}
-          <img
-            src={noticia.imagemUrl}
-            alt={noticia.imagemDescricao ? '' : noticia.titulo}
-            className="w-full rounded-lg object-cover"
-          />
+          {noticia.imagemArquivo ? (
+            <ImagemDoArquivo
+              imagem={noticia.imagemArquivo}
+              alt={noticia.imagemDescricao ? '' : noticia.titulo}
+              sizes="(min-width: 48rem) 48rem, 100vw"
+              className="h-auto w-full rounded-lg object-cover"
+              prioridade
+            />
+          ) : (
+            // biome-ignore lint/performance/noImgElement: endereço externo, do conteúdo migrado de portais antigos.
+            <img
+              src={noticia.imagemUrl ?? ''}
+              alt={noticia.imagemDescricao ? '' : noticia.titulo}
+              className="w-full rounded-lg object-cover"
+            />
+          )}
           {noticia.imagemDescricao || noticia.creditoImagem ? (
             <figcaption className="mt-2 text-sm text-gray-700">
               {noticia.imagemDescricao}

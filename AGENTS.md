@@ -17,7 +17,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
   painel.
 - `<plataforma>` e `<vitrines>` são marcadores: nenhum domínio foi registrado
   ainda. Nunca fixe domínio no código; use variáveis de ambiente (ex.: `PAINEL_URL`).
-- `packages/ui`: componentes compartilhados (acessibilidade, tema).
+- `packages/ui`: componentes e funções puras compartilhadas (acessibilidade, tema,
+  fuso, slugs).
+- `packages/arquivos`: armazenamento dos arquivos enviados (interface + disco), tipos
+  aceitos e endereços. `@portal/arquivos/imagens` (com o `sharp`) só no painel.
 - A documentação do Next fica em `node_modules/next/dist/docs/` na raiz (o npm
   workspaces instala as dependências na raiz).
 - Plano e decisões: `docs/saas-multi-tenant.md`.
@@ -66,6 +69,20 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Layout que aguenta fonte em 200%:** os breakpoints não acompanham a fonte da
   barra de acessibilidade. Para colunas lado a lado, prefira `flex-wrap` com
   `basis` em rem (ex.: agenda, cartão de evento) a `grid-cols` por breakpoint.
+
+## Arquivos (`packages/arquivos`)
+
+- **Nunca `fs` direto:** grave e leia pelo `obterArmazenamento()` (pasta em
+  `ARQUIVOS_DIR`, depois S3/R2). Os caminhos são gerados no servidor
+  (`caminhoDoArquivo`), e o armazenamento barra `../` e caminho absoluto.
+- **Todo envio passa por `processarArquivo`:** confere o tipo pelo conteúdo (nunca pelo
+  nome ou pelo navegador), recodifica imagens sem metadados e gera as versões
+  reduzidas. Depois, `registrarArquivo` grava a linha no banco.
+- **Tabela que aponta para `arquivo`:** confira na gravação, dentro de `comOrgao`, que o
+  arquivo é do mesmo órgão e do tipo certo (ex.: `conferirReferencias` em
+  `noticias.ts`). Imagem exige descrição (eMAG).
+- **Endereços:** na vitrine, `/arquivos/{chave}/{nome}` (`enderecoDoArquivo`, com
+  `ImagemDoArquivo` para o `srcset`); no painel, `/api/arquivos/{chave}`, com sessão.
 
 ## Banco de dados (`packages/db`)
 

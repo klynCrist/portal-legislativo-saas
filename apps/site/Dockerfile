@@ -11,6 +11,7 @@ FROM base AS deps
 COPY package.json package-lock.json ./
 COPY apps/painel/package.json apps/painel/
 COPY apps/site/package.json apps/site/
+COPY packages/arquivos/package.json packages/arquivos/
 COPY packages/auth/package.json packages/auth/
 COPY packages/db/package.json packages/db/
 COPY packages/ui/package.json packages/ui/
@@ -27,7 +28,10 @@ ENV NODE_ENV=production \
     PORT=3001 \
     HOSTNAME=0.0.0.0
 RUN groupadd --system --gid 1001 nodejs \
-  && useradd --system --uid 1001 --gid nodejs nextjs
+  && useradd --system --uid 1001 --gid nodejs nextjs \
+  && mkdir -p /dados/arquivos && chown nextjs:nodejs /dados/arquivos
+# Arquivos enviados pelo painel: monte aqui o mesmo volume, de preferência só leitura (:ro).
+ENV ARQUIVOS_DIR=/dados/arquivos
 WORKDIR /app
 # O standalone espelha o monorepo (outputFileTracingRoot = raiz).
 COPY --from=builder --chown=nextjs:nodejs /repo/apps/site/.next/standalone ./

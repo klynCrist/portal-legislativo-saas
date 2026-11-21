@@ -1,0 +1,16 @@
+{
+  "name": "@portal/arquivos",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./imagens": "./src/imagens.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@portal/ui": "*",
+    "sharp": "0.35.5"
+  }
+}

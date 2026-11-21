@@ -3,7 +3,18 @@ import { gerarSlug, instanteNoFuso, SLUG_DE_CONTEUDO } from '@portal/ui';
 import { z } from 'zod';
 import { primeiroErroPorCampo, valoresDoFormulario } from './formulario';
 
-export const CAMPOS_DA_NOTICIA = ['titulo', 'slug', 'resumo', 'conteudo', 'autor', 'categoriaId', 'status', 'publicadaEm'] as const;
+export const CAMPOS_DA_NOTICIA = [
+  'titulo',
+  'slug',
+  'resumo',
+  'conteudo',
+  'autor',
+  'categoriaId',
+  'status',
+  'publicadaEm',
+  'imagemDescricao',
+  'creditoImagem',
+] as const;
 
 export const SITUACOES: readonly { valor: SituacaoDaNoticia; rotulo: string }[] = [
   { valor: 'rascunho', rotulo: 'Rascunho' },
@@ -32,6 +43,8 @@ const esquema = z.object({
   categoriaId: z.string().trim(),
   status: z.enum(['RASCUNHO', 'PUBLICADA', 'ARQUIVADA'], { error: 'Escolha a situação.' }),
   publicadaEm: z.string().trim(),
+  imagemDescricao: z.string().trim().max(300, { error: 'A descrição pode ter até 300 caracteres.' }),
+  creditoImagem: z.string().trim().max(120, { error: 'O crédito pode ter até 120 caracteres.' }),
 });
 
 export type LeituraDaNoticia =
@@ -41,8 +54,15 @@ export type LeituraDaNoticia =
 /**
  * Lê e valida o formulário. O endereço vem do título quando fica em branco; a data
  * digitada é a hora local do órgão. Publicar sem data publica agora; data futura agenda.
+ * `imagemArquivoId` vem da Server Action (imagem enviada agora, mantida ou removida);
+ * com imagem, a descrição é obrigatória (eMAG).
  */
-export function lerFormularioDeNoticia(formData: FormData, fuso: string, agora = new Date()): LeituraDaNoticia {
+export function lerFormularioDeNoticia(
+  formData: FormData,
+  fuso: string,
+  agora = new Date(),
+  imagemArquivoId: string | null = null,
+): LeituraDaNoticia {
   const valores = valoresDoFormulario(formData, CAMPOS_DA_NOTICIA);
   const resultado = esquema.safeParse(valores);
   if (!resultado.success) return { ok: false, erros: primeiroErroPorCampo(resultado.error), valores };
@@ -50,6 +70,10 @@ export function lerFormularioDeNoticia(formData: FormData, fuso: string, agora =
   const campos = resultado.data;
   const slug = campos.slug || gerarSlug(campos.titulo);
   if (!slug) return { ok: false, erros: { titulo: 'O título precisa ter letras ou números.' }, valores };
+
+  if (imagemArquivoId && !campos.imagemDescricao) {
+    return { ok: false, erros: { imagemDescricao: 'Descreva a imagem para quem não enxerga: o que ou quem aparece nela.' }, valores };
+  }
 
   let publicadaEm: Date | null = null;
   if (campos.publicadaEm) {
@@ -70,6 +94,9 @@ export function lerFormularioDeNoticia(formData: FormData, fuso: string, agora =
       categoriaId: campos.categoriaId || null,
       status: campos.status,
       publicadaEm,
+      imagemArquivoId,
+      imagemDescricao: campos.imagemDescricao || null,
+      creditoImagem: campos.creditoImagem || null,
     },
   };
 }
@@ -78,5 +105,7 @@ export function lerFormularioDeNoticia(formData: FormData, fuso: string, agora =
 export const ERROS_DE_GRAVACAO = {
   'slug-em-uso': { campo: 'slug', mensagem: 'Já existe uma notícia com esse endereço. Mude o endereço ou o título.' },
   'categoria-inexistente': { campo: 'categoriaId', mensagem: 'Essa categoria não existe mais. Escolha outra.' },
+  'imagem-inexistente': { campo: 'imagem', mensagem: 'A imagem não foi encontrada. Envie de novo.' },
+  'descricao-da-imagem': { campo: 'imagemDescricao', mensagem: 'Descreva a imagem para quem não enxerga.' },
   'nao-encontrada': { campo: 'titulo', mensagem: 'Esta notícia não existe mais (pode ter sido excluída).' },
 } as const;

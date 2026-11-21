@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@portal/arquivos": "*",
     "@portal/auth": "*",
     "@portal/db": "*",
     "@portal/ui": "*",

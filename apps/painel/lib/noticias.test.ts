@@ -25,7 +25,27 @@ describe('formulário de notícia', () => {
         categoriaId: null,
         status: 'RASCUNHO',
         publicadaEm: null,
+        imagemArquivoId: null,
+        imagemDescricao: null,
+        creditoImagem: null,
       },
+    });
+  });
+
+  it('com imagem, exige a descrição e guarda descrição e crédito', () => {
+    const semDescricao = lerFormularioDeNoticia(formulario({}), CUIABA, AGORA, 'arquivo-1');
+    expect(!semDescricao.ok && Object.keys(semDescricao.erros)).toEqual(['imagemDescricao']);
+
+    const comDescricao = lerFormularioDeNoticia(
+      formulario({ imagemDescricao: ' Plenário durante a sessão ', creditoImagem: 'Foto: Assessoria' }),
+      CUIABA,
+      AGORA,
+      'arquivo-1',
+    );
+    expect(comDescricao.ok && comDescricao.dados).toMatchObject({
+      imagemArquivoId: 'arquivo-1',
+      imagemDescricao: 'Plenário durante a sessão',
+      creditoImagem: 'Foto: Assessoria',
     });
   });
 

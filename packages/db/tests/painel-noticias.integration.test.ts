@@ -37,6 +37,9 @@ function noticia(dados: Partial<DadosDaNoticia> = {}): DadosDaNoticia {
     categoriaId: null,
     status: 'RASCUNHO',
     publicadaEm: null,
+    imagemArquivoId: null,
+    imagemDescricao: null,
+    creditoImagem: null,
     ...dados,
   };
 }

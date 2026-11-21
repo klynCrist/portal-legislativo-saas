@@ -98,9 +98,15 @@ model Organization {
   invitations Invitation[]
 
   // Relações do órgão (não vêm do Better Auth).
-  config    OrgaoConfig?
-  contratos Contrato[]
-  dominios  Dominio[]
+  config             OrgaoConfig?
+  contratos          Contrato[]
+  dominios           Dominio[]
+  categoriasNoticia  CategoriaNoticia[]
+  noticias           Noticia[]
+  vereadores         Vereador[]
+  mesaDiretora       MembroMesaDiretora[]
+  comissoes          Comissao[]
+  membrosDeComissoes MembroComissao[]
 
   @@unique([slug])
   @@map("organization")
@@ -231,4 +237,146 @@ model Dominio {
 
   @@index([orgaoId])
   @@map("dominio")
+}
+
+// =============================================================================
+//  Conteúdo da vitrine (Fase 3b). Cadastro pelo painel na Fase 4; por enquanto,
+//  dados de exemplo no seed. Referências entre tabelas de órgão (ex.: membro de
+//  comissão → vereador) precisam ser conferidas na action: o registro referenciado
+//  tem de ser do mesmo órgão (busca dentro de `comOrgao`).
+// =============================================================================
+
+enum StatusNoticia {
+  RASCUNHO
+  PUBLICADA
+  ARQUIVADA
+}
+
+model CategoriaNoticia {
+  id       String    @id @default(cuid())
+  orgaoId  String    @map("orgao_id")
+  nome     String
+  slug     String
+  ordem    Int       @default(0)
+  noticias Noticia[]
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@unique([orgaoId, slug])
+  @@map("categoria_noticia")
+}
+
+/// Só aparece na vitrine com status PUBLICADA e `publicadaEm` no passado.
+model Noticia {
+  id              String        @id @default(cuid())
+  orgaoId         String        @map("orgao_id")
+  titulo          String
+  slug            String
+  resumo          String?
+  /// Parágrafos separados por linha em branco (o editor rico vem com o painel).
+  conteudo        String
+  /// Quem assina a matéria (ex.: "Assessoria de Comunicação").
+  autor           String?
+  imagemUrl       String?       @map("imagem_url")
+  /// Descrição da imagem para quem não enxerga (eMAG): obrigatória quando há imagem.
+  imagemDescricao String?       @map("imagem_descricao")
+  creditoImagem   String?       @map("credito_imagem")
+  status          StatusNoticia @default(RASCUNHO)
+  publicadaEm     DateTime?     @map("publicada_em")
+  categoriaId     String?       @map("categoria_id")
+  criadaEm        DateTime      @default(now()) @map("criada_em")
+  atualizadaEm    DateTime      @updatedAt @map("atualizada_em")
+
+  orgao     Organization      @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  categoria CategoriaNoticia? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+
+  @@unique([orgaoId, slug])
+  @@index([orgaoId, status, publicadaEm])
+  @@map("noticia")
+}
+
+model Vereador {
+  id           String   @id @default(cuid())
+  orgaoId      String   @map("orgao_id")
+  /// Nome parlamentar.
+  nome         String
+  slug         String
+  partido      String?
+  fotoUrl      String?  @map("foto_url")
+  biografia    String?
+  email        String?
+  telefone     String?
+  gabinete     String?
+  /// Fora do mandato atual: sai das listas da vitrine.
+  ativo        Boolean  @default(true)
+  ordem        Int      @default(0)
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  orgao       Organization        @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  cargoNaMesa MembroMesaDiretora?
+  comissoes   MembroComissao[]
+
+  @@unique([orgaoId, slug])
+  @@index([orgaoId, ativo, ordem])
+  @@map("vereador")
+}
+
+/// Cargo em texto livre: cada regimento interno tem a sua composição da mesa.
+model MembroMesaDiretora {
+  id         String  @id @default(cuid())
+  orgaoId    String  @map("orgao_id")
+  vereadorId String  @unique @map("vereador_id")
+  /// Ex.: "Presidente", "1º Secretário".
+  cargo      String
+  /// Ex.: "Biênio 2025–2026".
+  mandato    String?
+  ordem      Int     @default(0)
+
+  orgao    Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  vereador Vereador     @relation(fields: [vereadorId], references: [id], onDelete: Cascade)
+
+  @@index([orgaoId, ordem])
+  @@map("mesa_diretora")
+}
+
+enum FuncaoComissao {
+  PRESIDENTE
+  VICE_PRESIDENTE
+  RELATOR
+  MEMBRO
+}
+
+model Comissao {
+  id        String           @id @default(cuid())
+  orgaoId   String           @map("orgao_id")
+  nome      String
+  slug      String
+  descricao String?
+  ativa     Boolean          @default(true)
+  ordem     Int              @default(0)
+  membros   MembroComissao[]
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@unique([orgaoId, slug])
+  @@index([orgaoId, ativa, ordem])
+  @@map("comissao")
+}
+
+model MembroComissao {
+  orgaoId    String         @map("orgao_id")
+  comissaoId String         @map("comissao_id")
+  vereadorId String         @map("vereador_id")
+  funcao     FuncaoComissao @default(MEMBRO)
+  ordem      Int            @default(0)
+
+  orgao    Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  comissao Comissao     @relation(fields: [comissaoId], references: [id], onDelete: Cascade)
+  vereador Vereador     @relation(fields: [vereadorId], references: [id], onDelete: Cascade)
+
+  @@id([comissaoId, vereadorId])
+  @@index([orgaoId])
+  @@index([vereadorId])
+  @@map("membro_comissao")
 }

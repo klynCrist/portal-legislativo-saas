@@ -65,6 +65,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
   necessário, `ENABLE` e `FORCE ROW LEVEL SECURITY` e criar a política
   `isolamento_por_orgao` (modelo em `prisma/migrations/*_rls_e_permissoes`). O
   teste `cobertura-rls` falha se faltar.
+- **Referência entre tabelas de órgão** (ex.: membro de comissão → vereador): a
+  chave estrangeira não garante que é do mesmo órgão. Na action, busque o registro
+  referenciado dentro de `comOrgao`: se for de outro órgão, o RLS esconde e a
+  busca volta vazia.
+- **Consultas da vitrine ficam em `packages/db/src/conteudo.ts`** e só devolvem o
+  que é público (ex.: notícia `PUBLICADA` com data no passado).
 - **`obterPrismaPlataforma()` (ignora o RLS) só em código do Super Admin.** Nunca
   em `apps/site`.
 - **Tabelas do Better Auth:** regere com `npm run auth:schema` depois de mudar

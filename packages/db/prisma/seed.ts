@@ -5,10 +5,12 @@
  */
 import { type DadosDoOrgao, implantarOrgao, obterPrismaPlataforma } from '../src';
 import type { Prisma } from '../src/generated/prisma/client';
+import { CONTEUDO_EXEMPLO, CONTEUDO_TESTE, type ConteudoDeExemplo, semearConteudo } from './seed-conteudo';
 
 interface OrgaoDeTeste {
   orgao: DadosDoOrgao & { id: string };
   identidade: Prisma.OrgaoConfigUpdateInput;
+  conteudo: ConteudoDeExemplo;
 }
 
 const ORGAOS: OrgaoDeTeste[] = [
@@ -35,6 +37,7 @@ const ORGAOS: OrgaoDeTeste[] = [
       textoSobre:
         'A Câmara Municipal de Teste é o Poder Legislativo do município. Representa a população, faz as leis municipais e fiscaliza a aplicação dos recursos públicos.\n\nAs sessões ordinárias são abertas ao público e transmitidas pela internet. Os vereadores também recebem a população nos gabinetes, no horário de atendimento.',
     },
+    conteudo: CONTEUDO_TESTE,
   },
   {
     orgao: {
@@ -58,16 +61,19 @@ const ORGAOS: OrgaoDeTeste[] = [
       textoSobre:
         'Fundada junto com o município, a Câmara Municipal de Exemplo reúne os vereadores eleitos para legislar e fiscalizar o Executivo.\n\nO plenário recebe as sessões ordinárias semanais e as audiências públicas, e o portal reúne as informações de transparência da Casa.',
     },
+    conteudo: CONTEUDO_EXEMPLO,
   },
 ];
 
 const plataforma = obterPrismaPlataforma();
 
-for (const { orgao, identidade } of ORGAOS) {
+for (const { orgao, identidade, conteudo } of ORGAOS) {
   const existe = await plataforma.organization.findUnique({ where: { slug: orgao.slug } });
   if (!existe) await implantarOrgao(plataforma, orgao);
-  await plataforma.orgaoConfig.update({ where: { orgaoId: existe?.id ?? orgao.id }, data: identidade });
-  console.log(`${existe ? 'atualizado' : 'criado'}: ${orgao.nome}`);
+  const orgaoId = existe?.id ?? orgao.id;
+  await plataforma.orgaoConfig.update({ where: { orgaoId }, data: identidade });
+  await semearConteudo(plataforma, orgaoId, conteudo);
+  console.log(`${existe ? 'atualizado' : 'criado'}: ${orgao.nome} (com notícias, vereadores, mesa e comissões)`);
 }
 
 await plataforma.$disconnect();

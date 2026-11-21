@@ -7,6 +7,10 @@ export interface ItemDeMenu {
 export const MENU_PRINCIPAL: ItemDeMenu[] = [
   { href: '/', rotulo: 'Início' },
   { href: '/sobre', rotulo: 'A Câmara' },
+  { href: '/noticias', rotulo: 'Notícias' },
+  { href: '/vereadores', rotulo: 'Vereadores' },
+  { href: '/mesa-diretora', rotulo: 'Mesa Diretora' },
+  { href: '/comissoes', rotulo: 'Comissões' },
 ];
 
 /** Páginas institucionais obrigatórias, ligadas no rodapé e no mapa do site. */

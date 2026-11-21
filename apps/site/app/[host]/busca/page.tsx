@@ -1,17 +1,24 @@
-import { buscar, type ResultadosDaBusca, SECOES_DA_BUSCA, type SecaoDaBusca, termosDeBusca } from '@portal/db';
+import {
+  buscar,
+  type ResultadosDaBusca,
+  SECOES_DA_BUSCA,
+  SECOES_DA_TRANSPARENCIA,
+  type SecaoDaBusca,
+  termosDeBusca,
+} from '@portal/db';
 import type { Metadata } from 'next';
 import Form from 'next/form';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Paginacao } from '@/components/Paginacao';
 import { enderecoNaAgenda, quandoAcontece } from '@/lib/agenda';
-import { descricaoDoArquivo, siteDoEndereco } from '@/lib/arquivos';
+import { complementoDoLink, linkDoArquivo } from '@/lib/arquivos';
 import { buscarPaginas } from '@/lib/busca';
 import { dataCivil, dataPorExtenso, fusoDaUf } from '@/lib/datas';
 import { enderecoDoDocumento, tituloDoDocumento } from '@/lib/documentos';
 import { exigirOrgao, type OrgaoDaVitrine } from '@/lib/orgao';
 import { inteiroPositivo, textoDoParametro } from '@/lib/parametros';
-import { SECOES_DA_TRANSPARENCIA, TITULO_DA_SECAO_DA_BUSCA } from '@/lib/rotulos';
+import { TITULO_DA_SECAO_DA_BUSCA } from '@/lib/rotulos';
 import { comMaiuscula } from '@/lib/texto';
 
 // Resultado de busca não vai para o índice dos buscadores (evita páginas infinitas e duplicadas).
@@ -113,15 +120,18 @@ function ListaDaSecao({ secao, resultados, orgao }: { secao: SecaoDaBusca; resul
       }));
       break;
     case 'transparencia':
-      itens = (resultados.transparencia?.itens ?? []).map((item) => ({
-        titulo: item.titulo,
-        href: item.url,
-        externo: true,
-        detalhe: juntar(
-          SECOES_DA_TRANSPARENCIA[item.categoria].titulo,
-          item.formato ? descricaoDoArquivo(item.formato, item.bytes) : `site externo: ${siteDoEndereco(item.url) ?? item.url}`,
-        ),
-      }));
+      itens = (resultados.transparencia?.itens ?? []).flatMap((item) => {
+        const link = linkDoArquivo(item.arquivo, item);
+        if (!link) return [];
+        return [
+          {
+            titulo: item.titulo,
+            href: link.href,
+            externo: true,
+            detalhe: juntar(SECOES_DA_TRANSPARENCIA[item.categoria].titulo, complementoDoLink(link) ?? `site externo: ${link.href}`),
+          },
+        ];
+      });
       break;
   }
 

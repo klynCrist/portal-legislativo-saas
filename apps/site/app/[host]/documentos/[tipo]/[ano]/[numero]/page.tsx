@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { descricaoDoArquivo } from '@/lib/arquivos';
+import { complementoDoLink, linkDoArquivo } from '@/lib/arquivos';
 import { dataCivilPorExtenso } from '@/lib/datas';
 import { tituloDoDocumento } from '@/lib/documentos';
 import { resolverOrgao } from '@/lib/orgao';
@@ -37,7 +37,12 @@ export default async function PaginaDoDocumento({ params }: PaginaProps) {
   if (!encontrado) notFound();
   const { documento } = encontrado;
   const titulo = tituloDoDocumento({ ...documento, tipo: documento.tipo.nome });
-  const arquivo = descricaoDoArquivo(documento.arquivoFormato, documento.arquivoBytes);
+  const link = linkDoArquivo(documento.arquivo, {
+    url: documento.arquivoUrl,
+    formato: documento.arquivoFormato,
+    bytes: documento.arquivoBytes,
+  });
+  const complemento = link ? complementoDoLink(link) : null;
 
   return (
     <article className="max-w-3xl">
@@ -76,12 +81,12 @@ export default async function PaginaDoDocumento({ params }: PaginaProps) {
         <h2 id="titulo-texto-integral" className="text-xl font-semibold">
           Texto integral
         </h2>
-        {documento.arquivoUrl ? (
+        {link ? (
           <p className="mt-2">
-            <a href={documento.arquivoUrl} className="font-medium text-primaria-forte underline hover:no-underline">
-              Baixar o texto integral de {titulo}
+            <a href={link.href} className="font-medium text-primaria-forte underline hover:no-underline">
+              {link.site ? `Ler o texto integral de ${titulo}` : `Baixar o texto integral de ${titulo}`}
             </a>
-            {arquivo ? <span className="text-gray-700"> ({arquivo})</span> : null}
+            {complemento ? <span className="text-gray-700"> ({complemento})</span> : null}
           </p>
         ) : (
           <p className="mt-2 text-gray-800">O texto integral deste documento ainda não foi publicado no portal.</p>

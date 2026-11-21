@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectarTipo } from './tipos';
+import { detectarTipo, formatoDoTipo } from './tipos';
 
 const bytes = (...valores: number[]) => Uint8Array.from(valores);
 const texto = (conteudo: string) => Uint8Array.from(conteudo, (c) => c.charCodeAt(0));
@@ -17,5 +17,14 @@ describe('detectarTipo', () => {
     expect(detectarTipo(texto('MZ\u0090\u0000'))).toBeNull();
     expect(detectarTipo(texto('GIF89a'))).toBeNull();
     expect(detectarTipo(new Uint8Array())).toBeNull();
+  });
+});
+
+describe('formatoDoTipo', () => {
+  it('dá o formato que o link mostra, e nada para tipo desconhecido', () => {
+    expect(formatoDoTipo('application/pdf')).toBe('PDF');
+    expect(formatoDoTipo('image/jpeg')).toBe('JPG');
+    expect(formatoDoTipo('text/html')).toBeNull();
+    expect(formatoDoTipo('toString')).toBeNull();
   });
 });

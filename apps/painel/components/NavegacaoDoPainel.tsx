@@ -8,7 +8,7 @@ interface ItemDaNavegacao {
   rotulo: string;
 }
 
-/** Seções do Painel do Órgão. Cresce conforme os cadastros entram (agenda, documentos...). */
+/** Seções do Painel do Órgão. Cresce conforme os cadastros entram (vereadores, comissões...). */
 export function NavegacaoDoPainel({ itens }: { itens: ItemDaNavegacao[] }) {
   const caminho = usePathname();
   return (

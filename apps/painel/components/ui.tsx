@@ -210,3 +210,8 @@ const TONS = {
 export function Etiqueta({ tom, children }: { tom: keyof typeof TONS; children: ReactNode }) {
   return <span className={`inline-block rounded border px-2 py-0.5 text-xs font-semibold ${TONS[tom]}`}>{children}</span>;
 }
+
+/** Situação do que tem "publicado" (evento, documento, item de transparência). */
+export function EtiquetaDePublicacao({ publicado }: { publicado: boolean }) {
+  return <Etiqueta tom={publicado ? 'verde' : 'cinza'}>{publicado ? 'Publicado' : 'Rascunho'}</Etiqueta>;
+}

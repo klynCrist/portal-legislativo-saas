@@ -1,10 +1,9 @@
-import { type CategoriaTransparencia, type ItemDeTransparencia, listarTransparencia } from '@portal/db';
+import { type CategoriaTransparencia, type ItemDeTransparencia, listarTransparencia, SECOES_DA_TRANSPARENCIA } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { descricaoDoArquivo, siteDoEndereco } from '@/lib/arquivos';
+import { linkDoArquivo } from '@/lib/arquivos';
 import { dataCivil } from '@/lib/datas';
 import { exigirOrgao } from '@/lib/orgao';
-import { SECOES_DA_TRANSPARENCIA } from '@/lib/rotulos';
 
 export const metadata: Metadata = { title: 'Transparência' };
 
@@ -23,19 +22,22 @@ const ATIVIDADE_LEGISLATIVA = [
 const LINK = 'font-medium text-primaria-forte underline hover:no-underline focus:outline-2 focus:outline-offset-2';
 
 function Item({ item }: { item: ItemDeTransparencia }) {
-  const arquivo = descricaoDoArquivo(item.formato, item.bytes);
-  const site = item.formato ? null : siteDoEndereco(item.url);
+  const link = linkDoArquivo(item.arquivo, item);
+  const titulo = `${item.titulo}${item.referencia ? ` – ${item.referencia}` : ''}`;
   return (
     <>
-      <a href={item.url} className={LINK}>
-        {item.titulo}
-        {item.referencia ? ` – ${item.referencia}` : null}
-      </a>
-      {arquivo ? <span className="text-sm text-gray-700"> ({arquivo})</span> : null}
+      {link ? (
+        <a href={link.href} className={LINK}>
+          {titulo}
+        </a>
+      ) : (
+        <span className="font-medium">{titulo}</span>
+      )}
+      {link?.descricao ? <span className="text-sm text-gray-700"> ({link.descricao})</span> : null}
       {item.descricao ? <p className="mt-1 text-gray-800">{item.descricao}</p> : null}
       <p className="mt-1 text-sm text-gray-700">
         {item.data ? `Publicado em ${dataCivil(item.data)}` : null}
-        {site ? `Site externo: ${site}` : null}
+        {link?.site ? `Site externo: ${link.site}` : null}
       </p>
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizarCnpj, slugValido } from './validacao';
+import { enderecoWebValido, normalizarCnpj, slugValido } from './validacao';
 
 describe('normalizarCnpj', () => {
   it('aceita CNPJ numérico válido, com ou sem pontuação', () => {
@@ -32,4 +32,18 @@ describe('slugValido', () => {
       expect(slugValido(slug)).toBe(false);
     },
   );
+});
+
+describe('enderecoWebValido', () => {
+  it('aceita endereço completo de página pública', () => {
+    expect(enderecoWebValido('https://www.camara.test/leis?ano=2026')).toBe(true);
+    expect(enderecoWebValido('http://sistema-antigo.test/lei.pdf')).toBe(true);
+  });
+
+  it('recusa o resto, e http quando só vale https', () => {
+    for (const invalido of ['camara.test', 'ftp://camara.test', 'javascript:alert(1)', 'https://localhost/x', 'https://u:s@camara.test']) {
+      expect(enderecoWebValido(invalido)).toBe(false);
+    }
+    expect(enderecoWebValido('http://youtube.test/ao-vivo', true)).toBe(false);
+  });
 });

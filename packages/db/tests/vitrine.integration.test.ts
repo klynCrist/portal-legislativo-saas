@@ -98,6 +98,11 @@ describe('papel da vitrine', () => {
       comOrgao(V, (tx) => tx.orgaoConfig.update({ where: { orgaoId: V }, data: { telefone: '0' } })),
     ).rejects.toThrow(/permission denied/i);
     await expect(obterPrisma().organization.updateMany({ data: { name: 'x' } })).rejects.toThrow(/permission denied/i);
+    // As tabelas que o painel passou a gravar na Fase 4c continuam só de leitura para a vitrine.
+    await expect(
+      comOrgao(V, (tx) => tx.evento.create({ data: { orgaoId: V, titulo: 'x', inicio: new Date() } })),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(comOrgao(V, (tx) => tx.itemTransparencia.deleteMany())).rejects.toThrow(/permission denied/i);
     await expect(
       comOrgao(V, (tx) =>
         tx.arquivo.create({ data: { orgaoId: V, chave: 'x', caminho: 'x', nome: 'x', nomeOriginal: 'x', tipo: 'image/png', bytes: 1 } }),

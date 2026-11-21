@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { autorDaRequisicao } from '@/lib/autor';
 import { type EstadoFormulario, valoresDoFormulario } from '@/lib/formulario';
-import { guardarImagem } from '@/lib/imagens';
+import { guardarArquivo } from '@/lib/arquivos';
 import { CAMPOS_DA_NOTICIA, ERROS_DE_GRAVACAO, lerFormularioDeNoticia } from '@/lib/noticias';
 import { obterMarcaDoOrgao } from '@/lib/orgao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
@@ -29,7 +29,7 @@ export async function salvarNoticia(_anterior: EstadoFormulario, formData: FormD
 
   const enviada = formData.get('imagem');
   if (enviada instanceof File && enviada.size > 0) {
-    const envio = await guardarImagem(orgaoId, sessao.user.id, enviada);
+    const envio = await guardarArquivo(orgaoId, sessao.user.id, enviada, 'imagem');
     if (!envio.ok) return { erros: { imagem: envio.mensagem }, valores: valores() };
     imagem = { imagemArquivoId: envio.id, imagemChave: envio.chave };
   }

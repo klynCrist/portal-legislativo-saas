@@ -391,7 +391,8 @@ model MembroComissao {
 }
 
 // =============================================================================
-//  Agenda, documentos legislativos e transparência (Fase 3c). Na vitrine só
+//  Agenda, documentos legislativos e transparência (Fase 3c; cadastro no painel
+//  na 4c, com PDF enviado ou link externo). Na vitrine só
 //  aparece o que estiver com `publicado = true` (o padrão é não publicado).
 //  Busca: a função SQL `normalizar_busca` (migration `agenda_documentos_transparencia`)
 //  ignora maiúsculas e acentos; as consultas ficam em packages/db/src/busca.ts.
@@ -450,20 +451,26 @@ model DocumentoLegislativo {
   autoria        String?
   /// Texto livre (ex.: "Em tramitação", "Aprovado", "Sancionada").
   situacao       String?
-  /// Texto integral. O link mostra o formato e o tamanho (eMAG).
+  /// Texto integral em outro site (conteúdo migrado, sistema de leis). O link mostra o
+  /// formato e o tamanho (eMAG) quando se sabe.
   arquivoUrl     String?  @map("arquivo_url")
   arquivoFormato String?  @map("arquivo_formato")
   arquivoBytes   Int?     @map("arquivo_bytes")
+  /// PDF enviado pelo painel; tem precedência sobre `arquivoUrl`.
+  arquivoId      String?  @map("arquivo_id")
   publicado      Boolean  @default(false)
   criadoEm       DateTime @default(now()) @map("criado_em")
   atualizadoEm   DateTime @updatedAt @map("atualizado_em")
 
-  orgao Organization  @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
-  tipo  TipoDocumento @relation(fields: [tipoId], references: [id], onDelete: NoAction)
+  orgao   Organization  @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  tipo    TipoDocumento @relation(fields: [tipoId], references: [id], onDelete: NoAction)
+  /// NoAction: o PDF de um documento não pode ser apagado (a limpeza só apaga arquivo sem uso).
+  arquivo Arquivo?      @relation(fields: [arquivoId], references: [id], onDelete: NoAction)
 
   @@unique([orgaoId, tipoId, ano, numero])
   @@index([orgaoId, publicado, data])
   @@index([tipoId])
+  @@index([arquivoId])
   @@map("documento_legislativo")
 }
 
@@ -477,16 +484,20 @@ enum CategoriaTransparencia {
 }
 
 /// Link para um sistema externo (portal contábil, folha, licitações) ou arquivo obrigatório.
+/// Tem `url` ou `arquivoId` (CHECK na migration `cadastros_agenda_documentos_transparencia`).
 model ItemTransparencia {
   id           String                 @id @default(cuid())
   orgaoId      String                 @map("orgao_id")
   categoria    CategoriaTransparencia
   titulo       String
   descricao    String?
-  url          String
-  /// Preenchido quando o item é um arquivo (ex.: "PDF"); vazio quando é uma página de outro sistema.
+  /// Página de outro sistema ou arquivo hospedado fora; vazio quando o arquivo foi enviado pelo painel.
+  url          String?
+  /// Formato e tamanho de um arquivo hospedado fora (ex.: "PDF"); vazio quando `url` é uma página.
   formato      String?
   bytes        Int?
+  /// PDF enviado pelo painel; tem precedência sobre `url`.
+  arquivoId    String?                @map("arquivo_id")
   /// Período a que o arquivo se refere (ex.: "2º quadrimestre de 2026").
   referencia   String?
   /// Data de publicação do arquivo.
@@ -496,9 +507,12 @@ model ItemTransparencia {
   criadoEm     DateTime               @default(now()) @map("criado_em")
   atualizadoEm DateTime               @updatedAt @map("atualizado_em")
 
-  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  orgao   Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  /// NoAction, como no documento: arquivo em uso não pode ser apagado.
+  arquivo Arquivo?     @relation(fields: [arquivoId], references: [id], onDelete: NoAction)
 
   @@index([orgaoId, publicado, categoria])
+  @@index([arquivoId])
   @@map("item_transparencia")
 }
 
@@ -561,8 +575,10 @@ model Arquivo {
   enviadoPorId String?  @map("enviado_por_id")
   criadoEm     DateTime @default(now()) @map("criado_em")
 
-  orgao    Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
-  noticias Noticia[]
+  orgao              Organization           @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  noticias           Noticia[]
+  documentos         DocumentoLegislativo[]
+  itensTransparencia ItemTransparencia[]
 
   @@index([orgaoId, criadoEm])
   @@map("arquivo")

@@ -1,3 +1,4 @@
+import { COLUNAS_DO_ARQUIVO_ENVIADO, RESUMO_DO_ARQUIVO, type ResumoDoArquivo, separarArquivo } from './arquivos';
 import { Prisma } from './generated/prisma/client';
 import { comOrgao, type TransacaoDoOrgao } from './orgao';
 import { contemOsTermos } from './termos-de-busca';
@@ -22,9 +23,12 @@ export interface ResumoDeDocumento {
   data: Date;
   autoria: string | null;
   situacao: string | null;
+  /** Texto integral em outro site (conteúdo migrado). */
   arquivoUrl: string | null;
   arquivoFormato: string | null;
   arquivoBytes: number | null;
+  /** PDF enviado pelo painel; tem precedência sobre `arquivoUrl`. */
+  arquivo: ResumoDoArquivo | null;
 }
 
 /** Onde a busca procura: tipo, "número/ano", ementa, autoria e situação. */
@@ -46,17 +50,19 @@ export async function consultarDocumentos(
   if (filtros.ano) condicoes.push(Prisma.sql`d.ano = ${filtros.ano}`);
   if (filtros.termos?.length) condicoes.push(contemOsTermos(TEXTO_DO_DOCUMENTO, filtros.termos));
 
-  const linhas = await tx.$queryRaw<(ResumoDeDocumento & { total: number })[]>`
+  type Linha = Omit<ResumoDeDocumento, 'arquivo'> & Parameters<typeof separarArquivo>[0] & { total: number };
+  const linhas = await tx.$queryRaw<Linha[]>`
     SELECT t.nome AS tipo, t.slug AS "tipoSlug", d.numero, d.ano, d.ementa, d.data, d.autoria, d.situacao,
            d.arquivo_url AS "arquivoUrl", d.arquivo_formato AS "arquivoFormato", d.arquivo_bytes AS "arquivoBytes",
-           (count(*) OVER ())::int AS total
+           ${COLUNAS_DO_ARQUIVO_ENVIADO}, (count(*) OVER ())::int AS total
     FROM documento_legislativo d
     JOIN tipo_documento t ON t.id = d.tipo_id
+    LEFT JOIN arquivo a ON a.id = d.arquivo_id
     WHERE ${Prisma.join(condicoes, ' AND ')}
     ORDER BY d.data DESC, d.ano DESC, d.numero DESC
     LIMIT ${limite} OFFSET ${deslocamento}`;
 
-  return { itens: linhas.map(({ total, ...documento }) => documento), total: linhas[0]?.total ?? 0 };
+  return { itens: linhas.map(({ total, ...documento }) => separarArquivo(documento)), total: linhas[0]?.total ?? 0 };
 }
 
 export async function listarDocumentos(
@@ -102,7 +108,7 @@ export async function obterDocumento(orgaoId: string, tipo: string, ano: number,
   return comOrgao(orgaoId, (tx) =>
     tx.documentoLegislativo.findFirst({
       where: { publicado: true, ano, numero, tipo: { slug: tipo } },
-      include: { tipo: { select: { nome: true, slug: true } } },
+      include: { tipo: { select: { nome: true, slug: true } }, arquivo: { select: RESUMO_DO_ARQUIVO } },
     }),
   );
 }

@@ -3,9 +3,10 @@
  * só deixa mexer no próprio órgão), confere as referências (a categoria tem de ser
  * do mesmo órgão) e registra a auditoria na mesma transação.
  */
-import { RESUMO_DA_IMAGEM } from './arquivos';
+import { arquivoDoOrgao, RESUMO_DA_IMAGEM } from './arquivos';
 import { type AutorDaAlteracao, diferencas, paraJson, registrarAuditoria } from './auditoria';
-import { Prisma, type StatusNoticia } from './generated/prisma/client';
+import type { Prisma, StatusNoticia } from './generated/prisma/client';
+import { type Resultado, violouUnicidade } from './gravacao';
 import { comOrgao, type TransacaoDoOrgao } from './orgao';
 
 export interface DadosDaNoticia {
@@ -33,7 +34,7 @@ export type ErroDeGravacao =
   | 'imagem-inexistente'
   | 'descricao-da-imagem'
   | 'nao-encontrada';
-export type ResultadoDaGravacao = { ok: true; id: string } | { ok: false; erro: ErroDeGravacao };
+export type ResultadoDaGravacao = Resultado<ErroDeGravacao>;
 
 const CAMPOS_DA_NOTICIA = {
   titulo: true,
@@ -55,15 +56,10 @@ async function conferirReferencias(tx: TransacaoDoOrgao, dados: DadosDaNoticia):
     return 'categoria-inexistente';
   }
   if (dados.imagemArquivoId) {
-    const imagem = await tx.arquivo.findFirst({ where: { id: dados.imagemArquivoId, tipo: { startsWith: 'image/' } }, select: { id: true } });
-    if (!imagem) return 'imagem-inexistente';
+    if (!(await arquivoDoOrgao(tx, dados.imagemArquivoId, 'imagem'))) return 'imagem-inexistente';
     if (!dados.imagemDescricao?.trim()) return 'descricao-da-imagem';
   }
   return null;
-}
-
-function slugRepetido(erro: unknown): boolean {
-  return erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2002';
 }
 
 /** O que aconteceu com a notícia, para a auditoria. */
@@ -99,7 +95,7 @@ export async function criarNoticia(orgaoId: string, autor: AutorDaAlteracao, dad
     });
   } catch (erro) {
     // Duas pessoas salvando o mesmo endereço ao mesmo tempo: a verificação acima não pega, o índice único pega.
-    if (slugRepetido(erro)) return { ok: false, erro: 'slug-em-uso' };
+    if (violouUnicidade(erro)) return { ok: false, erro: 'slug-em-uso' };
     throw erro;
   }
 }
@@ -135,7 +131,7 @@ export async function atualizarNoticia(
       return { ok: true, id };
     });
   } catch (erro) {
-    if (slugRepetido(erro)) return { ok: false, erro: 'slug-em-uso' };
+    if (violouUnicidade(erro)) return { ok: false, erro: 'slug-em-uso' };
     throw erro;
   }
 }
@@ -301,7 +297,7 @@ export async function salvarCategoria(
       return { ok: true, id: dados.id };
     });
   } catch (erro) {
-    if (slugRepetido(erro)) return { ok: false, erro: 'slug-em-uso' };
+    if (violouUnicidade(erro)) return { ok: false, erro: 'slug-em-uso' };
     throw erro;
   }
 }

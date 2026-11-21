@@ -54,12 +54,13 @@ export default async function Noticias({ searchParams }: PaginaProps) {
         </div>
       ) : null}
 
+      {/* `key` com o valor da URL: "Limpar" navega sem recarregar, e só remontando o campo ele volta ao padrão. */}
       <form action="/noticias" aria-label="Filtrar notícias" className="mt-6 grid gap-4 rounded-md border border-gray-300 bg-white p-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
         <div>
           <label htmlFor="filtro-situacao" className="text-sm font-medium">
             Situação
           </label>
-          <select id="filtro-situacao" name="situacao" defaultValue={situacao ?? ''} className={CAMPO}>
+          <select key={situacao ?? ''} id="filtro-situacao" name="situacao" defaultValue={situacao ?? ''} className={CAMPO}>
             <option value="">Todas</option>
             {SITUACOES.map((s) => (
               <option key={s.valor} value={s.valor}>
@@ -72,7 +73,7 @@ export default async function Noticias({ searchParams }: PaginaProps) {
           <label htmlFor="filtro-categoria" className="text-sm font-medium">
             Categoria
           </label>
-          <select id="filtro-categoria" name="categoria" defaultValue={categoriaId ?? ''} className={CAMPO}>
+          <select key={categoriaId ?? ''} id="filtro-categoria" name="categoria" defaultValue={categoriaId ?? ''} className={CAMPO}>
             <option value="">Todas</option>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
@@ -85,7 +86,7 @@ export default async function Noticias({ searchParams }: PaginaProps) {
           <label htmlFor="filtro-busca" className="text-sm font-medium">
             Título
           </label>
-          <input id="filtro-busca" name="busca" type="search" defaultValue={titulo} className={CAMPO} />
+          <input key={titulo} id="filtro-busca" name="busca" type="search" defaultValue={titulo} className={CAMPO} />
         </div>
         <div className="flex items-center gap-3">
           <button type="submit" className="rounded-md border border-gray-500 bg-white px-4 py-2 font-medium hover:bg-gray-100 focus:outline-2 focus:outline-offset-2 focus:outline-blue-800">

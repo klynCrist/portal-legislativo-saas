@@ -1,3 +1,4 @@
+import { COLUNAS_DO_ARQUIVO_ENVIADO, type ResumoDoArquivo, separarArquivo } from './arquivos';
 import { consultarDocumentos, type ResumoDeDocumento } from './documentos';
 import { type CategoriaTransparencia, Prisma } from './generated/prisma/client';
 import { comOrgao, type TransacaoDoOrgao } from './orgao';
@@ -21,10 +22,11 @@ export interface ResultadosDaBusca {
   transparencia?: ResultadoDaSecao<{
     id: string;
     titulo: string;
-    url: string;
+    url: string | null;
     categoria: CategoriaTransparencia;
     formato: string | null;
     bytes: number | null;
+    arquivo: ResumoDoArquivo | null;
   }>;
 }
 
@@ -103,17 +105,25 @@ export async function buscar(
           break;
         case 'transparencia':
           // O nome da seção entra no texto: "licitações" acha os itens de LICITACOES_E_CONTRATOS.
-          resultados.transparencia = await consultar(
-            tx,
-            Prisma.sql`
-              SELECT id, titulo, url, categoria, formato, bytes, (count(*) OVER ())::int AS total
-              FROM item_transparencia
-              WHERE publicado AND ${contemOsTermos(
-                Prisma.sql`concat_ws(' ', titulo, descricao, referencia, replace(categoria::text, '_', ' '))`,
-                termos,
-              )}
-              ORDER BY categoria, ordem, data DESC NULLS LAST ${pagina}`,
-          );
+          {
+            const encontrados = await consultar<
+              Omit<NonNullable<ResultadosDaBusca['transparencia']>['itens'][number], 'arquivo'> &
+                Parameters<typeof separarArquivo>[0]
+            >(
+              tx,
+              Prisma.sql`
+                SELECT i.id, i.titulo, i.url, i.categoria, i.formato, i.bytes, ${COLUNAS_DO_ARQUIVO_ENVIADO},
+                       (count(*) OVER ())::int AS total
+                FROM item_transparencia i
+                LEFT JOIN arquivo a ON a.id = i.arquivo_id
+                WHERE i.publicado AND ${contemOsTermos(
+                  Prisma.sql`concat_ws(' ', i.titulo, i.descricao, i.referencia, replace(i.categoria::text, '_', ' '))`,
+                  termos,
+                )}
+                ORDER BY i.categoria, i.ordem, i.data DESC NULLS LAST ${pagina}`,
+            );
+            resultados.transparencia = { total: encontrados.total, itens: encontrados.itens.map(separarArquivo) };
+          }
           break;
       }
     }

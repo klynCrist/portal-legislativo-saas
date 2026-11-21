@@ -15,6 +15,9 @@ export default async function LayoutDoOrgao({ children }: Readonly<{ children: R
   const secoes = [
     { href: '/', rotulo: 'Início' },
     { href: '/noticias', rotulo: 'Notícias' },
+    { href: '/agenda', rotulo: 'Agenda' },
+    { href: '/documentos', rotulo: 'Documentos' },
+    { href: '/transparencia', rotulo: 'Transparência' },
     ...(podeVerHistorico(papel) ? [{ href: '/historico', rotulo: 'Histórico' }] : []),
   ];
 

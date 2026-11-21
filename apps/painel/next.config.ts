@@ -1,8 +1,12 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
 
-/** Imagem de até 10 MB (limite em packages/arquivos) mais a sobra do multipart. */
-const LIMITE_DO_ENVIO = '12mb';
+/**
+ * PDF de até 20 MB (imagem, 10 MB; limites em packages/arquivos) mais a sobra do
+ * multipart e dos outros campos. Em produção, o proxy da frente (nginx, Caddy) precisa
+ * aceitar o mesmo tamanho.
+ */
+const LIMITE_DO_ENVIO = '22mb';
 
 // Pacotes do workspace (`@portal/*`) são transpilados automaticamente no App Router.
 const nextConfig: NextConfig = {
@@ -11,7 +15,7 @@ const nextConfig: NextConfig = {
   // Raiz do monorepo, para o standalone levar os pacotes do workspace.
   outputFileTracingRoot: path.join(__dirname, '../..'),
   experimental: {
-    // Upload de imagem pelas Server Actions (o padrão é 1 MB).
+    // Envio de imagens e PDFs pelas Server Actions (o padrão é 1 MB).
     serverActions: { bodySizeLimit: LIMITE_DO_ENVIO },
     // O proxy guarda o corpo da requisição em memória; acima do limite, ele seria cortado.
     proxyClientMaxBodySize: LIMITE_DO_ENVIO,

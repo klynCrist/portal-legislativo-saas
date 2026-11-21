@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { dataHoraNoFuso, deslocamentoDoFuso, fusoDaUf, instanteNoFuso } from './datas';
+import {
+  campoDaDataCivil,
+  dataCivilDoCampo,
+  dataHoraNoFuso,
+  deslocamentoDoFuso,
+  fusoDaUf,
+  inicioDoDiaNoFuso,
+  instanteNoFuso,
+} from './datas';
 
 describe('fuso do órgão', () => {
   it('usa o fuso de cada região', () => {
@@ -24,5 +32,18 @@ describe('fuso do órgão', () => {
     for (const invalido of ['', '2026-11-21', '21/11/2026 14:30', '2026-13-40T99:99']) {
       expect(instanteNoFuso(invalido, 'America/Cuiaba')).toBeNull();
     }
+  });
+});
+
+describe('datas do painel', () => {
+  it('acha o começo do dia no fuso do órgão', () => {
+    // 02h de 22/11 em UTC ainda é 21/11 em Cuiabá (UTC-4): o dia começa às 04h UTC de 21/11.
+    expect(inicioDoDiaNoFuso(new Date('2026-11-22T02:00:00Z'), 'America/Cuiaba').toISOString()).toBe('2026-11-21T04:00:00.000Z');
+  });
+
+  it('lê a data civil do campo de data, à meia-noite UTC, e de volta', () => {
+    expect(dataCivilDoCampo('2026-11-21')?.toISOString()).toBe('2026-11-21T00:00:00.000Z');
+    expect(campoDaDataCivil(new Date('2026-11-21T00:00:00Z'))).toBe('2026-11-21');
+    for (const invalida of ['', '21/11/2026', '2026-02-30', '2026-13-01']) expect(dataCivilDoCampo(invalida)).toBeNull();
   });
 });

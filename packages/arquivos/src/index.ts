@@ -10,6 +10,7 @@ export {
 export { arquivoNaoEncontrado, respostaDoArquivo } from './resposta';
 export {
   detectarTipo,
+  formatoDoTipo,
   ehImagem,
   LIMITE_DE_DOCUMENTO,
   LIMITE_DE_IMAGEM,

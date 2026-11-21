@@ -1,7 +1,22 @@
 export {
+  atualizarEvento,
+  criarEvento,
+  type DadosDoEvento,
+  type ErroDoEvento,
+  EVENTOS_DO_PAINEL_POR_PAGINA,
+  excluirEvento,
+  type FiltrosDaAgenda,
+  listarEventosDoPainel,
+  listarTiposDeEvento,
+  obterEventoDoPainel,
+  type PeriodoDaAgenda,
+  resumoDaAgenda,
+} from './agenda-do-painel';
+export {
   type DadosDoArquivo,
   obterArquivo,
   type ResumoDaImagem,
+  type ResumoDoArquivo,
   registrarArquivo,
 } from './arquivos';
 export {
@@ -45,7 +60,25 @@ export {
   obterFiltrosDeDocumentos,
   type ResumoDeDocumento,
 } from './documentos';
+export {
+  atualizarDocumento,
+  criarDocumento,
+  type DadosDoDocumento,
+  DOCUMENTOS_DO_PAINEL_POR_PAGINA,
+  type ErroDoDocumento,
+  type ErroDoTipo,
+  excluirDocumento,
+  excluirTipoDeDocumento,
+  type FiltrosDosDocumentos,
+  listarAnosDosDocumentos,
+  listarDocumentosDoPainel,
+  listarTiposDeDocumento,
+  obterDocumentoDoPainel,
+  resumoDosDocumentos,
+  salvarTipoDeDocumento,
+} from './documentos-do-painel';
 export { encontrarOrgaoIdPorHost, slugDoEnderecoPadrao } from './dominios';
+export type { Resultado, SituacaoDePublicacao } from './gravacao';
 export {
   atualizarNoticia,
   criarNoticia,
@@ -67,7 +100,20 @@ export {
 export { comOrgao, type TransacaoDoOrgao } from './orgao';
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
 export { criarPapeis, type SenhasDosPapeis } from './papeis';
+export { SECOES_DA_TRANSPARENCIA, tituloDoDocumento } from './rotulos';
 export { termosDeBusca } from './termos-de-busca';
+export {
+  atualizarItemDeTransparencia,
+  criarItemDeTransparencia,
+  type DadosDoItemDeTransparencia,
+  type ErroDoItem,
+  excluirItemDeTransparencia,
+  type FiltrosDaTransparencia,
+  ITENS_DE_TRANSPARENCIA_POR_PAGINA,
+  listarTransparenciaDoPainel,
+  obterItemDeTransparenciaDoPainel,
+  resumoDaTransparencia,
+} from './transparencia-do-painel';
 export type {
   CategoriaTransparencia,
   FuncaoComissao,

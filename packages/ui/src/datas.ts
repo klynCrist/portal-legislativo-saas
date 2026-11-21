@@ -54,3 +54,23 @@ export function dataHoraNoFuso(data: Date, fuso: string): string {
   );
   return `${partes.year}-${partes.month}-${partes.day}T${partes.hour}:${partes.minute}`;
 }
+
+/** Meia-noite, no fuso do órgão, do dia de `data`: o começo de "hoje" para a agenda. */
+export function inicioDoDiaNoFuso(data: Date, fuso: string): Date {
+  return instanteNoFuso(`${dataHoraNoFuso(data, fuso).slice(0, 10)}T00:00`, fuso) ?? data;
+}
+
+/**
+ * Data civil (sem hora) de um `<input type="date">` ("2026-11-21"), à meia-noite UTC,
+ * que é como o Prisma grava as colunas `@db.Date`. `null` se não for uma data real.
+ */
+export function dataCivilDoCampo(texto: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return null;
+  const data = new Date(`${texto}T00:00:00Z`);
+  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === texto ? data : null;
+}
+
+/** O contrário de `dataCivilDoCampo`: "2026-11-21" para preencher um `<input type="date">`. */
+export function campoDaDataCivil(data: Date): string {
+  return data.toISOString().slice(0, 10);
+}

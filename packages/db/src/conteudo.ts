@@ -1,4 +1,4 @@
-import { RESUMO_DA_IMAGEM } from './arquivos';
+import { RESUMO_DA_IMAGEM, RESUMO_DO_ARQUIVO } from './arquivos';
 import { comOrgao } from './orgao';
 
 export const NOTICIAS_POR_PAGINA = 9;
@@ -167,6 +167,7 @@ export async function listarTransparencia(orgaoId: string) {
         bytes: true,
         referencia: true,
         data: true,
+        arquivo: { select: RESUMO_DO_ARQUIVO },
       },
     }),
   );

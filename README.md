@@ -76,9 +76,10 @@ npm run dev
   (de preferência em outra janela anônima) para criar a senha do administrador da
   Câmara: ele entra direto no painel do órgão.
 - **Painel do Órgão:** entre com a conta de editora (`npm run auth:membro`) para
-  cadastrar e publicar notícias da Câmara de Teste, com foto; a publicação aparece
-  na vitrine na hora. As fotos ficam em `.arquivos/`, na raiz do projeto
-  (`ARQUIVOS_DIR` nos `.env` dos dois apps). Responsável e administradores veem também o histórico
+  cadastrar e publicar notícias (com foto), agenda, documentos legislativos e
+  transparência (com PDF) da Câmara de Teste; a publicação aparece na vitrine na
+  hora. Fotos e PDFs ficam em `.arquivos/`, na raiz do projeto (`ARQUIVOS_DIR` nos
+  `.env` dos dois apps). Responsável e administradores veem também o histórico
   (auditoria) de tudo o que foi alterado.
 - **Verificação em duas etapas:** é obrigatória para o super admin e para os
   administradores de órgão. No primeiro login, o painel pede para ativar: leia o
@@ -123,7 +124,8 @@ O CI builda as duas imagens e confere que a vitrine sobe.
 
 As duas imagens usam a pasta `/dados/arquivos` (`ARQUIVOS_DIR`) para as imagens e os
 PDFs enviados pelo painel: monte nela o mesmo volume nos dois containers (na vitrine,
-de preferência só leitura, `:ro`), com dono uid 1001.
+de preferência só leitura, `:ro`), com dono uid 1001. O painel aceita envios de até
+22 MB: o proxy da frente precisa aceitar o mesmo (nginx: `client_max_body_size 22m`).
 
 ## Convenções
 

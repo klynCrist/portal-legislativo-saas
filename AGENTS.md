@@ -49,6 +49,18 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Conta de teste do painel:** `npm run auth:membro` (membro da Câmara de Teste, sem
   2FA; dados no `packages/auth/.env.example`). Não roda em produção.
 
+## Telas do painel (`apps/painel`)
+
+- **Formulário (`'use client'`) não importa valor de `@portal/db`**, só `import type`:
+  o Prisma iria para o navegador. Opções vindas do banco ou do domínio (seções da
+  transparência, tipos) chegam por props da página.
+- **Filtros das listas** (`<form action="/rota">` e "Limpar" com `<Link>`): cada campo
+  leva `key` com o valor da URL, como na vitrine.
+- **Valores depois de erro:** a Server Action devolve `valores` (inclusive o arquivo já
+  enviado, em campos ocultos) e o formulário usa `estado.valores` antes dos dados
+  salvos. `<select>` e grupo de opções levam `key` com o valor, senão não voltam ao
+  certo depois de salvar.
+
 ## Vitrine e template (`apps/site`)
 
 - **A casca é código do template**, em `apps/site/templates/<template>/v<n>/`, igual
@@ -83,6 +95,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   `noticias.ts`). Imagem exige descrição (eMAG).
 - **Endereços:** na vitrine, `/arquivos/{chave}/{nome}` (`enderecoDoArquivo`, com
   `ImagemDoArquivo` para o `srcset`); no painel, `/api/arquivos/{chave}`, com sessão.
+- **PDF (documentos, transparência):** no formulário, `CampoDoPdf`; na Server Action,
+  `pdfDoFormulario` (envia, mantém ou remove, e devolve o PDF se o resto tiver erro).
+  Na vitrine, `linkDoArquivo`: o PDF enviado vale mais que o link externo do conteúdo
+  migrado, e o link mostra formato e tamanho (eMAG). A referência ao `arquivo` é
+  `onDelete: NoAction`: arquivo em uso não é apagado.
 
 ## Banco de dados (`packages/db`)
 
@@ -98,11 +115,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
   teste `cobertura-rls` falha se faltar. Se a vitrine mostra a tabela, `GRANT
   SELECT` também ao `portal_vitrine` (nunca escrita) e acrescente a consulta ao
   teste `vitrine.integration`.
-- **Gravação do painel:** funções em `packages/db/src` (ex.: `noticias.ts`) que,
-  numa só `comOrgao`, conferem as referências, gravam e chamam
-  `registrarAuditoria` (sem registro, sem alteração). Na exclusão, o registro
-  inteiro vai em `antes`. A Server Action só confere a sessão, valida o formulário
-  e passa `autorDaRequisicao(sessao)`.
+- **Gravação do painel:** funções em `packages/db/src` (ex.: `noticias.ts`,
+  `agenda-do-painel.ts`) que, numa só `comOrgao`, conferem as referências, gravam e
+  chamam `registrarAuditoria` (sem registro, sem alteração; `mudancaDePublicacao`
+  dá a ação e o verbo de publicar e tirar do ar). Na exclusão, o registro inteiro vai
+  em `antes`. A Server Action só confere a sessão, valida o formulário e passa
+  `autorDaRequisicao(sessao)`.
 - **Referência entre tabelas de órgão** (ex.: membro de comissão → vereador): a
   chave estrangeira não garante que é do mesmo órgão. Na action, busque o registro
   referenciado dentro de `comOrgao`: se for de outro órgão, o RLS esconde e a

@@ -32,3 +32,8 @@ export function detectarTipo(dados: Uint8Array): TipoDeArquivo | null {
 export function ehImagem(tipo: string): boolean {
   return tipo.startsWith('image/');
 }
+
+/** "PDF", "JPG"...: o formato que o link de um arquivo mostra (eMAG). `null` para tipo desconhecido. */
+export function formatoDoTipo(tipo: string): string | null {
+  return Object.hasOwn(TIPOS_ACEITOS, tipo) ? TIPOS_ACEITOS[tipo as TipoDeArquivo].extensao.toUpperCase() : null;
+}

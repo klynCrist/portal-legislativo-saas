@@ -1,6 +1,6 @@
 import type { ResumoDeDocumento } from '@portal/db';
 import Link from 'next/link';
-import { descricaoDoArquivo } from '@/lib/arquivos';
+import { complementoDoLink, linkDoArquivo } from '@/lib/arquivos';
 import { dataCivil } from '@/lib/datas';
 import { enderecoDoDocumento, tituloDoDocumento } from '@/lib/documentos';
 
@@ -13,7 +13,12 @@ interface ItemDocumentoProps {
 export function ItemDocumento({ documento, nivel = 2 }: ItemDocumentoProps) {
   const Titulo = nivel === 2 ? 'h2' : 'h3';
   const titulo = tituloDoDocumento(documento);
-  const arquivo = descricaoDoArquivo(documento.arquivoFormato, documento.arquivoBytes);
+  const link = linkDoArquivo(documento.arquivo, {
+    url: documento.arquivoUrl,
+    formato: documento.arquivoFormato,
+    bytes: documento.arquivoBytes,
+  });
+  const complemento = link ? complementoDoLink(link) : null;
 
   return (
     <article className="rounded-lg border border-gray-300 p-5">
@@ -41,12 +46,12 @@ export function ItemDocumento({ documento, nivel = 2 }: ItemDocumentoProps) {
           </div>
         ) : null}
       </dl>
-      {documento.arquivoUrl ? (
+      {link ? (
         <p className="mt-2 text-sm">
-          <a href={documento.arquivoUrl} className="font-medium text-primaria-forte underline hover:no-underline">
+          <a href={link.href} className="font-medium text-primaria-forte underline hover:no-underline">
             Texto integral<span className="sr-only"> de {titulo}</span>
           </a>
-          {arquivo ? <span className="text-gray-700"> ({arquivo})</span> : null}
+          {complemento ? <span className="text-gray-700"> ({complemento})</span> : null}
         </p>
       ) : null}
     </article>

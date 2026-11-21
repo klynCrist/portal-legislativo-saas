@@ -10,6 +10,14 @@ export {
   type TemaAcessivel,
   temaAcessivel,
 } from './cores';
-export { dataHoraNoFuso, deslocamentoDoFuso, fusoDaUf, instanteNoFuso } from './datas';
+export {
+  campoDaDataCivil,
+  dataCivilDoCampo,
+  dataHoraNoFuso,
+  deslocamentoDoFuso,
+  fusoDaUf,
+  inicioDoDiaNoFuso,
+  instanteNoFuso,
+} from './datas';
 export { SkipLink } from './SkipLink';
 export { gerarSlug, SLUG_DE_CONTEUDO } from './slugs';

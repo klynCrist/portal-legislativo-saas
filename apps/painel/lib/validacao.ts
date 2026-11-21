@@ -33,3 +33,17 @@ export function normalizarCnpj(cnpj: string): string | null {
 
   return `${limpo.slice(0, 2)}.${limpo.slice(2, 5)}.${limpo.slice(5, 8)}/${limpo.slice(8, 12)}-${limpo.slice(12)}`;
 }
+
+/**
+ * Endereço completo de uma página na internet (http ou https; com `soHttps`, só
+ * https). O domínio precisa ter ponto: "localhost" e nomes internos não servem num portal público.
+ */
+export function enderecoWebValido(valor: string, soHttps = false): boolean {
+  try {
+    const url = new URL(valor);
+    const protocolo = url.protocol === 'https:' || (!soHttps && url.protocol === 'http:');
+    return protocolo && url.hostname.includes('.') && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}

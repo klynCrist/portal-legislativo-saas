@@ -1,2 +1,92 @@
 @import "tailwindcss";
 @source "../../../packages/ui/src";
+
+/*
+  Cores do tema: cada órgão define as variáveis --cor-* na casca do template
+  (já com contraste AA garantido por `temaAcessivel`). As utilities do Tailwind
+  (bg-primaria, text-primaria-forte...) leem essas variáveis.
+*/
+@theme inline {
+  --color-primaria: var(--cor-primaria, #1e3a8a);
+  --color-primaria-texto: var(--cor-primaria-texto, #ffffff);
+  --color-primaria-forte: var(--cor-primaria-forte, #1e3a8a);
+  --color-destaque: var(--cor-destaque, #b45309);
+  --color-destaque-texto: var(--cor-destaque-texto, #ffffff);
+}
+
+/*
+  Escala de fonte da barra de acessibilidade, até 200% (WCAG 1.4.4 / eMAG).
+  Só funciona para texto em rem: nada de font-size em px nos componentes.
+*/
+html[data-a11y-escala="-2"] { font-size: 87.5%; }
+html[data-a11y-escala="-1"] { font-size: 93.75%; }
+html[data-a11y-escala="1"]  { font-size: 112.5%; }
+html[data-a11y-escala="2"]  { font-size: 125%; }
+html[data-a11y-escala="3"]  { font-size: 150%; }
+html[data-a11y-escala="4"]  { font-size: 175%; }
+html[data-a11y-escala="5"]  { font-size: 200%; }
+
+/* Alto contraste (padrão gov.br): fundo preto, texto amarelo, links ciano. */
+html[data-a11y-contraste="alto"],
+html[data-a11y-contraste="alto"] body {
+  background: #000 !important;
+  color: #ff0 !important;
+}
+
+html[data-a11y-contraste="alto"] *:not(svg):not(path) {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #ff0 !important;
+  border-color: #ff0 !important;
+  box-shadow: none !important;
+  text-decoration-color: currentColor !important;
+}
+
+/* Os :not() repetem os da regra geral acima: sem eles, ela vence pela especificidade e o link fica amarelo. */
+html[data-a11y-contraste="alto"] a:not(svg):not(path),
+html[data-a11y-contraste="alto"] a *:not(svg):not(path) {
+  color: #0ff !important;
+  text-decoration: underline !important;
+}
+
+html[data-a11y-contraste="alto"] button,
+html[data-a11y-contraste="alto"] input,
+html[data-a11y-contraste="alto"] textarea,
+html[data-a11y-contraste="alto"] select {
+  background: #000 !important;
+  color: #ff0 !important;
+  border: 1px solid #ff0 !important;
+}
+
+html[data-a11y-contraste="alto"] img,
+html[data-a11y-contraste="alto"] video {
+  filter: grayscale(100%) contrast(1.2);
+}
+
+/*
+  Elementos fixos ou com fundo próprio (barra, rodapé, aviso de cookies) ganham
+  fundo preto sólido no alto contraste; sem isso, o reset acima os deixaria
+  transparentes sobre o conteúdo.
+*/
+html[data-a11y-contraste="alto"] .a11y-hc-fundo {
+  background-color: #000 !important;
+}
+
+/* O reset de box-shadow apagaria os anéis de foco: o outline sobrevive. */
+html[data-a11y-contraste="alto"] :focus-visible {
+  outline: 3px solid #0ff !important;
+  outline-offset: 2px !important;
+}
+
+html[data-a11y-contraste="alto"] svg {
+  fill: currentColor;
+  color: #ff0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,8 +1,9 @@
 # Plano: SaaS de portais para Câmaras Municipais
 
-> Status: **Fases 0, 1 e 2 implementadas.** Falta rodar o CI no GitHub (o
-> repositório remoto ainda não existe). Documento vivo: atualize "Decisões" e
-> "Perguntas em aberto" conforme forem fechadas.
+> Status: **Fases 0, 1 e 2 implementadas; Fase 3 em andamento** (3a feita: casca
+> eMAG do Template Câmara v1 e identidade de cada órgão). Código em
+> github.com/klynCrist/portal-legislativo-saas, com CI verde. Documento vivo:
+> atualize "Decisões" e "Perguntas em aberto" conforme forem fechadas.
 
 ## 1. Visão
 
@@ -258,9 +259,16 @@ Outros pacotes surgem quando houver código de fato compartilhado.
   blocos pré-aprovados. Os primeiros saem das seções da home de VG: destaques,
   acesso rápido, últimas notícias, agenda, mesa diretora, vídeos, mapa, texto
   rico e mural de licitações.
-- **Tema por órgão:** o Tailwind 4 gera as utilities a partir de variáveis CSS; o
-  layout do órgão injeta os valores. A escala de cores é gerada a partir da cor
-  base, e **o contraste é validado ao salvar** (mínimo 4,5:1).
+- **Tema por órgão:** o órgão escolhe a cor primária e a de destaque; a casca
+  injeta variáveis CSS (`--cor-primaria`, `--cor-primaria-texto`,
+  `--cor-primaria-forte`, `--cor-destaque`...) e o Tailwind 4 gera as utilities a
+  partir delas. `temaAcessivel` (`packages/ui`) escolhe o texto branco ou preto
+  sobre cada cor e escurece a primária para links sobre branco, sempre com
+  **contraste mínimo de 4,5:1**; o painel vai validar com a mesma função ao salvar.
+- **Preferências de leitura:** fonte de 87,5% a 200% e alto contraste (preto,
+  amarelo e ciano), guardados no navegador e aplicados por um script no `<head>`
+  antes da primeira pintura. Atalhos do eMAG: 1 (conteúdo), 2 (menu), 4 (rodapé);
+  o 3 fica reservado para a busca.
 - **Garantias no conteúdo:** texto rico sanitizado, imagem sem texto alternativo
   não publica, testes automáticos (axe) por template no CI.
 
@@ -365,10 +373,10 @@ referência (10 models, dados fictícios), não a fonte do SaaS.
 
 | Fase | Entrega | Pronto quando |
 |---|---|---|
-| 0. Repositório *(feito; falta rodar no GitHub)* | Monorepo (`painel`, `site`, `ui`), proxy por host, redirecionamento `/admin`, CI (lint, typecheck, testes, build, imagens Docker), Dockerfiles dos dois apps | CI verde e os dois apps sobem em containers |
+| 0. Repositório *(feito)* | Monorepo (`painel`, `site`, `ui`), proxy por host, redirecionamento `/admin`, CI (lint, typecheck, testes, build, imagens Docker), Dockerfiles dos dois apps | CI verde e os dois apps sobem em containers |
 | 1. Banco multi-tenant *(feito)* | `packages/db`, migrations, tabelas do Better Auth, `OrgaoConfig`/`Contrato`/`Dominio`, `comOrgao`, RLS, testes de vazamento; vitrine resolve host → órgão (404 se desconhecido) | Dois órgãos de teste isolados no banco |
 | 2. Acesso e Super Admin *(feito)* | Better Auth (`organization`, `admin`, `twoFactor`), login, cadastro só por convite, 2FA obrigatório para admins, seletor de órgão, white-label; Super Admin: implantar órgão, convidar admin, status do contrato. Ficam para depois: módulos por contrato (Fase 5, quando existirem), impersonação e auditoria das ações do Super Admin (Fase 4) | A WWS implanta um órgão de teste e o admin dele entra no painel |
-| 3. Vitrine | Template Câmara v1 (shell portado de VG), tema por órgão, páginas institucionais, notícias, vereadores, mesa, comissões, agenda, documentos legislativos, transparência | Duas vitrines lado a lado, cada uma com identidade própria |
+| 3. Vitrine *(em andamento)* | **3a (feita):** casca do Template Câmara v1 (atalhos, barra de acessibilidade, cabeçalho, rodapé, VLibras, aviso de cookies), tema por órgão com contraste garantido, páginas início, sobre, acessibilidade, privacidade e mapa do site. **3b:** notícias, vereadores, mesa diretora, comissões. **3c:** agenda, documentos legislativos, transparência, busca | Duas vitrines lado a lado, cada uma com identidade própria |
 | 4. Conteúdo no painel | CRUDs (de VG e novos), mídia, auditoria, revalidação da vitrine ao publicar | Publicação no painel aparece na vitrine |
 | 5. Ouvidoria e e-SIC | Caixa de entrada, nativo ou link externo, prazos, recursos, avisos, solicitações LGPD | Ciclo completo: cidadão envia, servidor responde no prazo |
 | 6. Construtor e templates | Puck restrito, `packages/blocos`, páginas iniciais copiadas na implantação, contraste validado, axe no CI | Uma Câmara monta a home sem tocar em código |

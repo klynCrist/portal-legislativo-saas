@@ -75,8 +75,9 @@ npm run dev
   QR code com um aplicativo autenticador (Google Authenticator, Microsoft
   Authenticator, Authy…) e guarde os códigos de recuperação.
 - **Vitrines de teste:** <http://camara-teste.localhost:3001> e
-  <http://camara-exemplo.localhost:3001>. Qualquer `*.localhost` aponta para a sua
-  máquina; um slug sem órgão cadastrado dá 404.
+  <http://camara-exemplo.localhost:3001>, cada uma com cores, textos e contatos
+  próprios (do seed). Qualquer `*.localhost` aponta para a sua máquina; um slug sem
+  órgão cadastrado dá 404.
 - **Redirecionamento para o painel:** <http://camara-teste.localhost:3001/admin>
   abre o login com o nome da Câmara.
 

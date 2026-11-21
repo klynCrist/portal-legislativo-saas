@@ -1,18 +1,62 @@
 import { comOrgao, encontrarOrgaoIdPorHost } from '@portal/db';
+import { type TemaAcessivel, temaAcessivel } from '@portal/ui';
+import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { type RedeSocial, redesDoOrgao } from './redes';
 
+/** Tudo o que a vitrine mostra do órgão: identidade, contatos e tema. */
 export interface OrgaoDaVitrine {
   id: string;
   nomeOficial: string;
+  cnpj: string;
+  municipio: string;
+  uf: string;
+  brasaoUrl: string | null;
+  email: string | null;
+  telefone: string | null;
+  endereco: string | null;
+  horarioAtendimento: string | null;
+  sessoesOrdinarias: string | null;
+  textoSobre: string | null;
+  redes: RedeSocial[];
+  encarregado: { nome: string | null; email: string | null };
+  template: string;
+  templateVersao: number;
+  tema: TemaAcessivel;
 }
 
-/** Órgão dono do host, com o que a vitrine exibe. Memorizado por requisição. */
+/** Órgão dono do host. Memorizado por requisição: layout e página consultam uma vez só. */
 export const resolverOrgao = cache(async (host: string): Promise<OrgaoDaVitrine | null> => {
   const orgaoId = await encontrarOrgaoIdPorHost(host, process.env.DOMINIO_VITRINES);
   if (!orgaoId) return null;
 
-  const config = await comOrgao(orgaoId, (tx) =>
-    tx.orgaoConfig.findUnique({ where: { orgaoId }, select: { nomeOficial: true } }),
-  );
-  return config ? { id: orgaoId, nomeOficial: config.nomeOficial } : null;
+  const config = await comOrgao(orgaoId, (tx) => tx.orgaoConfig.findUnique({ where: { orgaoId } }));
+  if (!config) return null;
+
+  return {
+    id: orgaoId,
+    nomeOficial: config.nomeOficial,
+    cnpj: config.cnpj,
+    municipio: config.municipio,
+    uf: config.uf,
+    brasaoUrl: config.brasaoUrl,
+    email: config.email,
+    telefone: config.telefone,
+    endereco: config.endereco,
+    horarioAtendimento: config.horarioAtendimento,
+    sessoesOrdinarias: config.sessoesOrdinarias,
+    textoSobre: config.textoSobre,
+    redes: redesDoOrgao(config.redes),
+    encarregado: { nome: config.encarregadoNome, email: config.encarregadoEmail },
+    template: config.template,
+    templateVersao: config.templateVersao,
+    tema: temaAcessivel(config.corPrimaria, config.corDestaque),
+  };
 });
+
+/** Para as páginas de [host]: o órgão do host ou 404. */
+export async function exigirOrgao(params: Promise<{ host: string }>): Promise<OrgaoDaVitrine> {
+  const orgao = await resolverOrgao((await params).host);
+  if (!orgao) notFound();
+  return orgao;
+}

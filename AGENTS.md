@@ -42,6 +42,20 @@ This version has breaking changes — APIs, conventions, and file structure may 
   Super Admin são gravados com `criarConvite`; o aceite passa pelo Better Auth.
 - O proxy do painel importa só `@portal/auth/cookies`, nunca o pacote inteiro.
 
+## Vitrine e template (`apps/site`)
+
+- **A casca é código do template**, em `apps/site/templates/<template>/v<n>/`, igual
+  para todos os órgãos daquela versão (registro em `templates/index.ts`). As
+  páginas ficam em `app/[host]/` e pegam o órgão com `exigirOrgao(params)`.
+- **Cores só pelos tokens do tema** (`bg-primaria`, `text-primaria-texto`,
+  `text-primaria-forte`, `border-destaque`...), nunca uma cor fixa de órgão. O
+  contraste vem de `temaAcessivel` (`packages/ui`).
+- **Tamanhos em rem**: a barra de acessibilidade aumenta a fonte até 200%.
+  Elemento com fundo próprio (faixa, cartão colorido, aviso fixo) leva a classe
+  `a11y-hc-fundo`, senão fica transparente no alto contraste.
+- **Página nova entra no menu ou nas páginas institucionais** (`menu.ts`), que
+  alimentam o cabeçalho, o rodapé e o mapa do site.
+
 ## Banco de dados (`packages/db`)
 
 - **Dados de órgão só dentro de `comOrgao(orgaoId, tx => ...)`.** A transação fixa

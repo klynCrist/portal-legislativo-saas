@@ -175,10 +175,22 @@ model OrgaoConfig {
   template           String   @default("camara")
   templateVersao     Int      @default(1) @map("template_versao")
   brasaoUrl          String?  @map("brasao_url")
+  /// Cores do tema (hex). A vitrine garante o contraste AA a partir delas.
+  corPrimaria        String?  @map("cor_primaria")
+  corDestaque        String?  @map("cor_destaque")
   email              String?
   telefone           String?
   endereco           String?
   horarioAtendimento String?  @map("horario_atendimento")
+  /// Quando ocorrem as sessões ordinárias (texto livre, ex.: "Terças-feiras, às 9h").
+  sessoesOrdinarias  String?  @map("sessoes_ordinarias")
+  /// Texto da página "Sobre"; parágrafos separados por linha em branco.
+  textoSobre         String?  @map("texto_sobre")
+  /// Redes oficiais: { facebook, instagram, youtube, x } com URLs https.
+  redes              Json?
+  /// Encarregado de dados pessoais (LGPD, art. 41).
+  encarregadoNome    String?  @map("encarregado_nome")
+  encarregadoEmail   String?  @map("encarregado_email")
   criadoEm           DateTime @default(now()) @map("criado_em")
   atualizadoEm       DateTime @updatedAt @map("atualizado_em")
 

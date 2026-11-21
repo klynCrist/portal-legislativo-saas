@@ -73,7 +73,7 @@ for (const { orgao, identidade, conteudo } of ORGAOS) {
   const orgaoId = existe?.id ?? orgao.id;
   await plataforma.orgaoConfig.update({ where: { orgaoId }, data: identidade });
   await semearConteudo(plataforma, orgaoId, conteudo);
-  console.log(`${existe ? 'atualizado' : 'criado'}: ${orgao.nome} (com notícias, vereadores, mesa e comissões)`);
+  console.log(`${existe ? 'atualizado' : 'criado'}: ${orgao.nome} (com notícias, vereadores, mesa, comissões, agenda, documentos e transparência)`);
 }
 
 await plataforma.$disconnect();

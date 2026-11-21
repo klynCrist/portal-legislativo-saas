@@ -1,7 +1,10 @@
-import { listarNoticiasPublicadas, obterMesaDiretora } from '@portal/db';
+import { listarNoticiasPublicadas, listarProximosEventos, obterMesaDiretora } from '@portal/db';
 import Link from 'next/link';
 import { CartaoAtendimento } from '@/components/CartaoAtendimento';
+import { CartaoEvento } from '@/components/CartaoEvento';
 import { CartaoNoticia } from '@/components/CartaoNoticia';
+import { chaveDoDia, inicioDoDia } from '@/lib/agenda';
+import { fusoDaUf } from '@/lib/datas';
 import { exigirOrgao } from '@/lib/orgao';
 import { paragrafos } from '@/lib/texto';
 
@@ -13,9 +16,13 @@ const LINK_DA_SECAO = 'font-medium text-primaria-forte underline';
 
 export default async function Inicio({ params }: PaginaProps) {
   const orgao = await exigirOrgao(params);
-  const [{ itens: noticias }, mesa] = await Promise.all([
+  const fuso = fusoDaUf(orgao.uf);
+  // Desde o começo de hoje: a sessão que começou às 9h continua na lista durante o dia.
+  const hoje = inicioDoDia(chaveDoDia(new Date(), fuso), fuso);
+  const [{ itens: noticias }, mesa, eventos] = await Promise.all([
     listarNoticiasPublicadas(orgao.id, 1, 3),
     obterMesaDiretora(orgao.id),
+    listarProximosEventos(orgao.id, hoje, 3),
   ]);
   const [resumo] = paragrafos(orgao.textoSobre);
 
@@ -44,6 +51,26 @@ export default async function Inicio({ params }: PaginaProps) {
             {noticias.map((noticia) => (
               <li key={noticia.slug}>
                 <CartaoNoticia noticia={noticia} uf={orgao.uf} nivel={3} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {eventos.length > 0 ? (
+        <section aria-labelledby="titulo-agenda" className="mt-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="titulo-agenda" className="text-2xl font-semibold">
+              Próximos eventos
+            </h2>
+            <Link href="/agenda" className={LINK_DA_SECAO}>
+              Agenda completa
+            </Link>
+          </div>
+          <ul className="mt-4 grid gap-6 md:grid-cols-3">
+            {eventos.map((evento) => (
+              <li key={evento.id}>
+                <CartaoEvento evento={evento} fuso={fuso} compacto />
               </li>
             ))}
           </ul>

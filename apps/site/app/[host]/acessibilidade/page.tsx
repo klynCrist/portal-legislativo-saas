@@ -11,6 +11,7 @@ interface PaginaProps {
 const ATALHOS = [
   { tecla: '1', destino: 'Conteúdo da página' },
   { tecla: '2', destino: 'Menu principal' },
+  { tecla: '3', destino: 'Busca' },
   { tecla: '4', destino: 'Rodapé' },
 ];
 

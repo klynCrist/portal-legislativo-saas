@@ -1,8 +1,8 @@
 # Plano: SaaS de portais para Câmaras Municipais
 
-> Status: **Fases 0, 1 e 2 implementadas; Fase 3 em andamento** (3a e 3b feitas:
-> casca eMAG do Template Câmara v1, identidade de cada órgão, notícias, vereadores,
-> mesa diretora e comissões). Código em
+> Status: **Fases 0 a 3 implementadas** (a vitrine tem casca eMAG, identidade de
+> cada órgão, notícias, vereadores, mesa diretora, comissões, agenda, documentos
+> legislativos, transparência e busca). Próxima: Fase 4 (conteúdo no painel). Código em
 > github.com/klynCrist/portal-legislativo-saas, com CI verde. Documento vivo:
 > atualize "Decisões" e "Perguntas em aberto" conforme forem fechadas.
 
@@ -306,6 +306,11 @@ Outros pacotes surgem quando houver código de fato compartilhado.
 
 - **MVP:** links por categoria (portal contábil, folha, licitações) e upload dos
   arquivos obrigatórios, com categoria e competência.
+  - *Feito na vitrine (3c):* `ItemTransparencia` com seções fixas do template
+    (receitas e despesas, licitações e contratos, pessoal, planejamento e prestação
+    de contas, outras), link externo ou arquivo (formato, tamanho, período e data) e
+    uma seção fixa com as páginas da atividade legislativa. Por enquanto o arquivo é
+    uma URL; o upload entra com a mídia (Fase 4).
 - **Depois:** adapters de ERP (`TransparenciaProvider`) para exibir os dados
   dentro do portal, começando pelo Fiorilli SCPI, que VG já integra. Ficam como
   módulo opcional por contrato.
@@ -377,7 +382,7 @@ referência (10 models, dados fictícios), não a fonte do SaaS.
 | 0. Repositório *(feito)* | Monorepo (`painel`, `site`, `ui`), proxy por host, redirecionamento `/admin`, CI (lint, typecheck, testes, build, imagens Docker), Dockerfiles dos dois apps | CI verde e os dois apps sobem em containers |
 | 1. Banco multi-tenant *(feito)* | `packages/db`, migrations, tabelas do Better Auth, `OrgaoConfig`/`Contrato`/`Dominio`, `comOrgao`, RLS, testes de vazamento; vitrine resolve host → órgão (404 se desconhecido) | Dois órgãos de teste isolados no banco |
 | 2. Acesso e Super Admin *(feito)* | Better Auth (`organization`, `admin`, `twoFactor`), login, cadastro só por convite, 2FA obrigatório para admins, seletor de órgão, white-label; Super Admin: implantar órgão, convidar admin, status do contrato. Ficam para depois: módulos por contrato (Fase 5, quando existirem), impersonação e auditoria das ações do Super Admin (Fase 4) | A WWS implanta um órgão de teste e o admin dele entra no painel |
-| 3. Vitrine *(em andamento)* | **3a (feita):** casca do Template Câmara v1 (atalhos, barra de acessibilidade, cabeçalho, rodapé, VLibras, aviso de cookies), tema por órgão com contraste garantido, páginas início, sobre, acessibilidade, privacidade e mapa do site. **3b (feita):** notícias (lista paginada e página da notícia; rascunho e agendada não aparecem), vereadores, mesa diretora (cargos em texto livre, cada regimento tem a sua composição) e comissões, com dados de exemplo no seed. **3c:** agenda, documentos legislativos, transparência, busca | Duas vitrines lado a lado, cada uma com identidade própria |
+| 3. Vitrine *(feito)* | **3a (feita):** casca do Template Câmara v1 (atalhos, barra de acessibilidade, cabeçalho, rodapé, VLibras, aviso de cookies), tema por órgão com contraste garantido, páginas início, sobre, acessibilidade, privacidade e mapa do site. **3b (feita):** notícias (lista paginada e página da notícia; rascunho e agendada não aparecem), vereadores, mesa diretora (cargos em texto livre, cada regimento tem a sua composição) e comissões, com dados de exemplo no seed. **3c (feita):** agenda (calendário do mês no fuso do órgão, eventos de vários dias, transmissão), documentos legislativos (tipos de cada Câmara, filtros por tipo, ano e número ou palavra, endereço permanente `/documentos/{tipo}/{ano}/{numero}`), transparência (links e arquivos por seção, com formato e tamanho) e busca sem acentos em todo o conteúdo público (atalho 3 do eMAG no cabeçalho). Links e arquivos do seed apontam para endereços `.test` fictícios até a mídia da Fase 4 | Duas vitrines lado a lado, cada uma com identidade própria |
 | 4. Conteúdo no painel | CRUDs (de VG e novos), mídia, auditoria, revalidação da vitrine ao publicar | Publicação no painel aparece na vitrine |
 | 5. Ouvidoria e e-SIC | Caixa de entrada, nativo ou link externo, prazos, recursos, avisos, solicitações LGPD | Ciclo completo: cidadão envia, servidor responde no prazo |
 | 6. Construtor e templates | Puck restrito, `packages/blocos`, páginas iniciais copiadas na implantação, contraste validado, axe no CI | Uma Câmara monta a home sem tocar em código |
@@ -393,9 +398,13 @@ de transparência, storage S3/R2, PNCP, Diário Oficial, prefeituras.
 2. **Entrada de tráfego:** Cloudflare for SaaS ou Caddy on-demand TLS?
 3. **Cache:** adotar `cacheComponents` (`'use cache'` + `cacheTag`) ou o modelo
    atual com tags?
-4. **LGPD:** contas de usuário e acesso de suporte da WWS a dados pessoais
+4. **Busca:** hoje é por trecho de palavra, sem acentos (`normalizar_busca` no
+   Postgres): "orçament" acha "orçamentária", mas "sessão" não acha "sessões".
+   Quando o volume crescer (acervo migrado), avaliar busca textual do Postgres em
+   português (`tsvector` com índice), com plurais e ordem por relevância.
+5. **LGPD:** contas de usuário e acesso de suporte da WWS a dados pessoais
    (manifestações, pedidos e-SIC). Provável: a Câmara como controladora e a WWS
    como operadora, com contrato (DPA). Validar com o encarregado.
-5. **Contrato (revisão jurídica):** SLA, cláusula de suspensão (30 dias e avisos)
+6. **Contrato (revisão jurídica):** SLA, cláusula de suspensão (30 dias e avisos)
    alinhada à Lei 14.133, devolução e eliminação de dados no fim do contrato,
    responsabilidade pelo conteúdo publicado.

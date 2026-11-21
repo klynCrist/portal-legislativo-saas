@@ -54,7 +54,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
   Elemento com fundo próprio (faixa, cartão colorido, aviso fixo) leva a classe
   `a11y-hc-fundo`, senão fica transparente no alto contraste.
 - **Página nova entra no menu ou nas páginas institucionais** (`menu.ts`), que
-  alimentam o cabeçalho, o rodapé e o mapa do site.
+  alimentam o cabeçalho, o rodapé, o mapa do site e a busca (`palavrasChave`).
+- **Datas:** instante (`DateTime`) no fuso do órgão (`fusoDaUf`, `lib/agenda.ts`);
+  data civil (`@db.Date`) em UTC (`dataCivil`), senão volta um dia.
+- **Filtros na URL** (`next/form` com `action` em texto): cada campo leva `key` com
+  o valor da URL, senão "Limpar filtros" não zera o `<select>`.
+- **Layout que aguenta fonte em 200%:** os breakpoints não acompanham a fonte da
+  barra de acessibilidade. Para colunas lado a lado, prefira `flex-wrap` com
+  `basis` em rem (ex.: agenda, cartão de evento) a `grid-cols` por breakpoint.
 
 ## Banco de dados (`packages/db`)
 
@@ -69,8 +76,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
   chave estrangeira não garante que é do mesmo órgão. Na action, busque o registro
   referenciado dentro de `comOrgao`: se for de outro órgão, o RLS esconde e a
   busca volta vazia.
-- **Consultas da vitrine ficam em `packages/db/src/conteudo.ts`** e só devolvem o
-  que é público (ex.: notícia `PUBLICADA` com data no passado).
+- **Consultas da vitrine ficam em `packages/db/src`** (`conteudo.ts`,
+  `documentos.ts`, `busca.ts`) e só devolvem o que é público (notícia `PUBLICADA`
+  com data no passado; agenda, documentos e transparência com `publicado`).
+- **Busca sem acentos:** SQL próprio dentro de `comOrgao`, com `contemOsTermos`
+  (função `normalizar_busca` do Postgres) e os termos de `termosDeBusca`; texto do
+  usuário só como parâmetro. Comparar datas em UTC (`now() AT TIME ZONE 'UTC'`),
+  que é como o Prisma grava.
 - **`obterPrismaPlataforma()` (ignora o RLS) só em código do Super Admin.** Nunca
   em `apps/site`.
 - **Tabelas do Better Auth:** regere com `npm run auth:schema` depois de mudar

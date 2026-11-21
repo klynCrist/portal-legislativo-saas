@@ -107,6 +107,10 @@ model Organization {
   mesaDiretora       MembroMesaDiretora[]
   comissoes          Comissao[]
   membrosDeComissoes MembroComissao[]
+  eventos            Evento[]
+  tiposDeDocumento   TipoDocumento[]
+  documentos         DocumentoLegislativo[]
+  itensTransparencia ItemTransparencia[]
 
   @@unique([slug])
   @@map("organization")
@@ -379,4 +383,116 @@ model MembroComissao {
   @@index([orgaoId])
   @@index([vereadorId])
   @@map("membro_comissao")
+}
+
+// =============================================================================
+//  Agenda, documentos legislativos e transparência (Fase 3c). Na vitrine só
+//  aparece o que estiver com `publicado = true` (o padrão é não publicado).
+//  Busca: a função SQL `normalizar_busca` (migration `agenda_documentos_transparencia`)
+//  ignora maiúsculas e acentos; as consultas ficam em packages/db/src/busca.ts.
+// =============================================================================
+
+/// Sessões, audiências públicas, reuniões de comissão, solenidades...
+model Evento {
+  id              String    @id @default(cuid())
+  orgaoId         String    @map("orgao_id")
+  titulo          String
+  /// Rótulo livre (ex.: "Sessão Ordinária", "Audiência Pública"): cada regimento tem os seus.
+  tipo            String?
+  descricao       String?
+  inicio          DateTime
+  /// Opcional: horário de término ou último dia de um evento de vários dias.
+  fim             DateTime?
+  local           String?
+  /// Transmissão ao vivo ou gravação (https).
+  linkTransmissao String?   @map("link_transmissao")
+  publicado       Boolean   @default(false)
+  criadoEm        DateTime  @default(now()) @map("criado_em")
+  atualizadoEm    DateTime  @updatedAt @map("atualizado_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@index([orgaoId, publicado, inicio])
+  @@map("evento")
+}
+
+/// Tipos de documento da Câmara (ex.: "Lei Ordinária", "Requerimento"): cada regimento tem os seus.
+model TipoDocumento {
+  id         String                 @id @default(cuid())
+  orgaoId    String                 @map("orgao_id")
+  nome       String
+  slug       String
+  ordem      Int                    @default(0)
+  documentos DocumentoLegislativo[]
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@unique([orgaoId, slug])
+  @@map("tipo_documento")
+}
+
+/// Lei, resolução, projeto, requerimento... Endereço na vitrine: /documentos/{tipo}/{ano}/{numero}.
+model DocumentoLegislativo {
+  id             String   @id @default(cuid())
+  orgaoId        String   @map("orgao_id")
+  tipoId         String   @map("tipo_id")
+  numero         Int
+  ano            Int
+  ementa         String
+  /// Data do documento (publicação da lei, apresentação do projeto...).
+  data           DateTime @db.Date
+  /// Texto livre (ex.: "Poder Executivo", "Mesa Diretora", nome do vereador).
+  autoria        String?
+  /// Texto livre (ex.: "Em tramitação", "Aprovado", "Sancionada").
+  situacao       String?
+  /// Texto integral. O link mostra o formato e o tamanho (eMAG).
+  arquivoUrl     String?  @map("arquivo_url")
+  arquivoFormato String?  @map("arquivo_formato")
+  arquivoBytes   Int?     @map("arquivo_bytes")
+  publicado      Boolean  @default(false)
+  criadoEm       DateTime @default(now()) @map("criado_em")
+  atualizadoEm   DateTime @updatedAt @map("atualizado_em")
+
+  orgao Organization  @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  tipo  TipoDocumento @relation(fields: [tipoId], references: [id], onDelete: NoAction)
+
+  @@unique([orgaoId, tipoId, ano, numero])
+  @@index([orgaoId, publicado, data])
+  @@index([tipoId])
+  @@map("documento_legislativo")
+}
+
+/// Seções da página de transparência, na ordem em que aparecem.
+enum CategoriaTransparencia {
+  RECEITAS_E_DESPESAS
+  LICITACOES_E_CONTRATOS
+  PESSOAL
+  PLANEJAMENTO_E_PRESTACAO_DE_CONTAS
+  OUTRAS
+}
+
+/// Link para um sistema externo (portal contábil, folha, licitações) ou arquivo obrigatório.
+model ItemTransparencia {
+  id           String                 @id @default(cuid())
+  orgaoId      String                 @map("orgao_id")
+  categoria    CategoriaTransparencia
+  titulo       String
+  descricao    String?
+  url          String
+  /// Preenchido quando o item é um arquivo (ex.: "PDF"); vazio quando é uma página de outro sistema.
+  formato      String?
+  bytes        Int?
+  /// Período a que o arquivo se refere (ex.: "2º quadrimestre de 2026").
+  referencia   String?
+  /// Data de publicação do arquivo.
+  data         DateTime?              @db.Date
+  ordem        Int                    @default(0)
+  publicado    Boolean                @default(false)
+  criadoEm     DateTime               @default(now()) @map("criado_em")
+  atualizadoEm DateTime               @updatedAt @map("atualizado_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@index([orgaoId, publicado, categoria])
+  @@map("item_transparencia")
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataPorExtenso, fusoDaUf } from './datas';
+import { comOrdinalNoDiaPrimeiro, dataCivil, dataCivilPorExtenso, dataPorExtenso, fusoDaUf } from './datas';
 
 describe('fusoDaUf', () => {
   it('usa o fuso de cada região', () => {
@@ -19,5 +19,22 @@ describe('dataPorExtenso', () => {
     const depois = new Date('2026-11-21T03:30:00Z');
     expect(dataPorExtenso(depois, 'SP')).toBe('21 de novembro de 2026');
     expect(dataPorExtenso(depois, 'MT')).toBe('20 de novembro de 2026');
+  });
+});
+
+describe('dataCivil', () => {
+  it('não volta um dia em fuso nenhum: a data civil é formatada em UTC', () => {
+    const dataDoDocumento = new Date('2025-12-18');
+    expect(dataCivil(dataDoDocumento)).toBe('18/12/2025');
+    expect(dataCivilPorExtenso(dataDoDocumento)).toBe('18 de dezembro de 2025');
+  });
+});
+
+describe('comOrdinalNoDiaPrimeiro', () => {
+  it('escreve 1º no primeiro dia do mês e deixa os outros dias como estão', () => {
+    expect(dataPorExtenso(new Date('2026-12-01T15:00:00Z'), 'MT')).toBe('1º de dezembro de 2026');
+    expect(dataCivilPorExtenso(new Date('2026-12-21'))).toBe('21 de dezembro de 2026');
+    expect(comOrdinalNoDiaPrimeiro('de 30 de novembro a 1 de dezembro de 2026')).toBe('de 30 de novembro a 1º de dezembro de 2026');
+    expect(comOrdinalNoDiaPrimeiro('11 de maio')).toBe('11 de maio');
   });
 });

@@ -11,3 +11,8 @@ export function paragrafos(texto: string | null | undefined): string[] {
 export function digitosDoTelefone(telefone: string): string {
   return telefone.replace(/\D/g, '');
 }
+
+/** Primeira letra maiúscula: "terça-feira, ..." no começo da frase. */
+export function comMaiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}

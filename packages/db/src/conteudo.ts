@@ -102,3 +102,72 @@ export async function listarComissoes(orgaoId: string) {
     }),
   );
 }
+
+// --- Agenda -----------------------------------------------------------------
+
+const RESUMO_DO_EVENTO = {
+  id: true,
+  titulo: true,
+  tipo: true,
+  descricao: true,
+  inicio: true,
+  fim: true,
+  local: true,
+  linkTransmissao: true,
+} as const;
+
+/** Ainda não terminou em `instante`: o fim (ou o início, quando não há fim) vem depois. */
+function terminaDepoisDe(instante: Date) {
+  return [{ fim: { gte: instante } }, { fim: null, inicio: { gte: instante } }];
+}
+
+/** Eventos publicados que tocam o intervalo [de, ate), por ordem de início. */
+export async function listarEventosEntre(orgaoId: string, de: Date, ate: Date) {
+  return comOrgao(orgaoId, (tx) =>
+    tx.evento.findMany({
+      where: { publicado: true, inicio: { lt: ate }, OR: terminaDepoisDe(de) },
+      orderBy: [{ inicio: 'asc' }, { titulo: 'asc' }],
+      select: RESUMO_DO_EVENTO,
+      take: 500,
+    }),
+  );
+}
+
+export type ResumoDeEvento = Awaited<ReturnType<typeof listarEventosEntre>>[number];
+
+/** Próximos eventos (e os que estão acontecendo) a partir de `aPartirDe`, ex.: o começo do dia no fuso do órgão. */
+export async function listarProximosEventos(orgaoId: string, aPartirDe: Date, limite = 3) {
+  return comOrgao(orgaoId, (tx) =>
+    tx.evento.findMany({
+      where: { publicado: true, OR: terminaDepoisDe(aPartirDe) },
+      orderBy: [{ inicio: 'asc' }, { titulo: 'asc' }],
+      select: RESUMO_DO_EVENTO,
+      take: limite,
+    }),
+  );
+}
+
+// --- Transparência ----------------------------------------------------------
+
+/** Itens publicados, na ordem das seções (enum `CategoriaTransparencia`); arquivos mais novos primeiro. */
+export async function listarTransparencia(orgaoId: string) {
+  return comOrgao(orgaoId, (tx) =>
+    tx.itemTransparencia.findMany({
+      where: { publicado: true },
+      orderBy: [{ categoria: 'asc' }, { ordem: 'asc' }, { data: { sort: 'desc', nulls: 'last' } }, { titulo: 'asc' }],
+      select: {
+        id: true,
+        categoria: true,
+        titulo: true,
+        descricao: true,
+        url: true,
+        formato: true,
+        bytes: true,
+        referencia: true,
+        data: true,
+      },
+    }),
+  );
+}
+
+export type ItemDeTransparencia = Awaited<ReturnType<typeof listarTransparencia>>[number];

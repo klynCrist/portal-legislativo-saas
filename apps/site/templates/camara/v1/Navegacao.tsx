@@ -20,7 +20,7 @@ export function Navegacao({ itens }: { itens: ItemDeMenu[] }) {
       >
         {aberto ? 'Fechar menu' : 'Menu'}
       </button>
-      <ul id="lista-menu-principal" className={`${aberto ? 'flex' : 'hidden'} flex-col gap-1 md:flex md:flex-row md:gap-6`}>
+      <ul id="lista-menu-principal" className={`${aberto ? 'flex' : 'hidden'} flex-col gap-1 md:flex md:flex-row md:flex-wrap md:gap-x-6 md:gap-y-1`}>
         {itens.map((item) => {
           const atual = item.href === '/' ? caminho === '/' : caminho.startsWith(item.href);
           return (

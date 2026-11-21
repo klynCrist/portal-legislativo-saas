@@ -1,7 +1,8 @@
-/** Atalhos numerados do eMAG (padrão gov.br). O 3 fica reservado para a busca, quando ela existir. */
+/** Atalhos numerados do eMAG (padrão gov.br): 1 conteúdo, 2 menu, 3 busca, 4 rodapé. */
 const ATALHOS = [
   { href: '#conteudo', tecla: '1', rotulo: 'Ir para o conteúdo' },
   { href: '#menu-principal', tecla: '2', rotulo: 'Ir para o menu' },
+  { href: '#busca', tecla: '3', rotulo: 'Ir para a busca' },
   { href: '#rodape', tecla: '4', rotulo: 'Ir para o rodapé' },
 ] as const;
 

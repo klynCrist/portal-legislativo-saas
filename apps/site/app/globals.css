@@ -26,6 +26,9 @@ html[data-a11y-escala="3"]  { font-size: 150%; }
 html[data-a11y-escala="4"]  { font-size: 175%; }
 html[data-a11y-escala="5"]  { font-size: 200%; }
 
+/* Palavra comprida (endereço de site, "segunda-feira,") quebra em vez de vazar para o lado com a fonte grande. */
+body { overflow-wrap: break-word; }
+
 /* Alto contraste (padrão gov.br): fundo preto, texto amarelo, links ciano. */
 html[data-a11y-contraste="alto"],
 html[data-a11y-contraste="alto"] body {

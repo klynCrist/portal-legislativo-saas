@@ -3,7 +3,8 @@
 import { useActionState } from 'react';
 import { Aviso, Botao, Campo, Selecao } from '@/components/ui';
 import { UFS } from '@/lib/validacao';
-import { criarOrgao, type EstadoFormulario } from '../../acoes';
+import type { EstadoFormulario } from '@/lib/formulario';
+import { criarOrgao } from '../../acoes';
 
 const OPCOES_UF = [{ valor: '', rotulo: 'Escolha' }, ...UFS.map((uf) => ({ valor: uf, rotulo: uf }))];
 

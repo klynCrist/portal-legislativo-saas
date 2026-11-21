@@ -1,16 +1,7 @@
-/** Fuso horário do órgão pela UF (sem horário de verão desde 2019). O resto do país usa o de Brasília. */
-const FUSOS: Record<string, string> = {
-  AC: 'America/Rio_Branco',
-  AM: 'America/Manaus',
-  RR: 'America/Boa_Vista',
-  RO: 'America/Porto_Velho',
-  MT: 'America/Cuiaba',
-  MS: 'America/Campo_Grande',
-};
+import { fusoDaUf } from '@portal/ui';
 
-export function fusoDaUf(uf: string): string {
-  return FUSOS[uf.toUpperCase()] ?? 'America/Sao_Paulo';
-}
+/** O fuso vem do pacote compartilhado (o painel também usa); reexportado para as páginas. */
+export { fusoDaUf };
 
 /** "1 de dezembro" vira "1º de dezembro": o primeiro dia do mês leva o ordinal. */
 export function comOrdinalNoDiaPrimeiro(texto: string): string {

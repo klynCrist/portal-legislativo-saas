@@ -10,6 +10,7 @@
   "scripts": {
     "schema": "node --env-file-if-exists=../db/.env ../../node_modules/auth/dist/index.mjs generate --config src/cli.ts --output ../db/prisma/schema.prisma --yes",
     "superadmin": "tsx --env-file-if-exists=../db/.env --env-file-if-exists=.env scripts/criar-superadmin.ts",
+    "membro": "tsx --env-file-if-exists=../db/.env --env-file-if-exists=.env scripts/criar-membro.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

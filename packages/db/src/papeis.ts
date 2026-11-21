@@ -4,15 +4,19 @@ export interface SenhasDosPapeis {
   owner: string;
   app: string;
   plataforma: string;
+  vitrine: string;
 }
 
 /**
  * Cria (ou atualiza) os papéis do banco e entrega o banco ao dono. Roda como
- * superusuário, uma vez por ambiente; pode ser repetido sem efeito colateral.
+ * superusuário; pode ser repetido sem efeito colateral (o banco local roda a
+ * cada partida, então um papel novo aparece sozinho).
  *
  * - `portal_owner`: dono das tabelas; só as migrations usam.
- * - `portal_app`: aplicação (painel e vitrine); sujeito ao RLS.
+ * - `portal_app`: painel do órgão; sujeito ao RLS.
  * - `portal_plataforma`: Super Admin; ignora o RLS (BYPASSRLS).
+ * - `portal_vitrine`: vitrine pública; sujeito ao RLS e só lê o que ela mostra.
+ *   Se a vitrine for comprometida, ninguém consegue alterar o portal dos órgãos.
  */
 export async function criarPapeis(
   cliente: Client,
@@ -29,6 +33,7 @@ export async function criarPapeis(
     },
     { nome: 'portal_app', senha: senhas.app, atributos: 'NOCREATEDB NOBYPASSRLS' },
     { nome: 'portal_plataforma', senha: senhas.plataforma, atributos: 'NOCREATEDB BYPASSRLS' },
+    { nome: 'portal_vitrine', senha: senhas.vitrine, atributos: 'NOCREATEDB NOBYPASSRLS' },
   ];
 
   for (const papel of papeis) {
@@ -41,5 +46,5 @@ export async function criarPapeis(
 
   const bancoId = cliente.escapeIdentifier(banco);
   await cliente.query(`ALTER DATABASE ${bancoId} OWNER TO portal_owner`);
-  await cliente.query(`GRANT CONNECT ON DATABASE ${bancoId} TO portal_app, portal_plataforma`);
+  await cliente.query(`GRANT CONNECT ON DATABASE ${bancoId} TO portal_app, portal_plataforma, portal_vitrine`);
 }

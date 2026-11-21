@@ -41,6 +41,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Cadastro só por convite** (hook em `databaseHooks.user.create`). Convites do
   Super Admin são gravados com `criarConvite`; o aceite passa pelo Better Auth.
 - O proxy do painel importa só `@portal/auth/cookies`, nunca o pacote inteiro.
+- **Histórico (auditoria) do órgão:** só responsável e administradores
+  (`podeVerHistorico`), com a checagem também no `generateMetadata`.
+- **Conta de teste do painel:** `npm run auth:membro` (membro da Câmara de Teste, sem
+  2FA; dados no `packages/auth/.env.example`). Não roda em produção.
 
 ## Vitrine e template (`apps/site`)
 
@@ -68,10 +72,20 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Dados de órgão só dentro de `comOrgao(orgaoId, tx => ...)`.** A transação fixa
   `app.orgao_id` e o RLS do Postgres esconde as linhas dos outros órgãos; fora
   dela, as tabelas com órgão aparecem vazias para o papel da aplicação.
+- **Papéis:** `portal_app` (painel), `portal_vitrine` (vitrine, só leitura),
+  `portal_plataforma` (Super Admin, ignora o RLS) e `portal_owner` (migrations).
+  Papel novo vai em `criarPapeis` (`papeis.ts`), que roda antes das migrations.
 - **Tabela nova com `orgao_id`:** na migration, conceder ao `portal_app` só o
   necessário, `ENABLE` e `FORCE ROW LEVEL SECURITY` e criar a política
   `isolamento_por_orgao` (modelo em `prisma/migrations/*_rls_e_permissoes`). O
-  teste `cobertura-rls` falha se faltar.
+  teste `cobertura-rls` falha se faltar. Se a vitrine mostra a tabela, `GRANT
+  SELECT` também ao `portal_vitrine` (nunca escrita) e acrescente a consulta ao
+  teste `vitrine.integration`.
+- **Gravação do painel:** funções em `packages/db/src` (ex.: `noticias.ts`) que,
+  numa só `comOrgao`, conferem as referências, gravam e chamam
+  `registrarAuditoria` (sem registro, sem alteração). Na exclusão, o registro
+  inteiro vai em `antes`. A Server Action só confere a sessão, valida o formulário
+  e passa `autorDaRequisicao(sessao)`.
 - **Referência entre tabelas de órgão** (ex.: membro de comissão → vereador): a
   chave estrangeira não garante que é do mesmo órgão. Na action, busque o registro
   referenciado dentro de `comOrgao`: se for de outro órgão, o RLS esconde e a

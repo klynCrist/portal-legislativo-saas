@@ -4,7 +4,8 @@ import type { StatusContrato } from '@portal/db';
 import { useActionState } from 'react';
 import { Aviso, Botao, Campo, Selecao } from '@/components/ui';
 import { OPCOES_STATUS } from '@/lib/contrato';
-import { alterarStatusContrato, type EstadoFormulario, novoConvite } from '../../acoes';
+import type { EstadoFormulario } from '@/lib/formulario';
+import { alterarStatusContrato, novoConvite } from '../../acoes';
 
 export function FormularioContrato({ orgaoId, statusAtual }: { orgaoId: string; statusAtual: StatusContrato }) {
   const [estado, acao, pendente] = useActionState<EstadoFormulario, FormData>(alterarStatusContrato, {});

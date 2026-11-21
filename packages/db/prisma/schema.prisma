@@ -496,3 +496,35 @@ model ItemTransparencia {
   @@index([orgaoId, publicado, categoria])
   @@map("item_transparencia")
 }
+
+// =============================================================================
+//  Auditoria (Fase 4). Quem alterou o quê, quando e de onde. Gravada na mesma
+//  transação da alteração (sem registro, sem alteração) e só aceita inserção:
+//  nem o painel nem o Super Admin conseguem alterar ou apagar um registro.
+// =============================================================================
+
+model Auditoria {
+  id           String   @id @default(cuid())
+  /// Órgão afetado; vazio nas ações da plataforma que não são de um órgão.
+  orgaoId      String?  @map("orgao_id")
+  usuarioId    String?  @map("usuario_id")
+  /// Nome e e-mail gravados junto: o registro continua legível se a conta sair.
+  usuarioNome  String?  @map("usuario_nome")
+  usuarioEmail String?  @map("usuario_email")
+  /// Ex.: "noticia.criada", "noticia.publicada", "categoria_noticia.excluida".
+  acao         String
+  entidade     String
+  entidadeId   String?  @map("entidade_id")
+  /// Frase para a tela de histórico (ex.: "Publicou a notícia “Sessão aprova…”").
+  resumo       String
+  /// Campos alterados (antes e depois); na exclusão, o registro inteiro em `antes`.
+  antes        Json?
+  depois       Json?
+  /// IP de quem fez (Marco Civil, art. 15: registros de acesso por 6 meses).
+  ip           String?
+  criadoEm     DateTime @default(now()) @map("criado_em")
+
+  @@index([orgaoId, criadoEm])
+  @@index([entidade, entidadeId])
+  @@map("auditoria")
+}

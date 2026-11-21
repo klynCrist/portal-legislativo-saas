@@ -1,17 +1,14 @@
 'use server';
 
-import { criarConvite, implantarOrgao, obterPrismaPlataforma } from '@portal/db';
+import { criarConvite, implantarOrgao, obterPrismaPlataforma, registrarAuditoria } from '@portal/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { autorDaRequisicao } from '@/lib/autor';
+import { STATUS_CONTRATO } from '@/lib/contrato';
+import { type EstadoFormulario, primeiroErroPorCampo } from '@/lib/formulario';
 import { exigirSuperAdmin } from '@/lib/sessao';
 import { normalizarCnpj, slugValido, UFS } from '@/lib/validacao';
-
-export interface EstadoFormulario {
-  erros?: Record<string, string>;
-  mensagem?: string;
-  valores?: Record<string, string>;
-}
 
 const email = z.string().trim().toLowerCase().pipe(z.email({ error: 'Informe um e-mail válido.' }));
 
@@ -36,15 +33,6 @@ const esquemaOrgao = z.object({
 });
 
 const CAMPOS_DO_ORGAO = ['nome', 'slug', 'cnpj', 'uf', 'municipio', 'emailAdmin'] as const;
-
-function primeiroErroPorCampo(erro: z.ZodError): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(z.flattenError(erro).fieldErrors).map(([campo, mensagens]) => [
-      campo,
-      (mensagens as string[] | undefined)?.[0] ?? 'Valor inválido.',
-    ]),
-  );
-}
 
 /** Implanta um órgão e já cria o convite do primeiro administrador. */
 export async function criarOrgao(_anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
@@ -75,6 +63,13 @@ export async function criarOrgao(_anterior: EstadoFormulario, formData: FormData
     papel: 'admin',
     convidadoPorId: sessao.user.id,
   });
+  await registrarAuditoria(plataforma, orgaoId, await autorDaRequisicao(sessao), {
+    acao: 'orgao.implantado',
+    entidade: 'orgao',
+    entidadeId: orgaoId,
+    resumo: `Equipe WWS implantou o órgão “${dados.nome}” e convidou ${dados.emailAdmin} para administrar`,
+    depois: { nome: dados.nome, slug: dados.slug, cnpj: dados.cnpj, uf: dados.uf, municipio: dados.municipio },
+  });
 
   revalidatePath('/super-admin');
   redirect(`/super-admin/orgaos/${orgaoId}`);
@@ -86,7 +81,7 @@ export async function alterarStatusContrato(
   _anterior: EstadoFormulario,
   formData: FormData,
 ): Promise<EstadoFormulario> {
-  await exigirSuperAdmin();
+  const sessao = await exigirSuperAdmin();
   const orgaoId = String(formData.get('orgaoId') ?? '');
   const status = esquemaStatus.safeParse(formData.get('status'));
   if (!status.success) return { erros: { status: 'Escolha um status.' } };
@@ -99,7 +94,16 @@ export async function alterarStatusContrato(
   const suspensoEm =
     status.data === 'SUSPENSO' || status.data === 'BLOQUEADO' ? (contrato.suspensoEm ?? new Date()) : null;
 
+  if (contrato.status === status.data) return { mensagem: 'O contrato já está com esse status.' };
   await plataforma.contrato.update({ where: { id: contrato.id }, data: { status: status.data, suspensoEm } });
+  await registrarAuditoria(plataforma, orgaoId, await autorDaRequisicao(sessao), {
+    acao: 'contrato.status_alterado',
+    entidade: 'contrato',
+    entidadeId: contrato.id,
+    resumo: `Equipe WWS mudou o contrato de “${STATUS_CONTRATO[contrato.status].rotulo}” para “${STATUS_CONTRATO[status.data].rotulo}”`,
+    antes: { status: contrato.status },
+    depois: { status: status.data },
+  });
   revalidatePath(`/super-admin/orgaos/${orgaoId}`);
   revalidatePath('/super-admin');
   return { mensagem: 'Status do contrato atualizado.' };
@@ -121,6 +125,12 @@ export async function novoConvite(_anterior: EstadoFormulario, formData: FormDat
     email: resultado.data,
     papel: 'admin',
     convidadoPorId: sessao.user.id,
+  });
+  await registrarAuditoria(plataforma, orgaoId, await autorDaRequisicao(sessao), {
+    acao: 'convite.criado',
+    entidade: 'convite',
+    resumo: `Equipe WWS convidou ${resultado.data} para administrar o órgão`,
+    depois: { email: resultado.data, papel: 'admin' },
   });
   revalidatePath(`/super-admin/orgaos/${orgaoId}`);
   return { mensagem: 'Convite criado. Copie o link na lista e envie para a pessoa.' };

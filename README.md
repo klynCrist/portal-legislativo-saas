@@ -51,14 +51,19 @@ Num terminal, deixe o banco rodando (Ctrl+C desliga):
 npm run db:local
 ```
 
-Em outro terminal, na primeira vez: migrations, as Câmaras de teste e o super
-admin de desenvolvimento (e-mail e senha em `packages/auth/.env.example`):
+Em outro terminal, na primeira vez: migrations, as Câmaras de teste, o super
+admin de desenvolvimento e uma conta de editora da Câmara de Teste (e-mails e
+senhas em `packages/auth/.env.example`):
 
 ```bash
 npm run db:migrate
 npm run db:seed
 npm run auth:superadmin
+npm run auth:membro
 ```
+
+O banco local cria ou atualiza os papéis do PostgreSQL toda vez que sobe. Depois
+de atualizar o repositório, rode `npm run db:migrate` de novo.
 
 E então:
 
@@ -70,6 +75,10 @@ npm run dev
   em "Implantar órgão" e copie o link do convite na página do órgão. Abra o link
   (de preferência em outra janela anônima) para criar a senha do administrador da
   Câmara: ele entra direto no painel do órgão.
+- **Painel do Órgão:** entre com a conta de editora (`npm run auth:membro`) para
+  cadastrar e publicar notícias da Câmara de Teste; a publicação aparece na
+  vitrine na hora. Responsável e administradores veem também o histórico
+  (auditoria) de tudo o que foi alterado.
 - **Verificação em duas etapas:** é obrigatória para o super admin e para os
   administradores de órgão. No primeiro login, o painel pede para ativar: leia o
   QR code com um aplicativo autenticador (Google Authenticator, Microsoft
@@ -98,6 +107,7 @@ npm run dev
 | `npm run db:generate` | Gera o Prisma Client (o `npm install` já faz) |
 | `npm run auth:schema` | Regera as tabelas do Better Auth no schema do Prisma |
 | `npm run auth:superadmin` | Cria ou promove um super admin (dados no `packages/auth/.env`) |
+| `npm run auth:membro` | Conta de teste vinculada a um órgão do seed (só desenvolvimento) |
 
 ## Docker
 

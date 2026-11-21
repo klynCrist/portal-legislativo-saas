@@ -7,4 +7,5 @@ export {
   PAPEL_SUPER_ADMIN,
   type Sessao,
 } from './config';
+export { criarMembro, type DadosDoMembro } from './membros';
 export { criarSuperAdmin, type DadosDoSuperAdmin } from './superadmin';

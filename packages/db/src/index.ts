@@ -1,4 +1,13 @@
 export {
+  type AutorDaAlteracao,
+  diferencas,
+  HISTORICO_POR_PAGINA,
+  listarHistorico,
+  paraJson,
+  type RegistroDeAuditoria,
+  registrarAuditoria,
+} from './auditoria';
+export {
   buscar,
   type ResultadoDaSecao,
   type ResultadosDaBusca,
@@ -31,6 +40,24 @@ export {
   type ResumoDeDocumento,
 } from './documentos';
 export { encontrarOrgaoIdPorHost, slugDoEnderecoPadrao } from './dominios';
+export {
+  atualizarNoticia,
+  criarNoticia,
+  type DadosDaNoticia,
+  type ErroDeGravacao,
+  excluirCategoria,
+  excluirNoticia,
+  type FiltrosDoPainel,
+  listarCategoriasDoPainel,
+  listarNoticiasDoPainel,
+  NOTICIAS_DO_PAINEL_POR_PAGINA,
+  obterNoticiaDoPainel,
+  type ResultadoDaGravacao,
+  resumoDasNoticias,
+  type SituacaoDaNoticia,
+  salvarCategoria,
+  situacaoDaNoticia,
+} from './noticias';
 export { comOrgao, type TransacaoDoOrgao } from './orgao';
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
 export { criarPapeis, type SenhasDosPapeis } from './papeis';
@@ -40,4 +67,5 @@ export type {
   FuncaoComissao,
   PrismaClient,
   StatusContrato,
+  StatusNoticia,
 } from './generated/prisma/client';

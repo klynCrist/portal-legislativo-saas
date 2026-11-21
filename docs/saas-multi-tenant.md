@@ -1,8 +1,8 @@
 # Plano: SaaS de portais para Câmaras Municipais
 
-> Status: **Fases 0 a 3 implementadas** (a vitrine tem casca eMAG, identidade de
-> cada órgão, notícias, vereadores, mesa diretora, comissões, agenda, documentos
-> legislativos, transparência e busca). Próxima: Fase 4 (conteúdo no painel). Código em
+> Status: **Fases 0 a 3 implementadas; Fase 4 em andamento** (4a feita: papel só de
+> leitura para a vitrine, auditoria e cadastro de notícias no Painel do Órgão).
+> Código em
 > github.com/klynCrist/portal-legislativo-saas, com CI verde. Documento vivo:
 > atualize "Decisões" e "Perguntas em aberto" conforme forem fechadas.
 
@@ -160,6 +160,9 @@ Outros pacotes surgem quando houver código de fato compartilhado.
 - A pré-visualização acontece **dentro do painel**: o construtor já mostra a
   página como ela vai ficar, e o preview de uma notícia usa o mesmo componente
   da vitrine.
+- **Hoje (Fase 4a):** a vitrine renderiza a cada acesso, sem cache de dados, então o
+  que o painel publica aparece na hora e não há o que revalidar. O cache abaixo
+  entra quando o volume pedir (pergunta 3 do §14).
 - Ao publicar, o painel chama `/api/revalidar` na vitrine (requisição assinada
   com HMAC) com as tags do órgão (`t:{orgId}:noticias`). A vitrine chama
   `revalidateTag(tag, { expire: 0 })` quando a mudança precisa aparecer na hora e
@@ -181,10 +184,13 @@ Outros pacotes surgem quando houver código de fato compartilhado.
    tabelas com órgão vazias: o erro é sempre "não achou", nunca "achou o de outro".
 3. **RLS no Postgres:** em toda tabela com `orgao_id`, RLS ligado e forçado, com a
    política `orgao_id = current_setting('app.orgao_id', true)` para leitura e
-   escrita. Três papéis no banco:
+   escrita. Quatro papéis no banco:
    - `portal_owner`: dono das tabelas; só roda migrations;
-   - `portal_app`: painel e vitrine; sujeito ao RLS e só com as permissões
+   - `portal_app`: Painel do Órgão; sujeito ao RLS e só com as permissões
      necessárias (ex.: só lê `contrato` e `dominio`);
+   - `portal_vitrine`: vitrine; sujeito ao RLS, **só leitura** e só das tabelas que
+     ela mostra (nada de contas, sessões nem auditoria). Se a vitrine, que é pública,
+     for comprometida, ninguém altera o portal de nenhum órgão;
    - `portal_plataforma`: Super Admin (`obterPrismaPlataforma`); ignora o RLS, e
      toda leitura de dados de um órgão por ele deve ficar registrada.
 
@@ -321,8 +327,10 @@ Outros pacotes surgem quando houver código de fato compartilhado.
   scripts). Imagens `standalone` do Next.
 - **Desenvolvimento e testes sem Docker:** PostgreSQL 17 embutido
   (`embedded-postgres`), sempre em UTF-8. Os papéis do banco são criados por
-  `criarPapeis` (`packages/db/src/papeis.ts`), uma vez por ambiente, como
-  superusuário; em produção, com senhas próprias.
+  `criarPapeis` (`packages/db/src/papeis.ts`), como superusuário; em produção, com
+  senhas próprias. É idempotente e precisa rodar **antes** das migrations sempre que
+  surgir um papel novo (a migration da 4a já concede permissões ao `portal_vitrine`).
+  O banco local roda `criarPapeis` a cada partida.
 - **Domínios** (a registrar):
   - `app.<plataforma>`: Painel do Órgão e Super Admin;
   - `*.<vitrines>`: endereços padrão das vitrines, com DNS e certificado curinga;
@@ -383,7 +391,7 @@ referência (10 models, dados fictícios), não a fonte do SaaS.
 | 1. Banco multi-tenant *(feito)* | `packages/db`, migrations, tabelas do Better Auth, `OrgaoConfig`/`Contrato`/`Dominio`, `comOrgao`, RLS, testes de vazamento; vitrine resolve host → órgão (404 se desconhecido) | Dois órgãos de teste isolados no banco |
 | 2. Acesso e Super Admin *(feito)* | Better Auth (`organization`, `admin`, `twoFactor`), login, cadastro só por convite, 2FA obrigatório para admins, seletor de órgão, white-label; Super Admin: implantar órgão, convidar admin, status do contrato. Ficam para depois: módulos por contrato (Fase 5, quando existirem), impersonação e auditoria das ações do Super Admin (Fase 4) | A WWS implanta um órgão de teste e o admin dele entra no painel |
 | 3. Vitrine *(feito)* | **3a (feita):** casca do Template Câmara v1 (atalhos, barra de acessibilidade, cabeçalho, rodapé, VLibras, aviso de cookies), tema por órgão com contraste garantido, páginas início, sobre, acessibilidade, privacidade e mapa do site. **3b (feita):** notícias (lista paginada e página da notícia; rascunho e agendada não aparecem), vereadores, mesa diretora (cargos em texto livre, cada regimento tem a sua composição) e comissões, com dados de exemplo no seed. **3c (feita):** agenda (calendário do mês no fuso do órgão, eventos de vários dias, transmissão), documentos legislativos (tipos de cada Câmara, filtros por tipo, ano e número ou palavra, endereço permanente `/documentos/{tipo}/{ano}/{numero}`), transparência (links e arquivos por seção, com formato e tamanho) e busca sem acentos em todo o conteúdo público (atalho 3 do eMAG no cabeçalho). Links e arquivos do seed apontam para endereços `.test` fictícios até a mídia da Fase 4 | Duas vitrines lado a lado, cada uma com identidade própria |
-| 4. Conteúdo no painel | CRUDs (de VG e novos), mídia, auditoria, revalidação da vitrine ao publicar | Publicação no painel aparece na vitrine |
+| 4. Conteúdo no painel *(em andamento)* | **4a (feita):** papel `portal_vitrine` só de leitura, auditoria (na mesma transação da alteração, só inserção, com IP; inclui as ações do Super Admin) e tela de histórico para responsável e administradores; menu do Painel do Órgão; notícias (rascunho, publicação, agendamento, arquivo, exclusão com a notícia guardada no histórico) e categorias; `npm run auth:membro` cria uma conta de teste. **4b:** mídia (upload, armazenamento, imagens com descrição obrigatória, arquivos servidos na vitrine). **4c:** agenda, documentos (com tipos) e transparência. **4d:** vereadores, mesa diretora, comissões e contatos do órgão. Texto das notícias em parágrafos, como em VG; editor rico com HTML sanitizado fica para depois. Sem cache na vitrine por enquanto (§3.5) | Publicação no painel aparece na vitrine |
 | 5. Ouvidoria e e-SIC | Caixa de entrada, nativo ou link externo, prazos, recursos, avisos, solicitações LGPD | Ciclo completo: cidadão envia, servidor responde no prazo |
 | 6. Construtor e templates | Puck restrito, `packages/blocos`, páginas iniciais copiadas na implantação, contraste validado, axe no CI | Uma Câmara monta a home sem tocar em código |
 | 7. Domínios e operação | Domínios da plataforma e das vitrines registrados, domínio próprio com TLS, Turnstile multi-domínio, suspensão de contrato (30 dias, avisos a cada 10 dias com registro), kit de migração, `exportar-orgao`, Sentry, runbook | **Câmara piloto no ar** |

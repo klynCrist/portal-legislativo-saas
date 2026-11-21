@@ -3,6 +3,7 @@
  * grade do mês e horários no padrão "9h30". As datas vêm do banco como instantes
  * (UTC); agrupar por dia em UTC jogaria a sessão das 21h em Cuiabá para o dia seguinte.
  */
+import { deslocamentoDoFuso } from '@portal/ui';
 import { comOrdinalNoDiaPrimeiro } from './datas';
 
 export interface MesDoAno {
@@ -73,14 +74,6 @@ export function nomeDoMes({ ano, mes }: MesDoAno): string {
   return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(Date.UTC(ano, mes - 1, 1)),
   );
-}
-
-/** Diferença do fuso para o UTC naquele dia, no formato "-04:00". */
-function deslocamentoDoFuso(data: Date, fuso: string): string {
-  const nome = new Intl.DateTimeFormat('en-US', { timeZone: fuso, timeZoneName: 'longOffset' })
-    .formatToParts(data)
-    .find((parte) => parte.type === 'timeZoneName')?.value;
-  return /GMT([+-]\d{2}:\d{2})/.exec(nome ?? '')?.[1] ?? '+00:00';
 }
 
 /** Meia-noite do dia `chave` (AAAA-MM-DD) no fuso do órgão, como instante. */

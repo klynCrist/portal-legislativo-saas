@@ -146,7 +146,7 @@ describe('agenda', () => {
     expect(eventos.map((e) => e.titulo)).toEqual(['Evento de outro órgão']);
   });
 
-  it('a aplicação ainda não grava na agenda (só o painel, na Fase 4)', async () => {
+  it('o painel ainda não grava na agenda (o cadastro entra na Fase 4c)', async () => {
     await expect(
       comOrgao(E, (tx) => tx.evento.create({ data: { orgaoId: E, titulo: 'x', inicio: new Date() } })),
     ).rejects.toThrow(/permission denied/i);

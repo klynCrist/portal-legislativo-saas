@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { lerFormularioDeNoticia } from './noticias';
+
+const CUIABA = 'America/Cuiaba';
+const AGORA = new Date('2026-11-21T12:00:00Z');
+
+function formulario(campos: Record<string, string>): FormData {
+  const dados = new FormData();
+  const padrao = { titulo: 'Sessão aprova o orçamento', conteudo: 'Texto.', status: 'RASCUNHO' };
+  for (const [campo, valor] of Object.entries({ ...padrao, ...campos })) dados.set(campo, valor);
+  return dados;
+}
+
+describe('formulário de notícia', () => {
+  it('gera o endereço a partir do título e deixa vazios como nulos', () => {
+    const leitura = lerFormularioDeNoticia(formulario({ resumo: '  ', autor: '' }), CUIABA, AGORA);
+    expect(leitura).toEqual({
+      ok: true,
+      dados: {
+        titulo: 'Sessão aprova o orçamento',
+        slug: 'sessao-aprova-o-orcamento',
+        resumo: null,
+        conteudo: 'Texto.',
+        autor: null,
+        categoriaId: null,
+        status: 'RASCUNHO',
+        publicadaEm: null,
+      },
+    });
+  });
+
+  it('publicar sem data publica agora; com data, usa a hora local do órgão', () => {
+    const agora = lerFormularioDeNoticia(formulario({ status: 'PUBLICADA' }), CUIABA, AGORA);
+    expect(agora.ok && agora.dados.publicadaEm).toEqual(AGORA);
+
+    const agendada = lerFormularioDeNoticia(formulario({ status: 'PUBLICADA', publicadaEm: '2026-11-25T09:00' }), CUIABA, AGORA);
+    expect(agendada.ok && agendada.dados.publicadaEm?.toISOString()).toBe('2026-11-25T13:00:00.000Z');
+  });
+
+  it('aponta o erro no campo e devolve o que foi digitado', () => {
+    const leitura = lerFormularioDeNoticia(formulario({ titulo: 'Oi', slug: 'Com Espaço', conteudo: ' ' }), CUIABA, AGORA);
+    expect(leitura.ok).toBe(false);
+    if (leitura.ok) return;
+    expect(Object.keys(leitura.erros).sort()).toEqual(['conteudo', 'slug', 'titulo']);
+    expect(leitura.valores.titulo).toBe('Oi');
+  });
+
+  it('recusa situação desconhecida, data inválida e título sem letras nem números', () => {
+    expect(lerFormularioDeNoticia(formulario({ status: 'APAGADA' }), CUIABA, AGORA).ok).toBe(false);
+    const data = lerFormularioDeNoticia(formulario({ publicadaEm: '31/12/2026' }), CUIABA, AGORA);
+    expect(!data.ok && data.erros.publicadaEm).toBe('Data e hora inválidas.');
+    const titulo = lerFormularioDeNoticia(formulario({ titulo: '!!!!!!' }), CUIABA, AGORA);
+    expect(!titulo.ok && titulo.erros.titulo).toBe('O título precisa ter letras ou números.');
+  });
+});

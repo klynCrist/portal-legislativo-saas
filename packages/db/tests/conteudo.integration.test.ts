@@ -88,9 +88,9 @@ describe('notícias na vitrine', () => {
     expect((await listarNoticiasPublicadas(D)).total).toBe(1);
   });
 
-  it('a aplicação ainda não grava conteúdo (só o painel, na Fase 4)', async () => {
+  it('o painel ainda não grava vereadores (o cadastro entra na Fase 4d)', async () => {
     await expect(
-      comOrgao(C, (tx) => tx.noticia.create({ data: { orgaoId: C, titulo: 'x', slug: 'x', conteudo: '.' } })),
+      comOrgao(C, (tx) => tx.vereador.create({ data: { orgaoId: C, nome: 'x', slug: 'x' } })),
     ).rejects.toThrow(/permission denied/i);
   });
 });

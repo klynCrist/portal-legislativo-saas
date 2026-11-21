@@ -23,18 +23,18 @@ const primeiraVez = !existsSync(resolve(PASTA, 'PG_VERSION'));
 if (primeiraVez) await pg.initialise();
 await pg.start();
 
-if (primeiraVez) {
-  await pg.createDatabase(BANCO);
-  const cliente = pg.getPgClient(BANCO);
-  await cliente.connect();
-  await criarPapeis(
-    cliente,
-    BANCO,
-    { owner: 'dev_owner', app: 'dev_app', plataforma: 'dev_plataforma' },
-    { permitirCriarBanco: true },
-  );
-  await cliente.end();
-}
+if (primeiraVez) await pg.createDatabase(BANCO);
+
+// A cada partida (não só na primeira): um papel novo aparece sem recriar o banco.
+const cliente = pg.getPgClient(BANCO);
+await cliente.connect();
+await criarPapeis(
+  cliente,
+  BANCO,
+  { owner: 'dev_owner', app: 'dev_app', plataforma: 'dev_plataforma', vitrine: 'dev_vitrine' },
+  { permitirCriarBanco: true },
+);
+await cliente.end();
 
 console.log(`PostgreSQL local na porta ${PORTA} (banco "${BANCO}"). Ctrl+C para desligar.`);
 if (primeiraVez) {

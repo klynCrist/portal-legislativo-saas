@@ -15,9 +15,13 @@ export {
   dataCivilDoCampo,
   dataHoraNoFuso,
   deslocamentoDoFuso,
+  diaNoFuso,
+  diasAte,
   fusoDaUf,
   inicioDoDiaNoFuso,
   instanteNoFuso,
 } from './datas';
+export { ipDaRequisicao } from './requisicao';
 export { SkipLink } from './SkipLink';
 export { gerarSlug, SLUG_DE_CONTEUDO } from './slugs';
+export { Icone, type NomeDoIcone } from './Icone';

@@ -103,6 +103,12 @@ describe('papel da vitrine', () => {
       comOrgao(V, (tx) => tx.evento.create({ data: { orgaoId: V, titulo: 'x', inicio: new Date() } })),
     ).rejects.toThrow(/permission denied/i);
     await expect(comOrgao(V, (tx) => tx.itemTransparencia.deleteMany())).rejects.toThrow(/permission denied/i);
+    // Idem para as da Fase 4d (vereadores, Mesa e comissões).
+    await expect(
+      comOrgao(V, (tx) => tx.vereador.create({ data: { orgaoId: V, nome: 'x', slug: 'x' } })),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(comOrgao(V, (tx) => tx.membroComissao.deleteMany())).rejects.toThrow(/permission denied/i);
+    await expect(comOrgao(V, (tx) => tx.membroMesaDiretora.deleteMany())).rejects.toThrow(/permission denied/i);
     await expect(
       comOrgao(V, (tx) =>
         tx.arquivo.create({ data: { orgaoId: V, chave: 'x', caminho: 'x', nome: 'x', nomeOriginal: 'x', tipo: 'image/png', bytes: 1 } }),

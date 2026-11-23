@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export const UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
   'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
@@ -46,4 +48,20 @@ export function enderecoWebValido(valor: string, soHttps = false): boolean {
   } catch {
     return false;
   }
+}
+
+/** O esquema é criado na chamada: o formulário de órgão (cliente) importa este arquivo e não precisa do Zod. */
+export function emailValido(valor: string): boolean {
+  return z.email().safeParse(valor).success;
+}
+
+/**
+ * Telefone com DDD (fixo, celular ou 0800: 10 ou 11 dígitos), só com números,
+ * espaços, parênteses, ponto e hífen. A vitrine monta o link `tel:+55…` com os
+ * dígitos: ramal ou "+55" no campo quebrariam o link.
+ */
+export function telefoneValido(valor: string): boolean {
+  if (!/^[\d\s().-]+$/.test(valor)) return false;
+  const digitos = valor.replace(/\D/g, '').length;
+  return digitos === 10 || digitos === 11;
 }

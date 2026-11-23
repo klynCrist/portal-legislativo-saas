@@ -5,6 +5,10 @@
   Cores do tema: cada órgão define as variáveis --cor-* na casca do template
   (já com contraste AA garantido por `temaAcessivel`). As utilities do Tailwind
   (bg-primaria, text-primaria-forte...) leem essas variáveis.
+
+  `inline`: a utility usa var(--cor-*) no próprio elemento. No CSS escrito à mão,
+  use também var(--cor-*) (ou @apply da utility), nunca var(--color-*): essa seria
+  resolvida no :root, fora da casca, e ficaria sempre na cor padrão.
 */
 @theme inline {
   --color-primaria: var(--cor-primaria, #1e3a8a);
@@ -12,6 +16,357 @@
   --color-primaria-forte: var(--cor-primaria-forte, #1e3a8a);
   --color-destaque: var(--cor-destaque, #b45309);
   --color-destaque-texto: var(--cor-destaque-texto, #ffffff);
+
+  /* Fontes do template (next/font): as variáveis ficam na raiz da casca. Fora dela, as do sistema. */
+  --font-sans: var(--fonte-texto, ui-sans-serif), system-ui, sans-serif;
+  --font-serif: var(--fonte-titulo, ui-serif), Georgia, serif;
+}
+
+/*
+  Neutros do template, iguais para todos os órgãos. Contraste sobre o branco:
+  tinta 17:1, tinta-suave 10:1, tinta-fraca 7,6:1 e linha-forte 4,8:1 (borda de
+  campo, WCAG 1.4.11). "papel" é o fundo das faixas claras; a casca escurece a
+  primária forte até 4,5:1 também sobre ele (Shell.tsx).
+*/
+@theme {
+  --color-tinta: #1c1917;
+  --color-tinta-suave: #44403c;
+  --color-tinta-fraca: #57534e;
+  --color-linha: #e7e5e4;
+  --color-linha-media: #d6d3d1;
+  --color-linha-forte: #78716c;
+  --color-papel: #fafaf9;
+  --color-erro: #b91c1c;
+  --color-erro-forte: #7f1d1d;
+  --color-erro-fundo: #fef2f2;
+
+  /*
+    Escala de texto em rem (acompanha a barra de acessibilidade). Entrelinha
+    folgada no texto corrido e justa nos títulos grandes.
+  */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.22;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.08;
+  --text-5xl: 3.25rem;
+  --text-5xl--line-height: 1.04;
+
+  /* Curva de saída que imita uma mola sem quique (amortecimento crítico). */
+  --ease-mola: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --shadow-cartao: 0 1px 2px rgb(28 25 23 / 0.04), 0 14px 32px -18px rgb(28 25 23 / 0.3);
+  --shadow-flutuante: 0 2px 8px rgb(28 25 23 / 0.06), 0 28px 56px -24px rgb(28 25 23 / 0.4);
+}
+
+@layer base {
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd,
+  figcaption {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--cor-destaque, #b45309) 28%, white);
+    color: var(--color-tinta);
+  }
+
+  /*
+    Foco sempre visível e na mesma linguagem: primária forte sobre fundo claro e a
+    cor do texto sobre a primária (faixas marcadas com .sobre-primaria). Um cartão
+    branco dentro da faixa (.superficie) volta à primária forte.
+  */
+  :focus-visible {
+    outline: 2px solid var(--cor-primaria-forte, #1e3a8a);
+    outline-offset: 3px;
+  }
+
+  .sobre-primaria :focus-visible {
+    outline-color: var(--cor-primaria-texto, #ffffff);
+  }
+
+  .sobre-primaria .superficie :focus-visible {
+    outline-color: var(--cor-primaria-forte, #1e3a8a);
+  }
+
+  kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0.05em 0.45em;
+    border: 1px solid var(--color-linha-forte);
+    border-bottom-width: 2px;
+    border-radius: 0.375rem;
+    background-color: #fff;
+    font-family: inherit;
+    font-size: 0.875em;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+@layer components {
+  .container-portal {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  /* Faixa de ponta a ponta dentro do <main> (que tem largura limitada); a casca corta a sobra com overflow-x: clip. */
+  .sangria {
+    margin-inline: calc(50% - 50vw);
+  }
+
+  .link {
+    @apply text-primaria-forte underline decoration-1 underline-offset-[0.22em];
+  }
+
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Rótulo curto acima do título (categoria, tipo de evento). */
+  .rotulo {
+    @apply text-xs font-bold tracking-[0.08em] uppercase;
+  }
+
+  /* Selo em contorno: a borda e o texto na mesma cor, que já tem contraste sobre o fundo. */
+  .selo {
+    @apply inline-flex items-center gap-1 rounded-full border border-current px-2.5 py-0.5 text-xs leading-5 font-semibold;
+  }
+
+  /* Botões: resposta imediata ao toque (escala no pressionar), sem esperar o clique terminar. */
+  .botao {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center leading-tight font-semibold;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 120ms ease-out,
+      box-shadow 180ms ease-out;
+  }
+
+  .botao:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .botao:disabled {
+    @apply cursor-not-allowed opacity-70;
+  }
+
+  .botao-primario {
+    @apply bg-primaria text-primaria-texto;
+    box-shadow: 0 1px 2px rgb(28 25 23 / 0.14);
+  }
+
+  .botao-secundario {
+    @apply bg-white text-primaria-forte;
+    box-shadow: inset 0 0 0 1px var(--color-linha-forte);
+  }
+
+  /* Sobre a faixa da primária: o par texto/fundo da faixa invertido, com o mesmo contraste. */
+  .botao-invertido {
+    @apply bg-primaria-texto text-primaria;
+  }
+
+  .botao-contorno {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
+  @media (hover: hover) {
+    .botao-primario:hover:not(:disabled),
+    .botao-invertido:hover {
+      box-shadow:
+        0 1px 2px rgb(28 25 23 / 0.12),
+        0 10px 24px -12px rgb(28 25 23 / 0.5);
+    }
+
+    .botao-secundario:hover {
+      box-shadow: inset 0 0 0 2px currentColor;
+    }
+
+    .botao-contorno:hover {
+      box-shadow: inset 0 0 0 3px currentColor;
+    }
+  }
+
+  .campo {
+    @apply block min-h-11 w-full rounded-[0.625rem] border border-linha-forte bg-white px-3.5 py-2 text-tinta placeholder:text-tinta-fraca;
+    transition:
+      border-color 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+
+  .campo:hover {
+    @apply border-tinta-suave;
+  }
+
+  .campo:focus-visible {
+    @apply border-primaria-forte;
+    outline-offset: 0;
+  }
+
+  .campo[aria-invalid="true"] {
+    @apply border-erro;
+  }
+
+  .cartao {
+    @apply relative rounded-2xl border border-linha bg-white;
+  }
+
+  /* Cartão inteiro clicável: sobe um pouco no hover e afunda no toque, como um objeto físico. */
+  .cartao-interativo {
+    transition:
+      transform 240ms var(--ease-mola),
+      box-shadow 240ms var(--ease-mola),
+      border-color 240ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .cartao-interativo:hover {
+      @apply border-linha-media shadow-cartao;
+      transform: translateY(-2px);
+    }
+  }
+
+  .cartao-interativo:active {
+    transform: translateY(0) scale(0.99);
+    transition-duration: 90ms;
+  }
+
+  /* O link do título cobre o cartão todo; o que precisar de clique próprio leva .acima-do-link. */
+  .link-esticado::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .acima-do-link {
+    position: relative;
+    z-index: 2;
+  }
+
+  @supports selector(:has(*)) {
+    .cartao-interativo:has(.link-esticado:focus-visible) {
+      outline: 2px solid var(--cor-primaria-forte, #1e3a8a);
+      outline-offset: 3px;
+    }
+
+    .cartao-interativo .link-esticado:focus-visible {
+      outline: none;
+    }
+  }
+
+  /*
+    Gaveta do menu no celular: abre e fecha pela altura (grid 0fr → 1fr), e a
+    transição pode ser invertida no meio. Fechada, fica invisível (fora do Tab).
+  */
+  .gaveta {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 300ms var(--ease-mola),
+      visibility 0s linear 300ms;
+  }
+
+  .gaveta[data-aberta="true"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 300ms var(--ease-mola),
+      visibility 0s;
+  }
+
+  .gaveta > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  @media (min-width: 48rem) {
+    .gaveta,
+    .gaveta[data-aberta="true"] {
+      display: block;
+      visibility: visible;
+      transition: none;
+    }
+
+    .gaveta > * {
+      overflow: visible;
+    }
+  }
+
+  /* Barra do menu: gruda no topo e ganha uma sombra suave quando o conteúdo passa por baixo. */
+  .barra-menu {
+    @apply sticky top-0 z-30 border-b border-linha bg-white;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .barra-menu {
+      animation: sombra-da-barra linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 12rem;
+    }
+  }
+}
+
+@keyframes sombra-da-barra {
+  from {
+    box-shadow: 0 0 0 transparent;
+  }
+  to {
+    box-shadow: 0 12px 28px -20px rgb(28 25 23 / 0.5);
+  }
+}
+
+/*
+  Com a fonte grande ou a tela baixa, a barra do menu deixa de grudar no topo:
+  tomaria boa parte da altura. Sem barra fixa, as âncoras não precisam de folga.
+*/
+html {
+  scroll-padding-top: 5rem;
+}
+
+html[data-a11y-escala="3"] .barra-menu,
+html[data-a11y-escala="4"] .barra-menu,
+html[data-a11y-escala="5"] .barra-menu {
+  position: relative;
+}
+
+html[data-a11y-escala="3"],
+html[data-a11y-escala="4"],
+html[data-a11y-escala="5"] {
+  scroll-padding-top: 0;
+}
+
+@media (max-height: 30rem) {
+  .barra-menu {
+    position: relative;
+  }
+
+  html {
+    scroll-padding-top: 0;
+  }
 }
 
 /*
@@ -86,10 +441,34 @@ html[data-a11y-contraste="alto"] svg {
   color: #ff0 !important;
 }
 
+/* Movimento reduzido: sem deslocamentos nem escalas; o que muda de cor ou opacidade continua. */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .cartao-interativo:hover,
+  .cartao-interativo:active,
+  .botao:active {
+    transform: none;
+  }
+}
+
+/* Impressão (leis, notícias): só o conteúdo, sem barras, menu, busca e avisos. */
+@media print {
+  .nao-imprimir,
+  [vw] {
+    display: none !important;
+  }
+
+  .barra-menu {
+    position: static;
+    box-shadow: none;
+  }
+
+  .cartao {
+    break-inside: avoid;
   }
 }

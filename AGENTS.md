@@ -46,6 +46,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - O proxy do painel importa só `@portal/auth/cookies`, nunca o pacote inteiro.
 - **Histórico (auditoria) do órgão:** só responsável e administradores
   (`podeVerHistorico`), com a checagem também no `generateMetadata`.
+- **Ouvidoria e e-SIC no painel:** só responsável e administradores
+  (`podeAtenderOuvidoria`, `podeAtenderEsic`), na página, no `generateMetadata` e em
+  toda action (manifestação e pedido têm dados pessoais).
+- **Dados do órgão** (contatos, redes, texto "Sobre", encarregado): também só
+  responsável e administradores (`podeEditarDadosDoOrgao`), na página, no
+  `generateMetadata` e na action. No banco, o `portal_app` só tem UPDATE nessas
+  colunas de `orgao_config`: coluna nova editável pelo painel precisa de
+  `GRANT UPDATE (coluna)`. Identidade e tema ficam com o Super Admin.
 - **Conta de teste do painel:** `npm run auth:membro` (membro da Câmara de Teste, sem
   2FA; dados no `packages/auth/.env.example`). Não roda em produção.
 
@@ -60,6 +68,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
   enviado, em campos ocultos) e o formulário usa `estado.valores` antes dos dados
   salvos. `<select>` e grupo de opções levam `key` com o valor, senão não voltam ao
   certo depois de salvar.
+- **Áreas de texto:** leia os campos sempre por `valoresDoFormulario`, que troca o CRLF
+  enviado pelo navegador por LF; sem isso, salvar sem mudar nada vira alteração no
+  histórico.
+- **Lista com um formulário por linha** (Mesa, membros de comissão): cada linha num
+  `<fieldset>` com o nome na legenda e campos com `id` próprio. Para tirar ou
+  excluir, `ConfirmarExclusao` (aceita `campos` ocultos e o texto do botão em
+  `confirmacao`).
 
 ## Vitrine e template (`apps/site`)
 
@@ -78,6 +93,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
   data civil (`@db.Date`) em UTC (`dataCivil`), senão volta um dia.
 - **Filtros na URL** (`next/form` com `action` em texto): cada campo leva `key` com
   o valor da URL, senão "Limpar filtros" não zera o `<select>`.
+- **Formulários do cidadão** (Ouvidoria, e-SIC; depois LGPD): Server Action na
+  vitrine com o órgão de `orgaoDaRequisicao()` (o host, nunca um campo), limite por IP
+  (`lib/limite.ts`) e Turnstile (`verificarTurnstile`, desligado sem as variáveis).
+  Segredo (chave de consulta) nunca na URL; só o protocolo pode ir. Leia os campos
+  por `valoresDoFormulario` (`lib/formulario.ts`, CRLF vira LF) e mostre os erros com
+  `MensagensDoFormulario`.
 - **Layout que aguenta fonte em 200%:** os breakpoints não acompanham a fonte da
   barra de acessibilidade. Para colunas lado a lado, prefira `flex-wrap` com
   `basis` em rem (ex.: agenda, cartão de evento) a `grid-cols` por breakpoint.
@@ -92,7 +113,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
   reduzidas. Depois, `registrarArquivo` grava a linha no banco.
 - **Tabela que aponta para `arquivo`:** confira na gravação, dentro de `comOrgao`, que o
   arquivo é do mesmo órgão e do tipo certo (ex.: `conferirReferencias` em
-  `noticias.ts`). Imagem exige descrição (eMAG).
+  `noticias.ts`). Imagem exige descrição (eMAG), menos a foto de pessoa com o nome ao
+  lado (vereador): decorativa, com `alt=""`.
 - **Endereços:** na vitrine, `/arquivos/{chave}/{nome}` (`enderecoDoArquivo`, com
   `ImagemDoArquivo` para o `srcset`); no painel, `/api/arquivos/{chave}`, com sessão.
 - **PDF (documentos, transparência):** no formulário, `CampoDoPdf`; na Server Action,
@@ -132,6 +154,17 @@ This version has breaking changes — APIs, conventions, and file structure may 
   (função `normalizar_busca` do Postgres) e os termos de `termosDeBusca`; texto do
   usuário só como parâmetro. Comparar datas em UTC (`now() AT TIME ZONE 'UTC'`),
   que é como o Prisma grava.
+- **A vitrine não ganha escrita geral.** Quando o cidadão precisa gravar (modelo:
+  migration `ouvidoria`): `GRANT INSERT` só nas colunas do cidadão e INSERT por SQL
+  explícito, sem `RETURNING`; leitura por política de RLS que exige a chave de
+  consulta (`app.chave_consulta` na transação) e `GRANT SELECT` só nas colunas que a
+  consulta mostra. No painel, `GRANT UPDATE` só nas colunas do atendimento. Protocolo,
+  chave e contador ficam em `atendimento.ts`.
+- **Números públicos de tabela protegida** (modelo: relatório do e-SIC): função SQL
+  `SECURITY DEFINER` do `portal_owner`, com `SET search_path`, política `FOR SELECT TO
+  portal_owner` nas tabelas, `REVOKE ... FROM PUBLIC` e `EXECUTE` só para os papéis da
+  aplicação; devolve só contagens. Contar dias no fuso do órgão: passe o `fusoDaUf` e
+  use `(coluna AT TIME ZONE 'UTC' AT TIME ZONE fuso)::date`, nunca `coluna::date`.
 - **`obterPrismaPlataforma()` (ignora o RLS) só em código do Super Admin.** Nunca
   em `apps/site`.
 - **Tabelas do Better Auth:** regere com `npm run auth:schema` depois de mudar

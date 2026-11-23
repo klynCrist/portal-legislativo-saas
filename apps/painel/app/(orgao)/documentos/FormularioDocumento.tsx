@@ -44,7 +44,7 @@ export function FormularioDocumento({ documento, tipos, situacoes, anoInicial, m
   const publicado = valor('publicado') || 'rascunho';
 
   return (
-    <form action={acao} className="mt-6 space-y-6 rounded-md border border-gray-300 bg-white p-6">
+    <form action={acao} className="mt-6 space-y-6 cartao p-6">
       {documento ? <input type="hidden" name="id" value={documento.id} /> : null}
       {estado.erros ? <Aviso tipo="erro">Não foi possível salvar. Confira os campos marcados.</Aviso> : null}
       {estado.mensagem && !estado.erros ? <Aviso tipo="sucesso">{estado.mensagem}</Aviso> : null}
@@ -120,8 +120,8 @@ export function FormularioDocumento({ documento, tipos, situacoes, anoInicial, m
         placeholder="Poder Executivo, Mesa Diretora, nome do vereador..."
       />
 
-      <fieldset className="space-y-4 rounded-md border border-gray-300 p-4">
-        <legend className="px-1 text-sm font-medium text-gray-900">Texto integral (opcional)</legend>
+      <fieldset className="space-y-4 rounded-lg border border-linha p-4">
+        <legend className="px-1 text-sm font-medium text-tinta">Texto integral (opcional)</legend>
         <CampoDoPdf
           arquivoId={valor('arquivoId')}
           arquivoChave={valor('arquivoChave')}

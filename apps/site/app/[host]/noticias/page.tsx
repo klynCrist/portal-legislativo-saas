@@ -1,6 +1,7 @@
 import { listarNoticiasPublicadas } from '@portal/db';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { CartaoNoticia } from '@/components/CartaoNoticia';
 import { Paginacao } from '@/components/Paginacao';
 import { exigirOrgao } from '@/lib/orgao';
@@ -20,11 +21,11 @@ export default async function Noticias({ params, searchParams }: PaginaProps) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Notícias</h1>
+      <CabecalhoDaPagina titulo="Notícias" />
       {resultado.itens.length === 0 ? (
-        <p className="mt-6 text-gray-800">Nenhuma notícia publicada ainda.</p>
+        <p className="text-tinta-suave">Nenhuma notícia publicada ainda.</p>
       ) : (
-        <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="-mt-7 divide-y divide-linha">
           {resultado.itens.map((noticia) => (
             <li key={noticia.slug}>
               <CartaoNoticia noticia={noticia} uf={orgao.uf} />

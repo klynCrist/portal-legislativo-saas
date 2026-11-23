@@ -46,7 +46,7 @@ export function FormularioNoticia({ noticia, categorias, mensagemInicial }: Form
   const imagemChave = valor('imagemChave');
 
   return (
-    <form action={acao} className="mt-6 space-y-6 rounded-md border border-gray-300 bg-white p-6">
+    <form action={acao} className="mt-6 space-y-6 cartao p-6">
       {noticia ? <input type="hidden" name="id" value={noticia.id} /> : null}
       {estado.erros ? <Aviso tipo="erro">Não foi possível salvar. Confira os campos marcados.</Aviso> : null}
       {estado.mensagem && !estado.erros ? <Aviso tipo="sucesso">{estado.mensagem}</Aviso> : null}
@@ -79,18 +79,18 @@ export function FormularioNoticia({ noticia, categorias, mensagemInicial }: Form
         ajuda="Separe os parágrafos com uma linha em branco."
       />
 
-      <fieldset className="space-y-4 rounded-md border border-gray-300 p-4">
-        <legend className="px-1 text-sm font-medium text-gray-900">Imagem (opcional)</legend>
+      <fieldset className="space-y-4 rounded-lg border border-linha p-4">
+        <legend className="px-1 text-sm font-medium text-tinta">Imagem (opcional)</legend>
         <input type="hidden" name="imagemArquivoId" value={imagemId} />
         <input type="hidden" name="imagemChave" value={imagemChave} />
         {imagemId && imagemChave ? (
           <div className="flex flex-wrap items-start gap-4">
             {/* biome-ignore lint/performance/noImgElement: prévia servida pela rota do painel, já reduzida (480 px). */}
-            <img src={`/api/arquivos/${imagemChave}?largura=480`} alt="" className="h-28 w-auto rounded border border-gray-300" />
+            <img src={`/api/arquivos/${imagemChave}?largura=480`} alt="" className="h-28 w-auto rounded border border-linha" />
             <div className="space-y-2 text-sm">
-              <p className="text-gray-700">Imagem atual. Para trocar, envie outra abaixo.</p>
+              <p className="text-tinta-suave">Imagem atual. Para trocar, envie outra abaixo.</p>
               <label className="flex items-center gap-2">
-                <input key={imagemId} type="checkbox" name="removerImagem" className="h-4 w-4 accent-blue-800" />
+                <input key={imagemId} type="checkbox" name="removerImagem" className="h-4 w-4 accent-marca" />
                 Remover a imagem
               </label>
             </div>

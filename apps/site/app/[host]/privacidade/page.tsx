@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { exigirOrgao } from '@/lib/orgao';
 
 export const metadata: Metadata = { title: 'Privacidade e proteção de dados' };
@@ -7,71 +8,115 @@ interface PaginaProps {
   params: Promise<{ host: string }>;
 }
 
+const TITULO = 'font-serif text-2xl font-semibold text-tinta';
+const LISTA = 'mt-4 list-disc space-y-2.5 pl-6 marker:text-tinta-fraca';
+
 export default async function Privacidade({ params }: PaginaProps) {
   const orgao = await exigirOrgao(params);
   const { encarregado } = orgao;
 
   return (
-    <div className="max-w-3xl space-y-8 text-gray-800">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Privacidade e proteção de dados</h1>
-        <p className="mt-4">
-          A {orgao.nomeOficial} trata dados pessoais de acordo com a Lei Geral de Proteção de Dados
-          Pessoais (Lei nº 13.709/2018).
-        </p>
+    <>
+      <CabecalhoDaPagina
+        titulo="Privacidade e proteção de dados"
+        rotuloNaTrilha="Privacidade"
+        descricao={
+          <p>
+            A {orgao.nomeOficial} trata dados pessoais de acordo com a Lei Geral de Proteção de Dados Pessoais (Lei nº
+            13.709/2018).
+          </p>
+        }
+      />
+
+      <div className="max-w-3xl space-y-12 text-lg leading-relaxed text-tinta">
+        <section aria-labelledby="titulo-navegacao">
+          <h2 id="titulo-navegacao" className={TITULO}>
+            Navegação no portal
+          </h2>
+          <ul className={LISTA}>
+            <li>O portal não usa cookies de rastreamento nem de publicidade.</li>
+            <li>As preferências de acessibilidade (tamanho da fonte e contraste) e o aviso de cookies ficam guardados só no seu navegador.</li>
+            <li>
+              O tradutor VLibras é carregado do serviço oficial do governo federal (vlibras.gov.br) e segue a política de privacidade
+              desse serviço.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="titulo-ouvidoria">
+          <h2 id="titulo-ouvidoria" className={TITULO}>
+            Ouvidoria
+          </h2>
+          <ul className={LISTA}>
+            <li>
+              Na manifestação, a Câmara recebe o que você escreve e, se você se identificar, o nome, o e-mail e o telefone. Esses
+              dados servem só para receber, apurar e responder a manifestação, como manda a Lei nº 13.460/2017 (LGPD, art. 7º, II e
+              III).
+            </li>
+            <li>A identificação fica com a equipe que atende a Ouvidoria e não é divulgada. Você pode se manifestar sem se identificar.</li>
+            <li>
+              O endereço IP de quem envia é guardado como registro de acesso, para a segurança do canal (Marco Civil da Internet, art.
+              15).
+            </li>
+            <li>A chave de consulta não fica guardada: só você a tem.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="titulo-esic">
+          <h2 id="titulo-esic" className={TITULO}>
+            Pedidos de informação (e-SIC)
+          </h2>
+          <ul className={LISTA}>
+            <li>
+              No pedido, a Câmara recebe o nome, o e-mail, o telefone (se informado) e o que você pede. A Lei de Acesso à
+              Informação exige a identificação (Lei nº 12.527/2011, art. 10), mas não o motivo do pedido. Esses dados servem só
+              para atender o pedido e o recurso (LGPD, art. 7º, II e III).
+            </li>
+            <li>
+              A identificação fica com a equipe que atende o e-SIC e não é divulgada. O relatório público de pedidos mostra só
+              números, sem dados de quem pediu.
+            </li>
+            <li>
+              O endereço IP de quem envia é guardado como registro de acesso, para a segurança do canal (Marco Civil da Internet, art.
+              15). A chave de consulta não fica guardada.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="titulo-direitos">
+          <h2 id="titulo-direitos" className={TITULO}>
+            Seus direitos
+          </h2>
+          <p className="mt-4">
+            Pela LGPD (art. 18), você pode pedir a confirmação de que seus dados são tratados, o acesso a eles, a correção, a
+            anonimização ou a eliminação, entre outros direitos.
+          </p>
+        </section>
+
+        <section aria-labelledby="titulo-encarregado" className="cartao p-6 sm:p-7">
+          <h2 id="titulo-encarregado" className="font-serif text-xl font-semibold text-tinta">
+            Encarregado pelo tratamento de dados
+          </h2>
+          {encarregado.nome || encarregado.email ? (
+            <p className="mt-3">
+              {encarregado.nome ?? 'Encarregado de dados'}
+              {encarregado.email ? (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a href={`mailto:${encarregado.email}`} className="link break-all">
+                    {encarregado.email}
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : (
+            <p className="mt-3 text-tinta-suave">
+              Para assuntos de proteção de dados, fale com a Câmara pelos canais de atendimento informados no rodapé.
+            </p>
+          )}
+        </section>
       </div>
-
-      <section aria-labelledby="titulo-navegacao">
-        <h2 id="titulo-navegacao" className="text-xl font-semibold text-gray-900">
-          Navegação no portal
-        </h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
-          <li>O portal não usa cookies de rastreamento nem de publicidade.</li>
-          <li>
-            As preferências de acessibilidade (tamanho da fonte e contraste) e o aviso de cookies ficam
-            guardados só no seu navegador.
-          </li>
-          <li>
-            O tradutor VLibras é carregado do serviço oficial do governo federal (vlibras.gov.br) e segue a
-            política de privacidade desse serviço.
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="titulo-direitos">
-        <h2 id="titulo-direitos" className="text-xl font-semibold text-gray-900">
-          Seus direitos
-        </h2>
-        <p className="mt-3">
-          Pela LGPD (art. 18), você pode pedir a confirmação de que seus dados são tratados, o acesso a eles,
-          a correção, a anonimização ou a eliminação, entre outros direitos.
-        </p>
-      </section>
-
-      <section aria-labelledby="titulo-encarregado">
-        <h2 id="titulo-encarregado" className="text-xl font-semibold text-gray-900">
-          Encarregado pelo tratamento de dados
-        </h2>
-        {encarregado.nome || encarregado.email ? (
-          <p className="mt-3">
-            {encarregado.nome ?? 'Encarregado de dados'}
-            {encarregado.email ? (
-              <>
-                {' '}
-                ·{' '}
-                <a href={`mailto:${encarregado.email}`} className="text-primaria-forte underline">
-                  {encarregado.email}
-                </a>
-              </>
-            ) : null}
-          </p>
-        ) : (
-          <p className="mt-3">
-            Para assuntos de proteção de dados, fale com a Câmara pelos canais de atendimento informados no
-            rodapé.
-          </p>
-        )}
-      </section>
-    </div>
+    </>
   );
 }

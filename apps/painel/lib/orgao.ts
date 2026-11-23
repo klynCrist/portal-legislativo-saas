@@ -50,3 +50,27 @@ export function rotuloDoPapel(papel: string): string {
 export function podeVerHistorico(papel: string): boolean {
   return papel === 'owner' || papel === 'admin';
 }
+
+/**
+ * Contatos, atendimento, redes, texto "Sobre" e encarregado de dados (LGPD) são
+ * configuração do órgão: também só para responsável e administradores.
+ */
+export function podeEditarDadosDoOrgao(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin';
+}
+
+/**
+ * Ouvidoria: manifestações têm dados pessoais e denúncias. Por enquanto, responsável e
+ * administradores; o papel de ouvidor (§8 do plano) entra quando os papéis do órgão crescerem.
+ */
+export function podeAtenderOuvidoria(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin';
+}
+
+/**
+ * e-SIC: pedidos identificados (nome e e-mail) e decisão de recurso, que cabe à
+ * autoridade superior (LAI, art. 15). Responsável e administradores, como a Ouvidoria.
+ */
+export function podeAtenderEsic(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin';
+}

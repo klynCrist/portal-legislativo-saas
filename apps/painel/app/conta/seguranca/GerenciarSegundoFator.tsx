@@ -53,7 +53,7 @@ export function GerenciarSegundoFator({ obrigatorio }: { obrigatorio: boolean })
 
       <form onSubmit={gerarCodigos} className="max-w-sm space-y-3">
         <h3 className="font-medium">Novos códigos de recuperação</h3>
-        <p className="text-sm text-gray-700">Os códigos antigos deixam de valer.</p>
+        <p className="text-sm text-tinta-suave">Os códigos antigos deixam de valer.</p>
         <Campo
           id="senha-codigos"
           rotulo="Confirme sua senha"
@@ -68,7 +68,7 @@ export function GerenciarSegundoFator({ obrigatorio }: { obrigatorio: boolean })
       </form>
 
       {obrigatorio ? (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-tinta-fraca">
           Para administradores, a verificação em duas etapas não pode ser desativada.
         </p>
       ) : (

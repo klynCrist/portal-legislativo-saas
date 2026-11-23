@@ -7,9 +7,11 @@ import {
   termosDeBusca,
 } from '@portal/db';
 import type { Metadata } from 'next';
-import Form from 'next/form';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
+import { CampoDeBusca } from '@/components/CampoDeBusca';
+import { Icone } from '@/components/Icone';
 import { Paginacao } from '@/components/Paginacao';
 import { enderecoNaAgenda, quandoAcontece } from '@/lib/agenda';
 import { complementoDoLink, linkDoArquivo } from '@/lib/arquivos';
@@ -26,7 +28,8 @@ export const metadata: Metadata = { title: 'Busca', robots: { index: false, foll
 
 const POR_SECAO = 5;
 const POR_PAGINA = 10;
-const LINK = 'font-medium text-primaria-forte underline hover:no-underline focus:outline-2 focus:outline-offset-2';
+const LINK = 'link font-semibold';
+const TITULO_DE_SECAO = 'font-serif text-2xl font-semibold tracking-[-0.01em] text-tinta';
 
 interface PaginaProps {
   params: Promise<{ host: string }>;
@@ -55,7 +58,7 @@ interface ResultadoProps {
 function Resultado({ titulo, href, externo, detalhe, texto }: ResultadoProps) {
   return (
     <article>
-      <h3 className="text-lg font-semibold">
+      <h3 className="text-lg leading-snug">
         {externo ? (
           <a href={href} className={LINK}>
             {titulo}
@@ -66,8 +69,8 @@ function Resultado({ titulo, href, externo, detalhe, texto }: ResultadoProps) {
           </Link>
         )}
       </h3>
-      {detalhe ? <p className="text-sm text-gray-700">{detalhe}</p> : null}
-      {texto ? <p className="mt-1 text-gray-800">{texto}</p> : null}
+      {detalhe ? <p className="mt-0.5 text-sm text-tinta-fraca">{detalhe}</p> : null}
+      {texto ? <p className="mt-1.5 text-tinta-suave">{texto}</p> : null}
     </article>
   );
 }
@@ -136,9 +139,9 @@ function ListaDaSecao({ secao, resultados, orgao }: { secao: SecaoDaBusca; resul
   }
 
   return (
-    <ul className="mt-4 space-y-5">
+    <ul className="mt-4 max-w-3xl divide-y divide-linha border-y border-linha">
       {itens.map((item) => (
-        <li key={item.href}>
+        <li key={item.href} className="py-5">
           <Resultado {...item} />
         </li>
       ))}
@@ -169,48 +172,39 @@ export default async function Busca({ params, searchParams }: PaginaProps) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Busca</h1>
-
-      <Form action="/busca" role="search" aria-label="Refinar a busca" className="mt-4 flex max-w-2xl flex-wrap gap-2">
-        <label htmlFor="busca-na-pagina" className="sr-only">
-          Buscar no portal
-        </label>
-        <input
-          key={q}
+      <CabecalhoDaPagina titulo="Busca">
+        <CampoDeBusca
           id="busca-na-pagina"
-          name="q"
-          type="search"
-          defaultValue={q}
-          className="min-w-0 flex-1 rounded border border-gray-500 px-3 py-2 text-gray-900"
+          rotuloDoFormulario="Refinar a busca"
+          rotulo="Buscar no portal"
+          placeholder="Notícia, lei, vereador, comissão…"
+          valor={q}
+          grande
+          className="max-w-2xl"
         />
-        <button
-          type="submit"
-          className="a11y-hc-fundo rounded bg-primaria px-4 py-2 font-medium text-primaria-texto hover:underline focus:outline-2 focus:outline-offset-2"
-        >
-          Buscar
-        </button>
-      </Form>
+      </CabecalhoDaPagina>
 
       {q === '' ? (
-        <p className="mt-6 text-gray-800">
+        <p className="max-w-3xl text-lg text-tinta-suave">
           Digite o que procura: o assunto de uma notícia, o número de uma lei, o nome de um vereador ou de uma comissão.
         </p>
       ) : termos.length === 0 ? (
-        <p role="status" className="mt-6 text-gray-800">
+        <p role="status" className="text-lg text-tinta-suave">
           Digite pelo menos uma palavra com duas letras ou mais.
         </p>
       ) : secao && daSecao ? (
         <>
-          <p className="mt-6">
-            <Link href={enderecoDaBusca(q)} className="text-sm text-primaria-forte underline">
-              ← Todos os resultados para “{q}”
+          <p>
+            <Link href={enderecoDaBusca(q)} className="link inline-flex items-center gap-1.5 text-sm font-semibold">
+              <Icone nome="seta-esquerda" className="size-4" />
+              Todos os resultados para “{q}”
             </Link>
           </p>
-          <section aria-labelledby="titulo-secao" className="mt-4">
-            <h2 id="titulo-secao" className="text-2xl font-semibold">
+          <section aria-labelledby="titulo-secao" className="mt-6">
+            <h2 id="titulo-secao" className={TITULO_DE_SECAO}>
               {TITULO_DA_SECAO_DA_BUSCA[secao]}
             </h2>
-            <p role="status" className="mt-1 text-gray-800">
+            <p role="status" className="mt-1 text-tinta-suave">
               {daSecao.total === 0 ? `Nenhum resultado para “${q}” nesta seção.` : `${quantidade(daSecao.total)} para “${q}”.`}
             </p>
             <ListaDaSecao secao={secao} resultados={resultados} orgao={orgao} />
@@ -224,22 +218,23 @@ export default async function Busca({ params, searchParams }: PaginaProps) {
         </>
       ) : (
         <>
-          <p role="status" className="mt-6 text-gray-800">
+          <p role="status" className="text-lg text-tinta-suave">
             {totalGeral === 0
               ? `Nenhum resultado para “${q}”. Confira a grafia ou tente menos palavras.`
               : `${quantidade(totalGeral)} para “${q}”.`}
           </p>
 
           {paginas.length > 0 ? (
-            <section aria-labelledby="titulo-paginas" className="mt-8">
-              <h2 id="titulo-paginas" className="text-2xl font-semibold">
+            <section aria-labelledby="titulo-paginas" className="mt-10">
+              <h2 id="titulo-paginas" className={TITULO_DE_SECAO}>
                 Páginas do portal
               </h2>
-              <ul className="mt-4 space-y-2">
+              <ul className="mt-4 flex flex-wrap gap-2">
                 {paginas.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} className={LINK}>
+                    <Link href={item.href} className="botao botao-secundario min-h-10 rounded-full py-2 text-sm">
                       {item.rotulo}
+                      <Icone nome="seta-direita" className="size-4" />
                     </Link>
                   </li>
                 ))}
@@ -251,15 +246,17 @@ export default async function Busca({ params, searchParams }: PaginaProps) {
             const resultado = resultados[nome];
             if (!resultado || resultado.total === 0) return null;
             return (
-              <section key={nome} aria-labelledby={`titulo-${nome}`} className="mt-8">
-                <h2 id={`titulo-${nome}`} className="text-2xl font-semibold">
-                  {TITULO_DA_SECAO_DA_BUSCA[nome]} <span className="text-base font-normal text-gray-700">({quantidade(resultado.total)})</span>
+              <section key={nome} aria-labelledby={`titulo-${nome}`} className="mt-12">
+                <h2 id={`titulo-${nome}`} className={TITULO_DE_SECAO}>
+                  {TITULO_DA_SECAO_DA_BUSCA[nome]}{' '}
+                  <span className="font-sans text-base font-normal tracking-normal text-tinta-fraca">({quantidade(resultado.total)})</span>
                 </h2>
                 <ListaDaSecao secao={nome} resultados={resultados} orgao={orgao} />
                 {resultado.total > resultado.itens.length ? (
                   <p className="mt-4">
-                    <Link href={enderecoDaBusca(q, nome)} className={LINK}>
+                    <Link href={enderecoDaBusca(q, nome)} className="link inline-flex items-center gap-1.5 font-semibold">
                       Ver os {resultado.total} resultados em {TITULO_DA_SECAO_DA_BUSCA[nome]}
+                      <Icone nome="seta-direita" className="size-4" />
                     </Link>
                   </p>
                 ) : null}

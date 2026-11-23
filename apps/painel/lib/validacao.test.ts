@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enderecoWebValido, normalizarCnpj, slugValido } from './validacao';
+import { emailValido, enderecoWebValido, normalizarCnpj, slugValido, telefoneValido } from './validacao';
 
 describe('normalizarCnpj', () => {
   it('aceita CNPJ numérico válido, com ou sem pontuação', () => {
@@ -45,5 +45,28 @@ describe('enderecoWebValido', () => {
       expect(enderecoWebValido(invalido)).toBe(false);
     }
     expect(enderecoWebValido('http://youtube.test/ao-vivo', true)).toBe(false);
+  });
+});
+
+describe('emailValido', () => {
+  it('aceita e-mail comum e recusa o resto', () => {
+    expect(emailValido('contato@camara.test')).toBe(true);
+    for (const invalido of ['contato', 'contato@', '@camara.test', 'contato@camara', 'a b@camara.test']) {
+      expect(emailValido(invalido)).toBe(false);
+    }
+  });
+});
+
+describe('telefoneValido', () => {
+  it('aceita fixo, celular e 0800 com DDD, com ou sem pontuação', () => {
+    for (const valido of ['(65) 3000-0001', '65 99999-0001', '6530000001', '0800 123 4567', '(65) 3000.0001']) {
+      expect(telefoneValido(valido)).toBe(true);
+    }
+  });
+
+  it('recusa sem DDD, com ramal ou com +55 (o link tel: da vitrine já põe o +55)', () => {
+    for (const invalido of ['3000-0001', '(65) 3000-0001 ramal 2', '+55 65 3000-0001', '(65) 3000-00011234']) {
+      expect(telefoneValido(invalido)).toBe(false);
+    }
   });
 });

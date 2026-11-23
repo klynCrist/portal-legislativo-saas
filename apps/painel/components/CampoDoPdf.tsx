@@ -1,3 +1,4 @@
+import { Icone } from '@portal/ui';
 import { CLASSE_LINK, Campo } from './ui';
 
 interface CampoDoPdfProps {
@@ -17,22 +18,25 @@ interface CampoDoPdfProps {
  */
 export function CampoDoPdf({ arquivoId, arquivoChave, arquivoNome, erro, rotulo, ajuda }: CampoDoPdfProps) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <input type="hidden" name="arquivoId" value={arquivoId} />
       <input type="hidden" name="arquivoChave" value={arquivoChave} />
       <input type="hidden" name="arquivoNome" value={arquivoNome} />
       {arquivoId && arquivoChave ? (
-        <div className="space-y-2 text-sm">
-          <p className="text-gray-700">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-linha bg-papel p-3.5 text-sm">
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-red-700 ring-1 ring-linha ring-inset">
+            <Icone nome="documento" className="size-5" />
+          </span>
+          <p className="min-w-0 grow text-tinta-suave">
             PDF atual:{' '}
-            <a href={`/api/arquivos/${arquivoChave}`} target="_blank" rel="noopener" className={CLASSE_LINK}>
+            <a href={`/api/arquivos/${arquivoChave}`} target="_blank" rel="noopener" className={`font-semibold break-all ${CLASSE_LINK}`}>
               {arquivoNome || 'abrir o arquivo'}
               <span className="sr-only"> (abre em outra aba)</span>
             </a>
             . Para trocar, envie outro abaixo.
           </p>
-          <label className="flex items-center gap-2">
-            <input key={arquivoId} type="checkbox" name="removerArquivo" className="h-4 w-4 accent-blue-800" />
+          <label className="flex cursor-pointer items-center gap-2 font-medium text-tinta">
+            <input key={arquivoId} type="checkbox" name="removerArquivo" className="size-4 accent-red-700" />
             Remover o PDF
           </label>
         </div>

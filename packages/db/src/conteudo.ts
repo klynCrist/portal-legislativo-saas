@@ -46,12 +46,15 @@ export async function obterNoticiaPublicada(orgaoId: string, slug: string) {
   );
 }
 
+/** Foto do vereador: a enviada pelo painel (com as versões reduzidas) ou a do conteúdo migrado. */
+const FOTO_DO_VEREADOR = { fotoUrl: true, fotoArquivo: { select: RESUMO_DA_IMAGEM } } as const;
+
 export async function listarVereadores(orgaoId: string) {
   return comOrgao(orgaoId, (tx) =>
     tx.vereador.findMany({
       where: { ativo: true },
       orderBy: [{ ordem: 'asc' }, { nome: 'asc' }],
-      select: { nome: true, slug: true, partido: true, fotoUrl: true, cargoNaMesa: { select: { cargo: true } } },
+      select: { nome: true, slug: true, partido: true, ...FOTO_DO_VEREADOR, cargoNaMesa: { select: { cargo: true } } },
     }),
   );
 }
@@ -61,6 +64,7 @@ export async function obterVereador(orgaoId: string, slug: string) {
     tx.vereador.findFirst({
       where: { slug, ativo: true },
       include: {
+        fotoArquivo: { select: RESUMO_DA_IMAGEM },
         cargoNaMesa: { select: { cargo: true, mandato: true } },
         comissoes: {
           where: { comissao: { ativa: true } },
@@ -80,7 +84,7 @@ export async function obterMesaDiretora(orgaoId: string) {
       select: {
         cargo: true,
         mandato: true,
-        vereador: { select: { nome: true, slug: true, partido: true, fotoUrl: true } },
+        vereador: { select: { nome: true, slug: true, partido: true, ...FOTO_DO_VEREADOR } },
       },
     }),
   );
@@ -97,7 +101,8 @@ export async function listarComissoes(orgaoId: string) {
         descricao: true,
         membros: {
           where: { vereador: { ativo: true } },
-          orderBy: [{ funcao: 'asc' }, { ordem: 'asc' }],
+          // Presidente, vice, relator e membros (ordem do enum); na mesma função, por nome.
+          orderBy: [{ funcao: 'asc' }, { ordem: 'asc' }, { vereador: { nome: 'asc' } }],
           select: { funcao: true, vereador: { select: { nome: true, slug: true, partido: true } } },
         },
       },

@@ -112,6 +112,10 @@ model Organization {
   documentos         DocumentoLegislativo[]
   itensTransparencia ItemTransparencia[]
   arquivos           Arquivo[]
+  manifestacoes      Manifestacao[]
+  contadores         ContadorDeProtocolo[]
+  pedidos            PedidoDeInformacao[]
+  recursos           RecursoDeInformacao[]
 
   @@unique([slug])
   @@map("organization")
@@ -176,7 +180,9 @@ enum StatusContrato {
   ENCERRADO
 }
 
-/// Identidade e contatos oficiais do órgão (1:1 com `organization`).
+/// Identidade e contatos oficiais do órgão (1:1 com `organization`). O painel (responsável
+/// e administradores) altera só contatos, atendimento, redes, texto "Sobre" e encarregado;
+/// identidade e tema ficam com o Super Admin (permissão por coluna na migration da 4d).
 model OrgaoConfig {
   orgaoId            String   @id @map("orgao_id")
   nomeOficial        String   @map("nome_oficial")
@@ -245,10 +251,10 @@ model Dominio {
 }
 
 // =============================================================================
-//  Conteúdo da vitrine (Fase 3b). Cadastro pelo painel na Fase 4; por enquanto,
-//  dados de exemplo no seed. Referências entre tabelas de órgão (ex.: membro de
-//  comissão → vereador) precisam ser conferidas na action: o registro referenciado
-//  tem de ser do mesmo órgão (busca dentro de `comOrgao`).
+//  Conteúdo da vitrine (Fase 3b; cadastro no painel na 4a, notícias, e na 4d,
+//  vereadores, mesa e comissões). Referências entre tabelas de órgão (ex.: membro
+//  de comissão → vereador) precisam ser conferidas na gravação: o registro
+//  referenciado tem de ser do mesmo órgão (busca dentro de `comOrgao`).
 // =============================================================================
 
 enum StatusNoticia {
@@ -305,29 +311,34 @@ model Noticia {
 }
 
 model Vereador {
-  id           String   @id @default(cuid())
-  orgaoId      String   @map("orgao_id")
+  id            String   @id @default(cuid())
+  orgaoId       String   @map("orgao_id")
   /// Nome parlamentar.
-  nome         String
-  slug         String
-  partido      String?
-  fotoUrl      String?  @map("foto_url")
-  biografia    String?
-  email        String?
-  telefone     String?
-  gabinete     String?
+  nome          String
+  slug          String
+  partido       String?
+  /// Foto em outro site (conteúdo migrado). A enviada pelo painel tem precedência.
+  fotoUrl       String?  @map("foto_url")
+  /// Foto enviada pelo painel. Decorativa na vitrine (o nome aparece ao lado): não pede descrição.
+  fotoArquivoId String?  @map("foto_arquivo_id")
+  biografia     String?
+  email         String?
+  telefone      String?
+  gabinete      String?
   /// Fora do mandato atual: sai das listas da vitrine.
-  ativo        Boolean  @default(true)
-  ordem        Int      @default(0)
-  criadoEm     DateTime @default(now()) @map("criado_em")
-  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  ativo         Boolean  @default(true)
+  ordem         Int      @default(0)
+  criadoEm      DateTime @default(now()) @map("criado_em")
+  atualizadoEm  DateTime @updatedAt @map("atualizado_em")
 
   orgao       Organization        @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  fotoArquivo Arquivo?            @relation(fields: [fotoArquivoId], references: [id], onDelete: SetNull)
   cargoNaMesa MembroMesaDiretora?
   comissoes   MembroComissao[]
 
   @@unique([orgaoId, slug])
   @@index([orgaoId, ativo, ordem])
+  @@index([fotoArquivoId])
   @@map("vereador")
 }
 
@@ -517,6 +528,191 @@ model ItemTransparencia {
 }
 
 // =============================================================================
+//  Ouvidoria (Fase 5a; Lei 13.460/2017). O cidadão registra pela vitrine, sem login,
+//  e acompanha com o protocolo e a chave de consulta (só o hash fica no banco). A
+//  vitrine só insere e só enxerga a manifestação cuja chave apresentou (RLS com
+//  `app.chave_consulta`); o painel conduz o atendimento sem alterar o que o cidadão
+//  escreveu (permissão por coluna). Migration `ouvidoria`.
+// =============================================================================
+
+/** Lei 13.460, art. 2º. Pedido de informação é e-SIC (Lei de Acesso à Informação), não Ouvidoria. */
+enum TipoManifestacao {
+  RECLAMACAO
+  DENUNCIA
+  SUGESTAO
+  ELOGIO
+  SOLICITACAO
+}
+
+/** Recebida e em análise estão em aberto; respondida e arquivada encerram o atendimento. */
+enum SituacaoManifestacao {
+  RECEBIDA
+  EM_ANALISE
+  RESPONDIDA
+  ARQUIVADA
+}
+
+/** Último número de protocolo por órgão, canal e ano: `OUV-2026-000042` é o 42º do ano. */
+model ContadorDeProtocolo {
+  orgaoId String @map("orgao_id")
+  /// "OUV" (Ouvidoria); o e-SIC terá o seu.
+  canal   String
+  ano     Int
+  ultimo  Int
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@id([orgaoId, canal, ano])
+  @@map("contador_de_protocolo")
+}
+
+model Manifestacao {
+  id                       String               @id @default(cuid())
+  orgaoId                  String               @map("orgao_id")
+  /// Ano (no fuso do órgão) e número do protocolo.
+  ano                      Int
+  numero                   Int
+  tipo                     TipoManifestacao
+  situacao                 SituacaoManifestacao @default(RECEBIDA)
+  /// Sem identificação: nome, e-mail e telefone ficam vazios.
+  anonima                  Boolean              @default(false)
+  nome                     String?
+  email                    String?
+  telefone                 String?
+  assunto                  String
+  mensagem                 String
+  /// SHA-256 da chave de consulta, que o cidadão recebe uma vez só.
+  chaveHash                String               @unique @map("chave_hash")
+  /// IP de quem enviou (Marco Civil, art. 15: registro de acesso guardado por 6 meses).
+  ip                       String?
+  recebidaEm               DateTime             @default(now()) @map("recebida_em")
+  /// Data-limite da resposta: 30 dias corridos, prorrogáveis uma vez por igual período (Lei 13.460, art. 16).
+  prazo                    DateTime             @db.Date
+  prorrogadaEm             DateTime?            @map("prorrogada_em")
+  /// Aparece para o cidadão na consulta.
+  justificativaProrrogacao String?              @map("justificativa_prorrogacao")
+  /// Quem conduz ou concluiu o atendimento (o nome fica gravado: continua legível se a conta sair).
+  responsavelId            String?              @map("responsavel_id")
+  responsavelNome          String?              @map("responsavel_nome")
+  /// Resposta ao cidadão (respondida) ou motivo do arquivamento (arquivada).
+  resposta                 String?
+  concluidaEm              DateTime?            @map("concluida_em")
+  atualizadaEm             DateTime             @updatedAt @map("atualizada_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@unique([orgaoId, ano, numero])
+  @@index([orgaoId, situacao, prazo])
+  @@index([orgaoId, recebidaEm])
+  @@map("manifestacao")
+}
+
+// =============================================================================
+//  e-SIC (Fase 5b; Lei de Acesso à Informação, Lei 12.527/2011). Mesmo desenho da
+//  Ouvidoria: o cidadão pede e recorre pela vitrine, com o protocolo e a chave; a
+//  vitrine só insere e só enxerga o pedido (e o recurso) cuja chave apresentou; o
+//  painel responde sem alterar o que o cidadão escreveu. As contagens públicas do
+//  relatório (art. 30, III) saem da visão `estatisticas_do_esic`. Migration `esic`.
+// =============================================================================
+
+/** Recebido e em análise estão em aberto; respondido encerra o pedido (o recurso tem a sua decisão). */
+enum SituacaoDoPedido {
+  RECEBIDO
+  EM_ANALISE
+  RESPONDIDO
+}
+
+/** A resposta ao pedido (LAI, art. 11, § 1º). */
+enum DecisaoDoPedido {
+  CONCEDIDO
+  PARCIALMENTE_CONCEDIDO
+  NEGADO
+  INEXISTENTE
+  SEM_COMPETENCIA
+  NAO_E_PEDIDO
+  REPETIDO
+}
+
+enum DecisaoDoRecurso {
+  PROVIDO
+  PARCIALMENTE_PROVIDO
+  NAO_PROVIDO
+}
+
+model PedidoDeInformacao {
+  id                       String           @id @default(cuid())
+  orgaoId                  String           @map("orgao_id")
+  /// Ano (no fuso do órgão) e número do protocolo `SIC-{ano}-{número}`.
+  ano                      Int
+  numero                   Int
+  situacao                 SituacaoDoPedido @default(RECEBIDO)
+  /// Identificação exigida pela LAI (art. 10), sem pedir o motivo do pedido (§ 3º).
+  nome                     String
+  email                    String
+  telefone                 String?
+  /// O que a pessoa quer saber.
+  pedido                   String
+  /// SHA-256 da chave de consulta, que o cidadão recebe uma vez só.
+  chaveHash                String           @unique @map("chave_hash")
+  /// IP de quem enviou (Marco Civil, art. 15).
+  ip                       String?
+  recebidoEm               DateTime         @default(now()) @map("recebido_em")
+  /// 20 dias corridos, prorrogáveis por mais 10 com justificativa (art. 11, §§ 1º e 2º).
+  prazo                    DateTime         @db.Date
+  prorrogadoEm             DateTime?        @map("prorrogado_em")
+  justificativaProrrogacao String?          @map("justificativa_prorrogacao")
+  responsavelId            String?          @map("responsavel_id")
+  responsavelNome          String?          @map("responsavel_nome")
+  decisao                  DecisaoDoPedido?
+  /// Resposta ao cidadão; na negativa, com as razões de fato e de direito (art. 11, § 1º, II).
+  resposta                 String?
+  /// PDF anexado à resposta (do mesmo órgão).
+  arquivoId                String?          @map("arquivo_id")
+  respondidoEm             DateTime?        @map("respondido_em")
+  /// Último dia para recorrer: 10 dias depois da resposta (art. 15).
+  limiteDoRecurso          DateTime?        @map("limite_do_recurso") @db.Date
+  atualizadoEm             DateTime         @updatedAt @map("atualizado_em")
+
+  orgao   Organization         @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  /// NoAction, como nos documentos: arquivo em uso não é apagado.
+  arquivo Arquivo?             @relation(fields: [arquivoId], references: [id], onDelete: NoAction)
+  recurso RecursoDeInformacao?
+
+  @@unique([orgaoId, ano, numero])
+  @@index([orgaoId, situacao, prazo])
+  @@index([orgaoId, recebidoEm])
+  @@index([arquivoId])
+  @@map("pedido_informacao")
+}
+
+/** Recurso à autoridade superior (art. 15): um por pedido, decidido em 5 dias. */
+model RecursoDeInformacao {
+  id              String            @id @default(cuid())
+  orgaoId         String            @map("orgao_id")
+  pedidoId        String            @unique @map("pedido_id")
+  /// Por que o cidadão recorre.
+  razoes          String
+  recebidoEm      DateTime          @default(now()) @map("recebido_em")
+  /// 5 dias corridos (art. 15, parágrafo único).
+  prazo           DateTime          @db.Date
+  decisao         DecisaoDoRecurso?
+  resposta        String?
+  arquivoId       String?           @map("arquivo_id")
+  respondidoEm    DateTime?         @map("respondido_em")
+  responsavelId   String?           @map("responsavel_id")
+  responsavelNome String?           @map("responsavel_nome")
+  atualizadoEm    DateTime          @updatedAt @map("atualizado_em")
+
+  orgao   Organization       @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  pedido  PedidoDeInformacao @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  arquivo Arquivo?           @relation(fields: [arquivoId], references: [id], onDelete: NoAction)
+
+  @@index([orgaoId, respondidoEm, prazo])
+  @@index([arquivoId])
+  @@map("recurso_informacao")
+}
+
+// =============================================================================
 //  Auditoria (Fase 4). Quem alterou o quê, quando e de onde. Gravada na mesma
 //  transação da alteração (sem registro, sem alteração) e só aceita inserção:
 //  nem o painel nem o Super Admin conseguem alterar ou apagar um registro.
@@ -577,8 +773,11 @@ model Arquivo {
 
   orgao              Organization           @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
   noticias           Noticia[]
+  vereadores         Vereador[]
   documentos         DocumentoLegislativo[]
   itensTransparencia ItemTransparencia[]
+  pedidos            PedidoDeInformacao[]
+  recursos           RecursoDeInformacao[]
 
   @@index([orgaoId, criadoEm])
   @@map("arquivo")

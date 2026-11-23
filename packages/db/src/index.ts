@@ -13,6 +13,14 @@ export {
   resumoDaAgenda,
 } from './agenda-do-painel';
 export {
+  chaveTemFormato,
+  formatarProtocolo,
+  gerarChaveDeConsulta,
+  hashDaChave,
+  lerProtocolo,
+  somarDias,
+} from './atendimento';
+export {
   type DadosDoArquivo,
   obterArquivo,
   type ResumoDaImagem,
@@ -37,6 +45,19 @@ export {
 } from './busca';
 export { obterPrisma, obterPrismaPlataforma } from './cliente';
 export {
+  alterarFuncaoNaComissao,
+  atualizarComissao,
+  criarComissao,
+  type DadosDaComissao,
+  type ErroDaComissao,
+  type ErroDoMembro,
+  excluirComissao,
+  incluirNaComissao,
+  listarComissoesDoPainel,
+  obterComissaoDoPainel,
+  tirarDaComissao,
+} from './comissoes-do-painel';
+export {
   type ItemDeTransparencia,
   listarComissoes,
   listarEventosEntre,
@@ -52,6 +73,15 @@ export {
   type ResumoDeNoticia,
 } from './conteudo';
 export { criarConvite, type DadosDoConvite, VALIDADE_DO_CONVITE_DIAS } from './convites';
+export {
+  atualizarDadosDoOrgao,
+  type DadosDeContatoDoOrgao,
+  obterDadosDoOrgao,
+  REDES_OFICIAIS,
+  type RedeOficial,
+  type RedesDoOrgao,
+  redesEmOrdem,
+} from './dados-do-orgao';
 export {
   DOCUMENTOS_POR_PAGINA,
   type FiltrosDeDocumentos,
@@ -78,6 +108,38 @@ export {
   salvarTipoDeDocumento,
 } from './documentos-do-painel';
 export { encontrarOrgaoIdPorHost, slugDoEnderecoPadrao } from './dominios';
+export {
+  CANAL_DO_ESIC,
+  consultarPedido,
+  type DadosDoPedido,
+  type ErroDoRecurso,
+  type EstatisticasDoAno,
+  estatisticasDoEsic,
+  PRAZO_DO_ESIC_DIAS,
+  PRAZO_DO_RECURSO_DIAS,
+  PRAZO_PARA_RECORRER_DIAS,
+  type PedidoNaConsulta,
+  PRORROGACAO_DO_ESIC_DIAS,
+  recorrer,
+  registrarPedido,
+} from './esic';
+export {
+  type DecisaoDoRecursoNoPainel,
+  decidirRecurso,
+  type ErroDoPedido,
+  type FiltrosDoEsic,
+  iniciarAnaliseDoPedido,
+  listarPedidos,
+  obterPedido,
+  PEDIDOS_POR_PAGINA,
+  type PrazoDoPedidoNaCaixa,
+  prorrogarPedido,
+  type RespostaDoPedido,
+  responderPedido,
+  resumoDoEsic,
+  SITUACOES_DO_PEDIDO_EM_ABERTO,
+  type SituacaoDoPedidoNaCaixa,
+} from './esic-do-painel';
 export type { Resultado, SituacaoDePublicacao } from './gravacao';
 export {
   atualizarNoticia,
@@ -98,9 +160,42 @@ export {
   situacaoDaNoticia,
 } from './noticias';
 export { comOrgao, type TransacaoDoOrgao } from './orgao';
+export {
+  CANAL_DA_OUVIDORIA,
+  consultarManifestacao,
+  type DadosDaManifestacao,
+  type ManifestacaoNaConsulta,
+  PRAZO_DA_OUVIDORIA_DIAS,
+  registrarManifestacao,
+} from './ouvidoria';
+export {
+  arquivarManifestacao,
+  DIAS_DE_ALERTA,
+  type ErroDaOuvidoria,
+  type FiltrosDaOuvidoria,
+  iniciarAnalise,
+  listarManifestacoes,
+  MANIFESTACOES_POR_PAGINA,
+  obterManifestacao,
+  type PrazoNaCaixa,
+  prorrogarPrazo,
+  responderManifestacao,
+  resumoDaOuvidoria,
+  SITUACOES_EM_ABERTO,
+  type SituacaoNaCaixa,
+} from './ouvidoria-do-painel';
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
 export { criarPapeis, type SenhasDosPapeis } from './papeis';
-export { SECOES_DA_TRANSPARENCIA, tituloDoDocumento } from './rotulos';
+export {
+  DECISAO_DO_PEDIDO,
+  DECISAO_DO_RECURSO,
+  FUNCAO_NA_COMISSAO,
+  SECOES_DA_TRANSPARENCIA,
+  SITUACAO_DA_MANIFESTACAO,
+  SITUACAO_DO_PEDIDO,
+  TIPO_DE_MANIFESTACAO,
+  tituloDoDocumento,
+} from './rotulos';
 export { termosDeBusca } from './termos-de-busca';
 export {
   atualizarItemDeTransparencia,
@@ -114,10 +209,35 @@ export {
   obterItemDeTransparenciaDoPainel,
   resumoDaTransparencia,
 } from './transparencia-do-painel';
+export {
+  alterarCargoNaMesa,
+  atualizarVereador,
+  criarVereador,
+  type DadosDoCargoNaMesa,
+  type DadosDoVereador,
+  type ErroDaMesa,
+  type ErroDoVereador,
+  excluirVereador,
+  type FiltrosDosVereadores,
+  incluirNaMesa,
+  listarMesaDoPainel,
+  listarVereadoresDoPainel,
+  listarVereadoresParaEscolha,
+  obterVereadorDoPainel,
+  resumoDosVereadores,
+  type SituacaoDoVereador,
+  tirarDaMesa,
+  VEREADORES_DO_PAINEL_POR_PAGINA,
+} from './vereadores-do-painel';
 export type {
   CategoriaTransparencia,
+  DecisaoDoPedido,
+  DecisaoDoRecurso,
   FuncaoComissao,
   PrismaClient,
+  SituacaoDoPedido,
+  SituacaoManifestacao,
   StatusContrato,
   StatusNoticia,
+  TipoManifestacao,
 } from './generated/prisma/client';

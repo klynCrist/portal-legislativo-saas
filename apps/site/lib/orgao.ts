@@ -1,8 +1,10 @@
 import { comOrgao, encontrarOrgaoIdPorHost } from '@portal/db';
 import { type TemaAcessivel, temaAcessivel } from '@portal/ui';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { type RedeSocial, redesDoOrgao } from './redes';
+import { normalizarHost } from './roteamento';
 
 /** Tudo o que a vitrine mostra do órgão: identidade, contatos e tema. */
 export interface OrgaoDaVitrine {
@@ -59,4 +61,13 @@ export async function exigirOrgao(params: Promise<{ host: string }>): Promise<Or
   const orgao = await resolverOrgao((await params).host);
   if (!orgao) notFound();
   return orgao;
+}
+
+/**
+ * Para as Server Actions (formulários do cidadão), que não recebem `params`: o órgão
+ * do host da requisição, como no proxy. Nunca de um campo do formulário.
+ */
+export async function orgaoDaRequisicao(): Promise<OrgaoDaVitrine | null> {
+  const host = normalizarHost((await headers()).get('host'));
+  return host ? resolverOrgao(host) : null;
 }

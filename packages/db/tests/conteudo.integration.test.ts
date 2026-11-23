@@ -88,10 +88,10 @@ describe('notícias na vitrine', () => {
     expect((await listarNoticiasPublicadas(D)).total).toBe(1);
   });
 
-  it('o painel ainda não grava vereadores (o cadastro entra na Fase 4d)', async () => {
+  it('o painel grava só nos vereadores do próprio órgão (Fase 4d): o RLS barra os dos outros', async () => {
     await expect(
-      comOrgao(C, (tx) => tx.vereador.create({ data: { orgaoId: C, nome: 'x', slug: 'x' } })),
-    ).rejects.toThrow(/permission denied/i);
+      comOrgao(C, (tx) => tx.vereador.create({ data: { orgaoId: D, nome: 'Invasor', slug: 'invasor' } })),
+    ).rejects.toThrow(/row-level security/);
   });
 });
 

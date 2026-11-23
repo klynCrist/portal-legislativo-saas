@@ -16,7 +16,7 @@ export function Atalhos() {
               href={href}
               // biome-ignore lint/a11y/noAccessKey: atalhos numerados são recomendação do eMAG (padrão gov.br) e estão documentados em /acessibilidade.
               accessKey={tecla}
-              className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-gray-900 focus:shadow-lg focus:outline-2 focus:outline-offset-2"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2.5 focus:font-semibold focus:text-tinta focus:shadow-flutuante"
             >
               {rotulo} [{tecla}]
             </a>

@@ -1,5 +1,6 @@
 import { listarEventosEntre, type ResumoDeEvento } from '@portal/db';
 import type { Metadata } from 'next';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { CalendarioDoMes } from '@/components/CalendarioDoMes';
 import { CartaoEvento } from '@/components/CartaoEvento';
 import { chaveDoMes, diaPorExtenso, diasDoEvento, intervaloDoMes, lerMes, nomeDoMes } from '@/lib/agenda';
@@ -41,14 +42,18 @@ export default async function Agenda({ params, searchParams }: PaginaProps) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Agenda</h1>
-      <p className="mt-2 max-w-3xl text-gray-800">
-        Sessões, audiências públicas, reuniões de comissões e demais atividades da {orgao.nomeOficial}.
-        {orgao.sessoesOrdinarias ? ` Sessões ordinárias: ${orgao.sessoesOrdinarias}.` : null}
-      </p>
+      <CabecalhoDaPagina
+        titulo="Agenda"
+        descricao={
+          <p>
+            Sessões, audiências públicas, reuniões de comissões e demais atividades da {orgao.nomeOficial}.
+            {orgao.sessoesOrdinarias ? ` Sessões ordinárias: ${orgao.sessoesOrdinarias}.` : null}
+          </p>
+        }
+      />
 
       {/* Calendário ao lado da lista enquanto couber; com fonte grande ou tela estreita, um embaixo do outro. */}
-      <div className="mt-6 flex flex-wrap items-start gap-8">
+      <div className="flex flex-wrap items-start gap-8 lg:gap-10">
         <div className="max-w-xl grow basis-88">
           <CalendarioDoMes
             mes={mes}
@@ -59,15 +64,13 @@ export default async function Agenda({ params, searchParams }: PaginaProps) {
         </div>
 
         <section aria-labelledby="titulo-lista" className="min-w-[55%] grow-999 basis-0">
-          <h2 id="titulo-lista" className="text-2xl font-semibold">
+          <h2 id="titulo-lista" className="font-serif text-2xl font-semibold tracking-[-0.01em] text-tinta">
             {comMaiuscula(tituloDaLista)}
           </h2>
           {lista.length === 0 ? (
-            <p className="mt-4 text-gray-800">
-              {diaSelecionado ? 'Nenhum evento neste dia.' : 'Nenhum evento publicado para este mês.'}
-            </p>
+            <p className="mt-4 text-tinta-suave">{diaSelecionado ? 'Nenhum evento neste dia.' : 'Nenhum evento publicado para este mês.'}</p>
           ) : (
-            <ul className="mt-4 space-y-4">
+            <ul className="mt-5 space-y-4">
               {lista.map((evento) => (
                 <li key={evento.id}>
                   <CartaoEvento evento={evento} fuso={fuso} />

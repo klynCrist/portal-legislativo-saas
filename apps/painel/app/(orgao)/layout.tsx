@@ -2,7 +2,7 @@ import { obterPrisma } from '@portal/db';
 import type { ReactNode } from 'react';
 import { Cabecalho } from '@/components/Cabecalho';
 import { NavegacaoDoPainel } from '@/components/NavegacaoDoPainel';
-import { obterMarcaDoOrgao, podeVerHistorico } from '@/lib/orgao';
+import { obterMarcaDoOrgao, podeAtenderEsic, podeAtenderOuvidoria, podeEditarDadosDoOrgao, podeVerHistorico } from '@/lib/orgao';
 import { ehSuperAdmin, exigirOrgaoAtivo } from '@/lib/sessao';
 
 /** Área do órgão: topo com o brasão e o nome do órgão ativo (white-label) e as seções do painel. */
@@ -18,6 +18,12 @@ export default async function LayoutDoOrgao({ children }: Readonly<{ children: R
     { href: '/agenda', rotulo: 'Agenda' },
     { href: '/documentos', rotulo: 'Documentos' },
     { href: '/transparencia', rotulo: 'Transparência' },
+    { href: '/vereadores', rotulo: 'Vereadores' },
+    { href: '/mesa-diretora', rotulo: 'Mesa Diretora' },
+    { href: '/comissoes', rotulo: 'Comissões' },
+    ...(podeAtenderOuvidoria(papel) ? [{ href: '/ouvidoria', rotulo: 'Ouvidoria' }] : []),
+    ...(podeAtenderEsic(papel) ? [{ href: '/e-sic', rotulo: 'e-SIC' }] : []),
+    ...(podeEditarDadosDoOrgao(papel) ? [{ href: '/dados-do-orgao', rotulo: 'Dados do órgão' }] : []),
     ...(podeVerHistorico(papel) ? [{ href: '/historico', rotulo: 'Histórico' }] : []),
   ];
 
@@ -31,7 +37,7 @@ export default async function LayoutDoOrgao({ children }: Readonly<{ children: R
         superAdmin={ehSuperAdmin(sessao)}
       />
       <NavegacaoDoPainel itens={secoes} />
-      <main id="conteudo" className="mx-auto max-w-5xl px-4 py-8">
+      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
     </>

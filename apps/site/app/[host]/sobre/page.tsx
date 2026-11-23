@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { CartaoAtendimento } from '@/components/CartaoAtendimento';
 import { exigirOrgao } from '@/lib/orgao';
 import { paragrafos } from '@/lib/texto';
@@ -15,32 +16,40 @@ export default async function Sobre({ params }: PaginaProps) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">A Câmara</h1>
-      <div className="mt-6 grid gap-8 md:grid-cols-3">
-        <div className="space-y-4 text-gray-800 md:col-span-2">
-          {texto.length > 0 ? (
-            texto.map((paragrafo) => <p key={paragrafo}>{paragrafo}</p>)
-          ) : (
-            <p>As informações institucionais da Câmara serão publicadas em breve.</p>
-          )}
+      <CabecalhoDaPagina titulo="A Câmara" />
+      <div className="flex flex-wrap items-start gap-x-12 gap-y-10">
+        <div className="min-w-0 grow-[2] basis-[28rem]">
+          <div className="max-w-3xl space-y-5 text-lg leading-relaxed text-tinta">
+            {texto.length > 0 ? (
+              texto.map((paragrafo) => <p key={paragrafo}>{paragrafo}</p>)
+            ) : (
+              <p className="text-tinta-suave">As informações institucionais da Câmara serão publicadas em breve.</p>
+            )}
+          </div>
 
-          <section aria-labelledby="titulo-dados" className="pt-4">
-            <h2 id="titulo-dados" className="text-xl font-semibold text-gray-900">
+          <section aria-labelledby="titulo-dados" className="mt-12 max-w-3xl">
+            <h2 id="titulo-dados" className="font-serif text-2xl font-semibold text-tinta">
               Dados institucionais
             </h2>
-            <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
-              <dt className="font-medium text-gray-900">Nome oficial</dt>
-              <dd>{orgao.nomeOficial}</dd>
-              <dt className="font-medium text-gray-900">CNPJ</dt>
-              <dd>{orgao.cnpj}</dd>
-              <dt className="font-medium text-gray-900">Município</dt>
-              <dd>
-                {orgao.municipio}/{orgao.uf}
-              </dd>
+            <dl className="mt-4 divide-y divide-linha border-y border-linha">
+              <div className="flex flex-wrap gap-x-6 gap-y-0.5 py-3">
+                <dt className="w-40 shrink-0 font-semibold text-tinta">Nome oficial</dt>
+                <dd className="text-tinta-suave">{orgao.nomeOficial}</dd>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-0.5 py-3">
+                <dt className="w-40 shrink-0 font-semibold text-tinta">CNPJ</dt>
+                <dd className="text-tinta-suave tabular-nums">{orgao.cnpj}</dd>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-0.5 py-3">
+                <dt className="w-40 shrink-0 font-semibold text-tinta">Município</dt>
+                <dd className="text-tinta-suave">
+                  {orgao.municipio}/{orgao.uf}
+                </dd>
+              </div>
             </dl>
           </section>
         </div>
-        <CartaoAtendimento orgao={orgao} />
+        <CartaoAtendimento orgao={orgao} className="grow basis-72" />
       </div>
     </>
   );

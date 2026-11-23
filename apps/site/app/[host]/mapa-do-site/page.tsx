@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
+import { Icone } from '@/components/Icone';
 import { MENU_PRINCIPAL, PAGINAS_INSTITUCIONAIS } from '@/templates/camara/v1/menu';
 
 export const metadata: Metadata = { title: 'Mapa do site' };
@@ -12,16 +14,20 @@ const SECOES = [
 export default function MapaDoSite() {
   return (
     <>
-      <h1 className="text-3xl font-bold">Mapa do site</h1>
-      <div className="mt-6 grid gap-8 sm:grid-cols-2">
+      <CabecalhoDaPagina titulo="Mapa do site" />
+      <div className="flex flex-wrap items-start gap-x-12 gap-y-10">
         {SECOES.map((secao) => (
-          <section key={secao.titulo} aria-label={secao.titulo}>
-            <h2 className="text-xl font-semibold">{secao.titulo}</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5">
+          <section key={secao.titulo} aria-label={secao.titulo} className="grow basis-72">
+            <h2 className="font-serif text-2xl font-semibold text-tinta">{secao.titulo}</h2>
+            <ul className="mt-4 divide-y divide-linha border-y border-linha">
               {secao.itens.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="text-primaria-forte underline">
+                  <Link
+                    href={item.href}
+                    className="group flex items-center justify-between gap-4 py-3.5 font-semibold text-primaria-forte decoration-1 underline-offset-4 hover:underline"
+                  >
                     {item.rotulo}
+                    <Icone nome="chevron-direita" className="size-4 text-tinta-fraca transition-transform duration-300 ease-mola group-hover:translate-x-0.5" />
                   </Link>
                 </li>
               ))}

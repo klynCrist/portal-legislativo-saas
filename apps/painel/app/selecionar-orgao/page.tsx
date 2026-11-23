@@ -21,9 +21,9 @@ export default async function SelecionarOrgao() {
 
   return (
     <main id="conteudo" className="mx-auto max-w-md px-4 py-16">
-      <h1 className="text-2xl font-semibold">Escolha o órgão</h1>
+      <h1 className="titulo-da-pagina">Escolha o órgão</h1>
       {vinculos.length === 0 ? (
-        <p className="mt-4 text-gray-700">
+        <p className="mt-4 text-tinta-suave">
           Sua conta ainda não está vinculada a nenhum órgão. Fale com a equipe WWS.
         </p>
       ) : (

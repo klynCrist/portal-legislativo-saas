@@ -76,11 +76,21 @@ npm run dev
   (de preferência em outra janela anônima) para criar a senha do administrador da
   Câmara: ele entra direto no painel do órgão.
 - **Painel do Órgão:** entre com a conta de editora (`npm run auth:membro`) para
-  cadastrar e publicar notícias (com foto), agenda, documentos legislativos e
-  transparência (com PDF) da Câmara de Teste; a publicação aparece na vitrine na
-  hora. Fotos e PDFs ficam em `.arquivos/`, na raiz do projeto (`ARQUIVOS_DIR` nos
-  `.env` dos dois apps). Responsável e administradores veem também o histórico
-  (auditoria) de tudo o que foi alterado.
+  cadastrar e publicar notícias (com foto), agenda, documentos legislativos,
+  transparência (com PDF), vereadores (com foto), Mesa Diretora e comissões da
+  Câmara de Teste; a publicação aparece na vitrine na hora. Fotos e PDFs ficam em
+  `.arquivos/`, na raiz do projeto (`ARQUIVOS_DIR` nos `.env` dos dois apps).
+  Responsável e administradores veem também o histórico (auditoria), os dados do
+  órgão (contatos, redes, texto "Sobre" e encarregado de dados), a Ouvidoria e o e-SIC.
+- **Ouvidoria:** na vitrine, <http://camara-teste.localhost:3001/ouvidoria> recebe a
+  manifestação e mostra o protocolo e a chave de consulta (uma vez só); a consulta fica
+  em `/ouvidoria/consulta`. No painel, responsável e administradores atendem em
+  "Ouvidoria". O anti-robô (Turnstile) liga com `TURNSTILE_SITE_KEY` e
+  `TURNSTILE_SECRET_KEY` no `.env` da vitrine.
+- **e-SIC:** o mesmo caminho em <http://camara-teste.localhost:3001/e-sic> (pedido de
+  informação, com protocolo e chave). Em `/e-sic/consulta` o cidadão lê a resposta e
+  recorre; em `/e-sic/relatorio` fica o relatório público por ano. No painel,
+  responsável e administradores respondem, prorrogam e decidem o recurso em "e-SIC".
 - **Verificação em duas etapas:** é obrigatória para o super admin e para os
   administradores de órgão. No primeiro login, o painel pede para ativar: leia o
   QR code com um aplicativo autenticador (Google Authenticator, Microsoft

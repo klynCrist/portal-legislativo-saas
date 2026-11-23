@@ -2,7 +2,7 @@ import { listarTransparenciaDoPainel, SECOES_DA_TRANSPARENCIA } from '@portal/db
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao } from '@/components/ui';
+import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
 import { paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { FILTRO_DE_PUBLICACAO, situacaoDoParametro } from '@/lib/publicacao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
@@ -14,7 +14,7 @@ interface PaginaProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const CAMPO = 'mt-1 block w-full rounded-md border border-gray-500 bg-white px-3 py-2 text-gray-900';
+const CAMPO = `mt-1.5 ${CLASSE_CAMPO}`;
 
 export default async function Transparencia({ searchParams }: PaginaProps) {
   const { orgaoId } = await exigirOrgaoAtivo();
@@ -29,12 +29,12 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Transparência</h1>
+        <h1 className="titulo-da-pagina">Transparência</h1>
         <Link href={categoria ? `/transparencia/novo?secao=${categoria}` : '/transparencia/novo'} className={CLASSE_LINK_BOTAO}>
           Novo item
         </Link>
       </div>
-      <p className="mt-2 text-gray-700">
+      <p className="mt-2 text-tinta-suave">
         Links para os sistemas de transparência e arquivos obrigatórios (relatórios fiscais, balanços, contratos), por seção.
       </p>
 
@@ -48,7 +48,7 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
       <form
         action="/transparencia"
         aria-label="Filtrar itens de transparência"
-        className="mt-6 flex flex-wrap items-end gap-4 rounded-md border border-gray-300 bg-white p-4"
+        className="mt-6 flex flex-wrap items-end gap-4 cartao p-4"
       >
         <div className="min-w-0 grow basis-64">
           <label htmlFor="filtro-secao" className="text-sm font-medium">
@@ -85,7 +85,7 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            className="rounded-md border border-gray-500 bg-white px-4 py-2 font-medium hover:bg-gray-100 focus:outline-2 focus:outline-offset-2 focus:outline-blue-800"
+            className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario}`}
           >
             Filtrar
           </button>
@@ -97,7 +97,7 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-gray-700">
+      <p role="status" className="mt-6 text-tinta-suave">
         {resultado.total === 0
           ? filtrando
             ? 'Nenhum item com esses filtros.'
@@ -106,10 +106,10 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
       </p>
 
       {resultado.itens.length > 0 ? (
-        <div className="mt-4 overflow-x-auto rounded-md border border-gray-300 bg-white">
+        <div className="mt-4 overflow-x-auto cartao">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">Itens de transparência, na ordem em que aparecem no portal</caption>
-            <thead className="bg-gray-100">
+            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Item
@@ -127,15 +127,15 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {resultado.itens.map((item) => (
-                <tr key={item.id} className="border-t border-gray-200 align-top">
+                <tr key={item.id} className="border-t border-linha transition-colors hover:bg-papel align-top">
                   <td className="px-4 py-3">
                     <Link href={`/transparencia/${item.id}`} className={`font-medium ${CLASSE_LINK}`}>
                       {item.titulo}
                     </Link>
-                    {item.referencia ? <span className="block text-gray-700">{item.referencia}</span> : null}
+                    {item.referencia ? <span className="block text-tinta-suave">{item.referencia}</span> : null}
                   </td>
-                  <td className="px-4 py-3 text-gray-700">{SECOES_DA_TRANSPARENCIA[item.categoria].titulo}</td>
-                  <td className="px-4 py-3 text-gray-700">{item.arquivoId ? 'PDF enviado' : 'Link'}</td>
+                  <td className="px-4 py-3 text-tinta-suave">{SECOES_DA_TRANSPARENCIA[item.categoria].titulo}</td>
+                  <td className="px-4 py-3 text-tinta-suave">{item.arquivoId ? 'PDF enviado' : 'Link'}</td>
                   <td className="px-4 py-3">
                     <EtiquetaDePublicacao publicado={item.publicado} />
                   </td>

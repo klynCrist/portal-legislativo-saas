@@ -67,17 +67,17 @@ export function AtivarSegundoFator() {
   if (etapa.nome === 'qr') {
     return (
       <div className="mt-4 space-y-4">
-        <ol className="list-decimal space-y-1 pl-5 text-gray-700">
+        <ol className="list-decimal space-y-1 pl-5 text-tinta-suave">
           <li>No celular, abra o aplicativo autenticador e adicione uma conta.</li>
           <li>Leia o QR code abaixo ou digite a chave.</li>
           <li>Digite o código de 6 dígitos que aparecer no aplicativo.</li>
         </ol>
-        <div className="inline-block rounded-md border border-gray-300 bg-white p-3">
+        <div className="inline-block cartao p-3">
           <QRCodeSVG value={etapa.uri} size={192} title="QR code para o aplicativo autenticador" />
         </div>
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-tinta-suave">
           Chave para digitar:{' '}
-          <code className="rounded bg-gray-100 px-2 py-1 font-mono text-gray-900">{chaveManual(etapa.uri)}</code>
+          <code className="rounded bg-stone-100 px-2 py-1 font-mono text-tinta">{chaveManual(etapa.uri)}</code>
         </p>
         <form onSubmit={confirmarCodigo} className="max-w-sm space-y-4">
           {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}

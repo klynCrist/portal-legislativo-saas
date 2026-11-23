@@ -36,11 +36,11 @@ export default async function EditarNoticia({ params, searchParams }: PaginaProp
 
   return (
     <>
-      <Link href="/noticias" className={`text-sm ${CLASSE_LINK}`}>
-        ← Notícias
+      <Link href="/noticias" className="voltar">
+        Notícias
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold">{noticia.titulo}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-3 text-gray-700">
+      <h1 className="titulo-da-pagina mt-3">{noticia.titulo}</h1>
+      <p className="mt-2 flex flex-wrap items-center gap-3 text-tinta-suave">
         <EtiquetaDaSituacao situacao={situacao} />
         {situacao === 'agendada' && noticia.publicadaEm ? <span>Vai ao ar em {dataHora(noticia.publicadaEm, fuso)}.</span> : null}
         {noPortal ? (
@@ -70,11 +70,11 @@ export default async function EditarNoticia({ params, searchParams }: PaginaProp
         mensagemInicial={textoDoParametro((await searchParams).criada) ? 'Notícia criada.' : undefined}
       />
 
-      <section aria-labelledby="titulo-excluir" className="mt-8 rounded-md border border-gray-300 bg-white p-6">
+      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-6">
         <h2 id="titulo-excluir" className="text-lg font-semibold">
           Excluir notícia
         </h2>
-        <p className="mt-1 text-sm text-gray-700">
+        <p className="mt-1 text-sm text-tinta-suave">
           Para tirar do portal sem apagar, mude a situação para Rascunho ou Arquivada.
         </p>
         <div className="mt-4">

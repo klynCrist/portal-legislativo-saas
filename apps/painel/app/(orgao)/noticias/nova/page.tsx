@@ -1,7 +1,7 @@
 import { listarCategoriasDoPainel } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CLASSE_LINK } from '@/components/ui';
+
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 import { FormularioNoticia } from '../FormularioNoticia';
 
@@ -13,11 +13,11 @@ export default async function NovaNoticia() {
 
   return (
     <>
-      <Link href="/noticias" className={`text-sm ${CLASSE_LINK}`}>
-        ← Notícias
+      <Link href="/noticias" className="voltar">
+        Notícias
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold">Nova notícia</h1>
-      <p className="mt-2 text-gray-700">Comece em rascunho, se preferir: a notícia só aparece no portal quando for publicada.</p>
+      <h1 className="titulo-da-pagina mt-3">Nova notícia</h1>
+      <p className="mt-2 text-tinta-suave">Comece em rascunho, se preferir: a notícia só aparece no portal quando for publicada.</p>
       <FormularioNoticia categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))} />
     </>
   );

@@ -38,11 +38,11 @@ export default async function EditarDocumento({ params, searchParams }: PaginaPr
 
   return (
     <>
-      <Link href="/documentos" className={`text-sm ${CLASSE_LINK}`}>
-        ← Documentos
+      <Link href="/documentos" className="voltar">
+        Documentos
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold">{titulo}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-3 text-gray-700">
+      <h1 className="titulo-da-pagina mt-3">{titulo}</h1>
+      <p className="mt-2 flex flex-wrap items-center gap-3 text-tinta-suave">
         <EtiquetaDePublicacao publicado={documento.publicado} />
         {noPortal ? (
           <a href={noPortal} className={CLASSE_LINK}>
@@ -72,11 +72,11 @@ export default async function EditarDocumento({ params, searchParams }: PaginaPr
         mensagemInicial={textoDoParametro((await searchParams).criado) ? 'Documento criado.' : undefined}
       />
 
-      <section aria-labelledby="titulo-excluir" className="mt-8 rounded-md border border-gray-300 bg-white p-6">
+      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-6">
         <h2 id="titulo-excluir" className="text-lg font-semibold">
           Excluir documento
         </h2>
-        <p className="mt-1 text-sm text-gray-700">
+        <p className="mt-1 text-sm text-tinta-suave">
           Para tirar do portal sem apagar, mude para Rascunho. Documento publicado tem endereço permanente: prefira corrigir a excluir.
         </p>
         <div className="mt-4">

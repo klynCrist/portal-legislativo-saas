@@ -3,7 +3,7 @@ import { fusoDaUf, inicioDoDiaNoFuso } from '@portal/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao } from '@/components/ui';
+import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
 import { PERIODOS, periodoDoParametro } from '@/lib/agenda';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { obterMarcaDoOrgao } from '@/lib/orgao';
@@ -16,7 +16,7 @@ interface PaginaProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const CAMPO = 'mt-1 block w-full rounded-md border border-gray-500 bg-white px-3 py-2 text-gray-900';
+const CAMPO = `mt-1.5 ${CLASSE_CAMPO}`;
 
 export default async function Agenda({ searchParams }: PaginaProps) {
   const { orgaoId } = await exigirOrgaoAtivo();
@@ -38,12 +38,12 @@ export default async function Agenda({ searchParams }: PaginaProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Agenda</h1>
+        <h1 className="titulo-da-pagina">Agenda</h1>
         <Link href="/agenda/novo" className={CLASSE_LINK_BOTAO}>
           Novo evento
         </Link>
       </div>
-      <p className="mt-2 text-gray-700">Sessões, audiências públicas, reuniões de comissão e outros eventos da Câmara.</p>
+      <p className="mt-2 text-tinta-suave">Sessões, audiências públicas, reuniões de comissão e outros eventos da Câmara.</p>
 
       {textoDoParametro(busca.excluido) ? (
         <div className="mt-4">
@@ -52,7 +52,7 @@ export default async function Agenda({ searchParams }: PaginaProps) {
       ) : null}
 
       {/* `key` com o valor da URL: "Limpar" navega sem recarregar, e só remontando o campo ele volta ao padrão. */}
-      <form action="/agenda" aria-label="Filtrar eventos" className="mt-6 flex flex-wrap items-end gap-4 rounded-md border border-gray-300 bg-white p-4">
+      <form action="/agenda" aria-label="Filtrar eventos" className="mt-6 flex flex-wrap items-end gap-4 cartao p-4">
         <div className="min-w-0 grow basis-48">
           <label htmlFor="filtro-periodo" className="text-sm font-medium">
             Quando
@@ -87,7 +87,7 @@ export default async function Agenda({ searchParams }: PaginaProps) {
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            className="rounded-md border border-gray-500 bg-white px-4 py-2 font-medium hover:bg-gray-100 focus:outline-2 focus:outline-offset-2 focus:outline-blue-800"
+            className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario}`}
           >
             Filtrar
           </button>
@@ -99,7 +99,7 @@ export default async function Agenda({ searchParams }: PaginaProps) {
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-gray-700">
+      <p role="status" className="mt-6 text-tinta-suave">
         {resultado.total === 0
           ? filtrando
             ? 'Nenhum evento com esses filtros.'
@@ -108,12 +108,12 @@ export default async function Agenda({ searchParams }: PaginaProps) {
       </p>
 
       {resultado.itens.length > 0 ? (
-        <div className="mt-4 overflow-x-auto rounded-md border border-gray-300 bg-white">
+        <div className="mt-4 overflow-x-auto cartao">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">
               {periodo === 'proximos' ? 'Eventos de hoje em diante, do mais próximo ao mais distante' : 'Eventos, do mais recente ao mais antigo'}
             </caption>
-            <thead className="bg-gray-100">
+            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Evento
@@ -131,15 +131,15 @@ export default async function Agenda({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {resultado.itens.map((evento) => (
-                <tr key={evento.id} className="border-t border-gray-200">
+                <tr key={evento.id} className="border-t border-linha transition-colors hover:bg-papel">
                   <td className="px-4 py-3">
                     <Link href={`/agenda/${evento.id}`} className={`font-medium ${CLASSE_LINK}`}>
                       {evento.titulo}
                     </Link>
-                    {evento.tipo ? <span className="block text-gray-700">{evento.tipo}</span> : null}
+                    {evento.tipo ? <span className="block text-tinta-suave">{evento.tipo}</span> : null}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">{dataHora(evento.inicio, fuso)}</td>
-                  <td className="px-4 py-3 text-gray-700">{evento.local ?? '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-tinta-suave">{dataHora(evento.inicio, fuso)}</td>
+                  <td className="px-4 py-3 text-tinta-suave">{evento.local ?? '—'}</td>
                   <td className="px-4 py-3">
                     <EtiquetaDePublicacao publicado={evento.publicado} />
                   </td>

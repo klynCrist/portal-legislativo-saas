@@ -30,11 +30,11 @@ export default async function EditarItem({ params, searchParams }: PaginaProps) 
 
   return (
     <>
-      <Link href="/transparencia" className={`text-sm ${CLASSE_LINK}`}>
-        ← Transparência
+      <Link href="/transparencia" className="voltar">
+        Transparência
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold">{item.titulo}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-3 text-gray-700">
+      <h1 className="titulo-da-pagina mt-3">{item.titulo}</h1>
+      <p className="mt-2 flex flex-wrap items-center gap-3 text-tinta-suave">
         <EtiquetaDePublicacao publicado={item.publicado} />
         <span>{SECOES_DA_TRANSPARENCIA[item.categoria].titulo}</span>
         {noPortal ? (
@@ -63,11 +63,11 @@ export default async function EditarItem({ params, searchParams }: PaginaProps) 
         mensagemInicial={textoDoParametro((await searchParams).criado) ? 'Item criado.' : undefined}
       />
 
-      <section aria-labelledby="titulo-excluir" className="mt-8 rounded-md border border-gray-300 bg-white p-6">
+      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-6">
         <h2 id="titulo-excluir" className="text-lg font-semibold">
           Excluir item
         </h2>
-        <p className="mt-1 text-sm text-gray-700">Para tirar do portal sem apagar, mude a situação para Rascunho.</p>
+        <p className="mt-1 text-sm text-tinta-suave">Para tirar do portal sem apagar, mude a situação para Rascunho.</p>
         <div className="mt-4">
           <ConfirmarExclusao
             acao={excluirItemDoPainel}

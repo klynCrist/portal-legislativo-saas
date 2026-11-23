@@ -1,43 +1,45 @@
 import type { ResumoDeEvento } from '@portal/db';
 import { quandoAcontece } from '@/lib/agenda';
 import { comMaiuscula } from '@/lib/texto';
+import { Icone } from './Icone';
+import { SeloDaData } from './SeloDaData';
 
 interface CartaoEventoProps {
   evento: ResumoDeEvento;
   fuso: string;
-  /** Nível do título: 3 dentro de uma seção (agenda, página inicial). */
+  /** Nível do título: 3 dentro de uma seção (agenda). */
   nivel?: 2 | 3;
-  /** Sem descrição nem transmissão, para a página inicial. */
-  compacto?: boolean;
 }
 
 /** Evento da agenda. O selo com dia e mês é só visual: a data completa está no texto. */
-export function CartaoEvento({ evento, fuso, nivel = 3, compacto = false }: CartaoEventoProps) {
+export function CartaoEvento({ evento, fuso, nivel = 3 }: CartaoEventoProps) {
   const Titulo = nivel === 2 ? 'h2' : 'h3';
-  const dia = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', timeZone: fuso }).format(evento.inicio);
-  const mes = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: fuso }).format(evento.inicio).replace('.', '');
 
   return (
     // flex-wrap: com a fonte grande, o texto desce para baixo do selo em vez de vazar.
-    <article className="flex h-full flex-wrap gap-4 rounded-lg border border-gray-300 p-4">
-      <div
-        aria-hidden="true"
-        className="a11y-hc-fundo flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded bg-primaria text-primaria-texto"
-      >
-        <span className="text-2xl font-bold leading-none">{dia}</span>
-        <span className="text-xs font-semibold uppercase">{mes}</span>
-      </div>
+    <article className="cartao flex h-full flex-wrap gap-x-5 gap-y-3 p-5 sm:p-6">
+      <SeloDaData data={evento.inicio} fuso={fuso} />
       <div className="min-w-[50%] grow-999 basis-0">
-        {evento.tipo ? <p className="text-sm font-medium text-primaria-forte">{evento.tipo}</p> : null}
-        <Titulo className="text-lg font-semibold text-gray-900">{evento.titulo}</Titulo>
-        <p className="mt-1 text-sm text-gray-800">
+        {evento.tipo ? <p className="rotulo text-primaria-forte">{evento.tipo}</p> : null}
+        <Titulo className="mt-1 font-serif text-xl leading-snug font-semibold text-tinta">{evento.titulo}</Titulo>
+        <p className="mt-3 flex items-start gap-2 text-sm text-tinta-suave">
+          <Icone nome="relogio" className="mt-0.5 size-4 text-tinta-fraca" />
           <time dateTime={evento.inicio.toISOString()}>{comMaiuscula(quandoAcontece(evento.inicio, evento.fim, fuso))}</time>
         </p>
-        {evento.local ? <p className="text-sm text-gray-800">Local: {evento.local}</p> : null}
-        {evento.descricao && !compacto ? <p className="mt-2 text-gray-800">{evento.descricao}</p> : null}
-        {evento.linkTransmissao && !compacto ? (
-          <p className="mt-2">
-            <a href={evento.linkTransmissao} className="font-medium text-primaria-forte underline hover:no-underline">
+        {evento.local ? (
+          <p className="mt-1.5 flex items-start gap-2 text-sm text-tinta-suave">
+            <Icone nome="local" className="mt-0.5 size-4 text-tinta-fraca" />
+            <span>
+              <span className="sr-only">Local: </span>
+              {evento.local}
+            </span>
+          </p>
+        ) : null}
+        {evento.descricao ? <p className="mt-3 text-tinta-suave">{evento.descricao}</p> : null}
+        {evento.linkTransmissao ? (
+          <p className="mt-4">
+            <a href={evento.linkTransmissao} className="botao botao-secundario min-h-10 py-2 text-sm">
+              <Icone nome="transmissao" className="size-4" />
               Assistir à transmissão<span className="sr-only"> de {evento.titulo}</span>
             </a>
           </p>

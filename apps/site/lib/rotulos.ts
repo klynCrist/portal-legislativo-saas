@@ -1,11 +1,7 @@
-import type { FuncaoComissao, SecaoDaBusca } from '@portal/db';
+import type { SecaoDaBusca } from '@portal/db';
 
-export const FUNCAO_NA_COMISSAO: Record<FuncaoComissao, string> = {
-  PRESIDENTE: 'Presidente',
-  VICE_PRESIDENTE: 'Vice-presidente',
-  RELATOR: 'Relator(a)',
-  MEMBRO: 'Membro',
-};
+// Mesmo texto no painel e no histórico: o rótulo mora no pacote do banco.
+export { FUNCAO_NA_COMISSAO } from '@portal/db';
 
 export const TITULO_DA_SECAO_DA_BUSCA: Record<SecaoDaBusca, string> = {
   noticias: 'Notícias',

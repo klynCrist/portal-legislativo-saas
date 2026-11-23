@@ -1,6 +1,7 @@
 import { listarComissoes } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { exigirOrgao } from '@/lib/orgao';
 import { FUNCAO_NA_COMISSAO } from '@/lib/rotulos';
 
@@ -16,27 +17,32 @@ export default async function Comissoes({ params }: PaginaProps) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Comissões</h1>
+      <CabecalhoDaPagina titulo="Comissões" />
       {comissoes.length === 0 ? (
-        <p className="mt-6 text-gray-800">As comissões serão publicadas em breve.</p>
+        <p className="text-tinta-suave">As comissões serão publicadas em breve.</p>
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="flex flex-wrap items-start gap-6">
           {comissoes.map((comissao) => (
-            <section key={comissao.slug} aria-labelledby={`comissao-${comissao.slug}`} className="rounded-lg border border-gray-300 p-6">
-              <h2 id={`comissao-${comissao.slug}`} className="text-xl font-semibold">
+            <section
+              key={comissao.slug}
+              aria-labelledby={`comissao-${comissao.slug}`}
+              className="cartao grow basis-[26rem] p-6 sm:p-7"
+            >
+              {/* scroll-mt: o link do perfil do vereador (#comissao-...) não para embaixo da barra do menu. */}
+              <h2 id={`comissao-${comissao.slug}`} className="scroll-mt-24 font-serif text-2xl leading-snug font-semibold text-tinta">
                 {comissao.nome}
               </h2>
-              {comissao.descricao ? <p className="mt-2 text-gray-800">{comissao.descricao}</p> : null}
+              {comissao.descricao ? <p className="mt-2 text-tinta-suave">{comissao.descricao}</p> : null}
               {comissao.membros.length > 0 ? (
-                <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dl className="mt-5 divide-y divide-linha border-t border-linha">
                   {comissao.membros.map((membro) => (
-                    <div key={membro.vereador.slug} className="contents">
-                      <dt className="font-medium text-gray-900">{FUNCAO_NA_COMISSAO[membro.funcao]}</dt>
-                      <dd>
-                        <Link href={`/vereadores/${membro.vereador.slug}`} className="text-primaria-forte underline">
+                    <div key={membro.vereador.slug} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-3">
+                      <dt className="w-32 shrink-0 text-sm font-semibold text-tinta-fraca">{FUNCAO_NA_COMISSAO[membro.funcao]}</dt>
+                      <dd className="min-w-0 grow">
+                        <Link href={`/vereadores/${membro.vereador.slug}`} className="link font-semibold">
                           {membro.vereador.nome}
                         </Link>
-                        {membro.vereador.partido ? <span className="text-gray-700"> ({membro.vereador.partido})</span> : null}
+                        {membro.vereador.partido ? <span className="text-tinta-fraca"> ({membro.vereador.partido})</span> : null}
                       </dd>
                     </div>
                   ))}

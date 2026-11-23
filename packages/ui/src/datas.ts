@@ -74,3 +74,13 @@ export function dataCivilDoCampo(texto: string): Date | null {
 export function campoDaDataCivil(data: Date): string {
   return data.toISOString().slice(0, 10);
 }
+
+/** Data civil (meia-noite UTC) do dia de `instante` no fuso do órgão: o "hoje" dos prazos. */
+export function diaNoFuso(instante: Date, fuso: string): Date {
+  return new Date(`${dataHoraNoFuso(instante, fuso).slice(0, 10)}T00:00:00Z`);
+}
+
+/** Dias corridos de `hoje` até `prazo` (datas civis): zero no próprio dia, negativo depois. */
+export function diasAte(prazo: Date, hoje: Date): number {
+  return Math.round((prazo.getTime() - hoje.getTime()) / 86_400_000);
+}

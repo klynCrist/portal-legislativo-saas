@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { enderecoDaPagina, paginasVisiveis } from '@/lib/paginacao';
+import { Icone } from './Icone';
 
-const LINK = 'rounded px-3 py-1 text-primaria-forte underline hover:no-underline focus:outline-2 focus:outline-offset-2';
+const ALVO = 'inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl px-3 font-semibold tabular-nums';
+const LINK = `${ALVO} text-primaria-forte decoration-1 underline-offset-4 transition-colors hover:bg-papel hover:underline`;
 
 interface PaginacaoProps {
   pagina: number;
@@ -16,9 +18,10 @@ export function Paginacao({ pagina, totalDePaginas, caminho, parametros }: Pagin
   const endereco = (numero: number) => enderecoDaPagina(caminho, numero, parametros);
 
   return (
-    <nav aria-label="Paginação" className="mt-8 flex flex-wrap items-center gap-2">
+    <nav aria-label="Paginação" className="nao-imprimir mt-10 flex flex-wrap items-center justify-center gap-2 border-t border-linha pt-8">
       {pagina > 1 ? (
         <Link href={endereco(pagina - 1)} rel="prev" className={LINK}>
+          <Icone nome="chevron-esquerda" className="size-4" />
           Anterior
         </Link>
       ) : null}
@@ -26,13 +29,13 @@ export function Paginacao({ pagina, totalDePaginas, caminho, parametros }: Pagin
         {paginasVisiveis(pagina, totalDePaginas).map((numero, i) =>
           numero === null ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: as reticências não têm identidade; a posição basta.
-            <li key={`reticencias-${i}`} aria-hidden="true" className="px-2 text-gray-700">
+            <li key={`reticencias-${i}`} aria-hidden="true" className="px-1 text-tinta-fraca">
               …
             </li>
           ) : (
             <li key={numero}>
               {numero === pagina ? (
-                <span aria-current="page" className="a11y-hc-fundo inline-block rounded bg-primaria px-3 py-1 font-semibold text-primaria-texto">
+                <span aria-current="page" className={`a11y-hc-fundo ${ALVO} bg-primaria text-primaria-texto`}>
                   <span className="sr-only">Página </span>
                   {numero}
                 </span>
@@ -49,6 +52,7 @@ export function Paginacao({ pagina, totalDePaginas, caminho, parametros }: Pagin
       {pagina < totalDePaginas ? (
         <Link href={endereco(pagina + 1)} rel="next" className={LINK}>
           Próxima
+          <Icone nome="chevron-direita" className="size-4" />
         </Link>
       ) : null}
     </nav>

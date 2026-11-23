@@ -1,0 +1,215 @@
+import {
+  CANAL_DO_ESIC,
+  DECISAO_DO_RECURSO,
+  formatarProtocolo,
+  listarPedidos,
+  SITUACAO_DO_PEDIDO,
+  SITUACOES_DO_PEDIDO_EM_ABERTO,
+} from '@portal/db';
+import { diaNoFuso, fusoDaUf } from '@portal/ui';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Paginacao } from '@/components/Paginacao';
+import { CLASSE_LINK, Etiqueta } from '@/components/ui';
+import {
+  PRAZOS_DO_PEDIDO_NA_CAIXA,
+  prazoDoPedidoDoParametro,
+  SITUACOES_DO_PEDIDO_NA_CAIXA,
+  situacaoDoPedidoDoParametro,
+  tomDoPedido,
+} from '@/lib/esic';
+import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
+import { obterMarcaDoOrgao, podeAtenderEsic } from '@/lib/orgao';
+import { situacaoDoPrazo } from '@/lib/ouvidoria';
+import { enderecoNaVitrine } from '@/lib/requisicao';
+import { exigirOrgaoAtivo } from '@/lib/sessao';
+
+// A mesma checagem da página: para quem não pode, nem o título aparece (404).
+export async function generateMetadata(): Promise<Metadata> {
+  const { papel } = await exigirOrgaoAtivo();
+  return podeAtenderEsic(papel) ? { title: 'e-SIC' } : {};
+}
+
+interface PaginaProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+const CAMPO = 'mt-1 block w-full rounded-md border border-linha-forte bg-white px-3 py-2 text-tinta';
+const DATA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
+
+/** Trecho do pedido para a lista: a primeira linha, cortada. */
+function trecho(texto: string): string {
+  const linha = texto.replace(/\s+/g, ' ').trim();
+  return linha.length > 140 ? `${linha.slice(0, 139)}…` : linha;
+}
+
+export default async function CaixaDoEsic({ searchParams }: PaginaProps) {
+  const { orgaoId, papel } = await exigirOrgaoAtivo();
+  if (!podeAtenderEsic(papel)) notFound();
+
+  const busca = await searchParams;
+  const situacao = situacaoDoPedidoDoParametro(textoDoParametro(busca.situacao));
+  const prazo = prazoDoPedidoDoParametro(textoDoParametro(busca.prazo));
+  const texto = (textoDoParametro(busca.busca) ?? '').trim().slice(0, 100);
+
+  const marca = await obterMarcaDoOrgao(orgaoId);
+  const fuso = fusoDaUf(marca?.uf ?? '');
+  const hoje = diaNoFuso(new Date(), fuso);
+  const resultado = await listarPedidos(orgaoId, { situacao, prazo, busca: texto || null }, hoje, paginaDoParametro(busca.pagina));
+  const filtrando = situacao !== 'abertos' || Boolean(prazo || texto);
+  const formulario = marca ? enderecoNaVitrine(marca.slug, '/e-sic') : null;
+
+  return (
+    <>
+      <h1 className="titulo-da-pagina">e-SIC</h1>
+      <p className="mt-2 text-tinta-suave">
+        Pedidos de acesso à informação feitos pelo portal (Lei 12.527/2011). A resposta sai em até 20 dias, prorrogáveis por
+        mais 10; o cidadão pode recorrer em 10 dias, e a autoridade superior decide em 5.
+        {formulario ? (
+          <>
+            {' '}
+            <a href={formulario} className={CLASSE_LINK}>
+              Ver o formulário no portal
+            </a>
+          </>
+        ) : null}
+      </p>
+
+      {/* `key` com o valor da URL: "Limpar" navega sem recarregar, e só remontando o campo ele volta ao padrão. */}
+      <form action="/e-sic" aria-label="Filtrar pedidos" className="mt-6 flex flex-wrap items-end gap-4 cartao p-4">
+        <div className="min-w-0 grow basis-48">
+          <label htmlFor="filtro-situacao" className="text-sm font-medium">
+            Situação
+          </label>
+          <select key={situacao} id="filtro-situacao" name="situacao" defaultValue={situacao} className={CAMPO}>
+            {SITUACOES_DO_PEDIDO_NA_CAIXA.map((s) => (
+              <option key={s.valor} value={s.valor}>
+                {s.rotulo}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="min-w-0 grow basis-48">
+          <label htmlFor="filtro-prazo" className="text-sm font-medium">
+            Prazo
+          </label>
+          <select key={prazo ?? ''} id="filtro-prazo" name="prazo" defaultValue={prazo ?? ''} className={CAMPO}>
+            <option value="">Todos</option>
+            {PRAZOS_DO_PEDIDO_NA_CAIXA.map((p) => (
+              <option key={p.valor} value={p.valor}>
+                {p.rotulo}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="min-w-0 grow basis-64">
+          <label htmlFor="filtro-busca" className="text-sm font-medium">
+            Protocolo, pedido ou nome
+          </label>
+          <input key={texto} id="filtro-busca" name="busca" type="search" defaultValue={texto} className={CAMPO} />
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            className="rounded-md border border-linha-forte bg-white px-4 py-2 font-medium hover:bg-papel focus:outline-2 focus:outline-offset-2 focus:outline-marca"
+          >
+            Filtrar
+          </button>
+          {filtrando ? (
+            <Link href="/e-sic" className={CLASSE_LINK}>
+              Limpar
+            </Link>
+          ) : null}
+        </div>
+      </form>
+
+      <p role="status" className="mt-6 text-tinta-suave">
+        {resultado.total === 0
+          ? filtrando
+            ? 'Nenhum pedido com esses filtros.'
+            : 'Nenhum pedido em aberto.'
+          : `${resultado.total} ${resultado.total === 1 ? 'pedido' : 'pedidos'}.`}
+      </p>
+
+      {resultado.itens.length > 0 ? (
+        <div className="mt-4 overflow-x-auto cartao">
+          <table className="w-full border-collapse text-left text-sm">
+            <caption className="sr-only">
+              {situacao === 'abertos'
+                ? 'Pedidos em aberto, dos que vencem antes aos que vencem depois'
+                : situacao === 'em-recurso'
+                  ? 'Pedidos com recurso a decidir, pelo prazo do recurso'
+                  : 'Pedidos, dos mais recentes aos mais antigos'}
+            </caption>
+            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+              <tr>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  Protocolo
+                </th>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  Pedido
+                </th>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  Recebido em
+                </th>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  Prazo
+                </th>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  Situação
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {resultado.itens.map((p) => {
+                const aberto = SITUACOES_DO_PEDIDO_EM_ABERTO.includes(p.situacao);
+                const recursoPendente = p.recurso && !p.recurso.respondidoEm ? p.recurso : null;
+                const noPrazo = aberto
+                  ? situacaoDoPrazo(p.prazo, hoje)
+                  : recursoPendente
+                    ? situacaoDoPrazo(recursoPendente.prazo, hoje)
+                    : null;
+                return (
+                  <tr key={p.id} className="border-t border-linha align-top transition-colors hover:bg-papel">
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <Link href={`/e-sic/${p.id}`} className={`font-mono font-medium ${CLASSE_LINK}`}>
+                        {formatarProtocolo(p.ano, p.numero, CANAL_DO_ESIC)}
+                      </Link>
+                      <span className="block text-tinta-suave">{p.nome}</span>
+                    </td>
+                    <td className="px-4 py-3 text-tinta">{trecho(p.pedido)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-tinta-suave">{dataHora(p.recebidoEm, fuso)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-tinta-suave">
+                      {recursoPendente ? `Recurso: ${DATA.format(recursoPendente.prazo)}` : DATA.format(p.prazo)}
+                      {aberto && p.prorrogadoEm ? ' (prorrogado)' : ''}
+                      {noPrazo ? (
+                        <span className="mt-1 block">
+                          <Etiqueta tom={noPrazo.tom}>{noPrazo.texto}</Etiqueta>
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Etiqueta tom={recursoPendente ? 'ambar' : tomDoPedido(p.situacao)}>
+                        {recursoPendente ? 'Recurso a decidir' : SITUACAO_DO_PEDIDO[p.situacao]}
+                      </Etiqueta>
+                      {p.recurso?.decisao ? <span className="mt-1 block text-tinta-suave">{DECISAO_DO_RECURSO[p.recurso.decisao].rotulo}</span> : null}
+                      {p.responsavelNome ? <span className="mt-1 block text-tinta-suave">{p.responsavelNome}</span> : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      <Paginacao
+        pagina={resultado.pagina}
+        totalDePaginas={resultado.totalDePaginas}
+        caminho="/e-sic"
+        parametros={{ situacao: situacao === 'abertos' ? null : situacao, prazo, busca: texto }}
+      />
+    </>
+  );
+}

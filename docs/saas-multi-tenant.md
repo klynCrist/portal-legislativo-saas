@@ -1,8 +1,10 @@
 # Plano: SaaS de portais para Câmaras Municipais
 
-> Status: **Fases 0 a 3 implementadas; Fase 4 em andamento** (4a feita: papel só de
-> leitura para a vitrine, auditoria e notícias no painel; 4b feita: mídia; 4c feita:
-> agenda, documentos e transparência no painel, com PDF).
+> Status: **Fases 0 a 4 implementadas; Fase 5 em andamento** (Fase 4: papel só de
+> leitura para a vitrine, auditoria e notícias no painel; mídia; agenda, documentos e
+> transparência com PDF; vereadores, Mesa Diretora, comissões e dados do órgão. 5a
+> feita: Ouvidoria nativa, do envio pelo cidadão à resposta no painel. 5b feita: e-SIC
+> nativo, com recurso e relatório público).
 > Código em
 > github.com/klynCrist/portal-legislativo-saas, com CI verde. Documento vivo:
 > atualize "Decisões" e "Perguntas em aberto" conforme forem fechadas.
@@ -161,7 +163,7 @@ Outros pacotes surgem quando houver código de fato compartilhado.
 - A pré-visualização acontece **dentro do painel**: o construtor já mostra a
   página como ela vai ficar, e o preview de uma notícia usa o mesmo componente
   da vitrine.
-- **Hoje (Fase 4a):** a vitrine renderiza a cada acesso, sem cache de dados, então o
+- **Hoje (Fase 4):** a vitrine renderiza a cada acesso, sem cache de dados, então o
   que o painel publica aparece na hora e não há o que revalidar. O cache abaixo
   entra quando o volume pedir (pergunta 3 do §14).
 - Ao publicar, o painel chama `/api/revalidar` na vitrine (requisição assinada
@@ -188,10 +190,13 @@ Outros pacotes surgem quando houver código de fato compartilhado.
    escrita. Quatro papéis no banco:
    - `portal_owner`: dono das tabelas; só roda migrations;
    - `portal_app`: Painel do Órgão; sujeito ao RLS e só com as permissões
-     necessárias (ex.: só lê `contrato` e `dominio`);
+     necessárias (ex.: só lê `contrato` e `dominio`; em `orgao_config`, só altera
+     as colunas de contato, atendimento, redes, texto "Sobre" e encarregado);
    - `portal_vitrine`: vitrine; sujeito ao RLS, **só leitura** e só das tabelas que
      ela mostra (nada de contas, sessões nem auditoria). Se a vitrine, que é pública,
-     for comprometida, ninguém altera o portal de nenhum órgão;
+     for comprometida, ninguém altera o portal de nenhum órgão. Única escrita: registrar
+     o que o cidadão envia (manifestação da Ouvidoria) e numerar o protocolo; e ela só
+     lê a manifestação cuja chave de consulta recebeu (política de RLS por chave);
    - `portal_plataforma`: Super Admin (`obterPrismaPlataforma`); ignora o RLS, e
      toda leitura de dados de um órgão por ele deve ficar registrada.
 
@@ -247,6 +252,57 @@ Outros pacotes surgem quando houver código de fato compartilhado.
   outro sistema que a Câmara já use).
 - O e-SIC é módulo novo; a Ouvidoria vem de VG, incluindo a consulta protegida
   por chave.
+- *Feito na 5a (Ouvidoria):*
+  - Tipos da Lei 13.460 (reclamação, denúncia, sugestão, elogio, solicitação);
+    pedido de informação vai para o e-SIC. Manifestação identificada (nome e e-mail)
+    ou sem identificação.
+  - Protocolo `OUV-{ano}-{número}` numerado por órgão e ano (tabela
+    `contador_de_protocolo`, com o ano no fuso do órgão) e chave de consulta de 192
+    bits, mostrada uma vez só; no banco fica o SHA-256. A consulta pede os dois e não
+    diz qual errou.
+  - Na vitrine, o papel `portal_vitrine` só insere (colunas do cidadão, por SQL
+    explícito e sem `RETURNING`) e só enxerga a manifestação cuja chave apresentou: o
+    hash vai em `app.chave_consulta` na transação, e a política de RLS esconde o resto.
+    Não lista, não altera, não apaga e não lê o IP nem quem atende.
+  - No painel, `portal_app` lê as do órgão e só altera as colunas do atendimento
+    (situação, prazo, responsável, resposta): o texto do cidadão não muda, e nada é
+    apagado. Atender é de responsável e administradores (`podeAtenderOuvidoria`)
+    até existir o papel de ouvidor.
+  - Atendimento: iniciar a análise (vira responsável), prorrogar uma vez por mais 30
+    dias com justificativa (o cidadão lê na consulta), responder ou arquivar com
+    motivo. A mudança só vale se a manifestação ainda estiver em aberto (duas pessoas
+    não respondem a mesma). Cada passo vai para o histórico sem dados pessoais.
+  - Caixa com filtros de situação, prazo (vencidas e as que vencem em até 5 dias),
+    tipo e protocolo ou assunto; em aberto, o que vence antes aparece antes. Resumo no
+    início do painel.
+  - Limite de 3 envios e 30 consultas por hora por IP e órgão, na memória da vitrine
+    (um container; com mais de um, vai para armazenamento compartilhado). Turnstile
+    com `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` na vitrine; sem elas, desligado.
+  - Ainda não: aviso por e-mail ao responsável e ao cidadão (5c) e limpeza do IP
+    depois de 6 meses (limpeza periódica, Fase 7).
+- *Feito na 5b (e-SIC):*
+  - Pedido identificado (LAI, art. 10): nome e e-mail obrigatórios, telefone opcional,
+    e nunca o motivo (§ 3º). Protocolo `SIC-{ano}-{número}` e chave de consulta como na
+    Ouvidoria (`atendimento.ts` tem o que os dois usam).
+  - Resposta com uma das decisões da lei (concedido, em parte, negado, informação
+    inexistente, fora da competência, não é pedido de informação, repetido), texto e PDF
+    opcional. Prorrogação uma vez, por mais 10 dias, com justificativa que o cidadão lê.
+  - Recurso (art. 15) pela consulta, até 10 dias depois da resposta, um por pedido; a
+    autoridade superior decide em 5 (aceito, aceito em parte, negado), com PDF opcional. A
+    política de RLS só aceita o recurso de pedido já respondido, e o pedido só aparece
+    para quem tem a chave. Segunda instância depende do regulamento de cada município e
+    fica para quando um órgão pedir.
+  - Mesmo desenho de papéis da Ouvidoria: a vitrine insere só as colunas do cidadão e
+    não lê de volta nome, e-mail, telefone nem IP; o painel só altera as colunas do
+    atendimento. Atender é de responsável e administradores (`podeAtenderEsic`).
+  - Relatório público por ano (art. 30, III) na vitrine: a função
+    `estatisticas_do_esic(orgao, fuso)` roda como dono das tabelas e devolve só
+    contagens. "No prazo" e tempo médio contam o dia no fuso do órgão (a resposta das
+    23h em Cuiabá já é o dia seguinte em UTC).
+  - Caixa com filtros (em aberto, com recurso a decidir, respondidos, todos; prazo
+    vencido ou vencendo; protocolo, pedido ou nome) e resumo no início do painel. Limite
+    de 3 pedidos, 30 consultas e 5 recursos por hora por IP e órgão, e Turnstile.
+  - Ainda não: aviso por e-mail (5c).
 
 ## 7. Templates, construtor e acessibilidade (eMAG)
 
@@ -347,7 +403,8 @@ Outros pacotes surgem quando houver código de fato compartilhado.
   - *Caddy com on-demand TLS:* certificados Let's Encrypt na hora; exige portas
     80/443 e o endpoint `ask`, que só autoriza hosts cadastrados.
 - **Turnstile:** cada domínio precisa estar cadastrado no widget (verificar
-  limite do plano ou automatizar via API).
+  limite do plano ou automatizar via API). Hoje a vitrine lê uma chave só
+  (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`); sem elas, o anti-robô fica desligado.
 - **E-mail:** `noreply@` da plataforma com `Reply-To` do órgão.
 - **Backups:** um backup do banco inteiro; o script `exportar-orgao` restaura ou
   devolve os dados de um órgão (também no fim de contrato).
@@ -396,8 +453,8 @@ referência (10 models, dados fictícios), não a fonte do SaaS.
 | 1. Banco multi-tenant *(feito)* | `packages/db`, migrations, tabelas do Better Auth, `OrgaoConfig`/`Contrato`/`Dominio`, `comOrgao`, RLS, testes de vazamento; vitrine resolve host → órgão (404 se desconhecido) | Dois órgãos de teste isolados no banco |
 | 2. Acesso e Super Admin *(feito)* | Better Auth (`organization`, `admin`, `twoFactor`), login, cadastro só por convite, 2FA obrigatório para admins, seletor de órgão, white-label; Super Admin: implantar órgão, convidar admin, status do contrato. Ficam para depois: módulos por contrato (Fase 5, quando existirem), impersonação e auditoria das ações do Super Admin (Fase 4) | A WWS implanta um órgão de teste e o admin dele entra no painel |
 | 3. Vitrine *(feito)* | **3a (feita):** casca do Template Câmara v1 (atalhos, barra de acessibilidade, cabeçalho, rodapé, VLibras, aviso de cookies), tema por órgão com contraste garantido, páginas início, sobre, acessibilidade, privacidade e mapa do site. **3b (feita):** notícias (lista paginada e página da notícia; rascunho e agendada não aparecem), vereadores, mesa diretora (cargos em texto livre, cada regimento tem a sua composição) e comissões, com dados de exemplo no seed. **3c (feita):** agenda (calendário do mês no fuso do órgão, eventos de vários dias, transmissão), documentos legislativos (tipos de cada Câmara, filtros por tipo, ano e número ou palavra, endereço permanente `/documentos/{tipo}/{ano}/{numero}`), transparência (links e arquivos por seção, com formato e tamanho) e busca sem acentos em todo o conteúdo público (atalho 3 do eMAG no cabeçalho). Links e arquivos do seed apontam para endereços `.test` fictícios até a mídia da Fase 4 | Duas vitrines lado a lado, cada uma com identidade própria |
-| 4. Conteúdo no painel *(em andamento)* | **4a (feita):** papel `portal_vitrine` só de leitura, auditoria (na mesma transação da alteração, só inserção, com IP; inclui as ações do Super Admin) e tela de histórico para responsável e administradores; menu do Painel do Órgão; notícias (rascunho, publicação, agendamento, arquivo, exclusão com a notícia guardada no histórico) e categorias; `npm run auth:membro` cria uma conta de teste. **4b (feita):** pacote `@portal/arquivos` (armazenamento em disco atrás de uma interface, pronta para S3/R2; tipo conferido pelo conteúdo; SVG recusado), tabela `arquivo` com RLS (o painel só insere e lê, a vitrine só lê), imagens recodificadas com o `sharp` sem metadados (tira a localização de GPS das fotos) e com versões WebP de 480, 960 e 1600 px para o `srcset`, foto da notícia com descrição obrigatória e crédito, prévia no painel por rota com sessão e arquivos na vitrine em `/arquivos/{chave}/{nome}` (chave aleatória de 128 bits, cache imutável). Arquivo sem uso fica guardado por enquanto: a limpeza periódica entra na Fase 7. **4c (feita):** agenda (eventos com início e término no fuso do órgão, tipo com sugestões, transmissão só em https, lista de próximos e passados), documentos legislativos (número e ano únicos por tipo, ementa, data, situação e autoria; texto integral em PDF enviado ou link externo, com o formato e o tamanho do conteúdo migrado mantidos enquanto o link não muda) e seus tipos (renomear não muda o endereço permanente; tipo com documentos não é excluído), transparência (seções, referência, data, ordem; PDF ou link) e resumo de tudo na página inicial do painel. PDF de até 20 MB, conferido pelo conteúdo; arquivo em uso não pode ser apagado (chave estrangeira sem ação). Publicar e tirar do ar ficam no histórico. **4d:** vereadores, mesa diretora, comissões e contatos do órgão. Texto das notícias em parágrafos, como em VG; editor rico com HTML sanitizado fica para depois. Sem cache na vitrine por enquanto (§3.5) | Publicação no painel aparece na vitrine |
-| 5. Ouvidoria e e-SIC | Caixa de entrada, nativo ou link externo, prazos, recursos, avisos, solicitações LGPD | Ciclo completo: cidadão envia, servidor responde no prazo |
+| 4. Conteúdo no painel *(feito)* | **4a (feita):** papel `portal_vitrine` só de leitura, auditoria (na mesma transação da alteração, só inserção, com IP; inclui as ações do Super Admin) e tela de histórico para responsável e administradores; menu do Painel do Órgão; notícias (rascunho, publicação, agendamento, arquivo, exclusão com a notícia guardada no histórico) e categorias; `npm run auth:membro` cria uma conta de teste. **4b (feita):** pacote `@portal/arquivos` (armazenamento em disco atrás de uma interface, pronta para S3/R2; tipo conferido pelo conteúdo; SVG recusado), tabela `arquivo` com RLS (o painel só insere e lê, a vitrine só lê), imagens recodificadas com o `sharp` sem metadados (tira a localização de GPS das fotos) e com versões WebP de 480, 960 e 1600 px para o `srcset`, foto da notícia com descrição obrigatória e crédito, prévia no painel por rota com sessão e arquivos na vitrine em `/arquivos/{chave}/{nome}` (chave aleatória de 128 bits, cache imutável). Arquivo sem uso fica guardado por enquanto: a limpeza periódica entra na Fase 7. **4c (feita):** agenda (eventos com início e término no fuso do órgão, tipo com sugestões, transmissão só em https, lista de próximos e passados), documentos legislativos (número e ano únicos por tipo, ementa, data, situação e autoria; texto integral em PDF enviado ou link externo, com o formato e o tamanho do conteúdo migrado mantidos enquanto o link não muda) e seus tipos (renomear não muda o endereço permanente; tipo com documentos não é excluído), transparência (seções, referência, data, ordem; PDF ou link) e resumo de tudo na página inicial do painel. PDF de até 20 MB, conferido pelo conteúdo; arquivo em uso não pode ser apagado (chave estrangeira sem ação). Publicar e tirar do ar ficam no histórico. **4d (feita):** vereadores (foto enviada no lugar da foto do conteúdo migrado, decorativa porque o nome aparece ao lado; biografia e contato do gabinete; em exercício ou fora do mandato), Mesa Diretora (cargo em texto livre, um por vereador, só em exercício), comissões (membros com função, na ordem presidente, vice, relator e membros; renomear não muda o identificador) e dados do órgão (contatos, atendimento, redes oficiais conferidas pelo domínio de cada rede, texto "Sobre" e encarregado de dados) só para responsável e administradores. No banco, o painel só altera essas colunas de `orgao_config` (permissão por coluna): identidade e tema ficam com o Super Admin. Texto das notícias em parágrafos, como em VG; editor rico com HTML sanitizado fica para depois. Sem cache na vitrine por enquanto (§3.5) | Publicação no painel aparece na vitrine |
+| 5. Ouvidoria e e-SIC *(em andamento)* | **5a (feita):** Ouvidoria nativa: formulário e consulta por protocolo e chave na vitrine, caixa de entrada e atendimento no painel (análise, prorrogação, resposta e arquivamento), prazos da Lei 13.460 e histórico (§6). **5b (feita):** e-SIC nativo (LAI): pedido identificado e sem motivo, 20 dias mais 10, resposta com a decisão e PDF, recurso em 10 dias decidido em 5 e relatório público por ano (§6). **5c:** avisos por e-mail (responsável e cidadão), alertas de prazo e módulos por contrato (nativo ou link externo, como o Fala.BR). **5d:** solicitações do titular (LGPD, art. 18). | Ciclo completo: cidadão envia, servidor responde no prazo |
 | 6. Construtor e templates | Puck restrito, `packages/blocos`, páginas iniciais copiadas na implantação, contraste validado, axe no CI | Uma Câmara monta a home sem tocar em código |
 | 7. Domínios e operação | Domínios da plataforma e das vitrines registrados, domínio próprio com TLS, Turnstile multi-domínio, suspensão de contrato (30 dias, avisos a cada 10 dias com registro), kit de migração, `exportar-orgao`, Sentry, runbook | **Câmara piloto no ar** |
 

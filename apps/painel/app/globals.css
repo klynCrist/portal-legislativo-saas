@@ -1,2 +1,74 @@
 @import "tailwindcss";
 @source "../../../packages/ui/src";
+
+/*
+  Tokens do painel (Painel do Órgão e Super Admin). Contraste sobre o branco:
+  tinta 17:1, tinta-suave 10:1, tinta-fraca 7,6:1, linha-forte 4,8:1 (borda de
+  campo, WCAG 1.4.11) e marca 8,7:1.
+*/
+@theme {
+  --color-tinta: #1c1917;
+  --color-tinta-suave: #44403c;
+  --color-tinta-fraca: #57534e;
+  --color-linha: #e7e5e4;
+  --color-linha-media: #d6d3d1;
+  --color-linha-forte: #78716c;
+  --color-papel: #fafaf9;
+  --color-marca: #1e40af;
+  --color-marca-forte: #1e3a8a;
+  --color-marca-suave: #eff6ff;
+
+  /* Curva de saída que imita uma mola sem quique (amortecimento crítico). */
+  --ease-mola: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --shadow-cartao: 0 1px 2px rgb(28 25 23 / 0.04), 0 14px 32px -18px rgb(28 25 23 / 0.3);
+}
+
+/* Fontes do painel (next/font): as variáveis ficam no <html> (layout raiz). */
+@theme inline {
+  --font-texto: var(--fonte-texto, ui-sans-serif), system-ui, sans-serif;
+  --font-titulo: var(--fonte-titulo, ui-serif), Georgia, serif;
+}
+
+@layer components {
+  /* Cartão das seções, listas e formulários. */
+  .cartao {
+    @apply rounded-2xl border border-linha bg-white shadow-[0_1px_2px_rgb(28_25_23/0.04)];
+  }
+
+  /* Título das páginas: serifado, como na vitrine. */
+  .titulo-da-pagina {
+    @apply font-titulo text-3xl leading-tight font-semibold tracking-[-0.015em] text-balance text-tinta;
+  }
+
+  /* "Voltar" para a lista. A seta é do CSS: o texto do link fica só com o destino. */
+  .voltar {
+    @apply inline-flex items-center gap-1 rounded text-sm font-semibold text-tinta-suave underline decoration-linha-forte underline-offset-4 hover:text-tinta hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca;
+  }
+
+  .voltar::before {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.5 6-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.5 6-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+/* Barra translúcida: com transparência reduzida no sistema, fica sólida. */
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background-color: #fff;
+    backdrop-filter: none;
+  }
+}
+
+/* Movimento reduzido: sem escalas nem deslocamentos; cor e opacidade continuam. */
+@media (prefers-reduced-motion: reduce) {
+  .movel {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

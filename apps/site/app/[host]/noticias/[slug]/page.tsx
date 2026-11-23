@@ -2,6 +2,8 @@ import { obterNoticiaPublicada } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
+import { Icone } from '@/components/Icone';
 import { ImagemDoArquivo } from '@/components/ImagemDoArquivo';
 import { dataPorExtenso } from '@/lib/datas';
 import { exigirOrgao, resolverOrgao } from '@/lib/orgao';
@@ -24,55 +26,70 @@ export default async function PaginaDaNoticia({ params }: PaginaProps) {
   if (!noticia) notFound();
 
   return (
-    <article className="max-w-3xl">
-      <Link href="/noticias" className="text-sm text-primaria-forte underline">
-        ← Notícias
-      </Link>
-      {noticia.categoria ? <p className="mt-4 text-sm font-medium text-primaria-forte">{noticia.categoria.nome}</p> : null}
-      <h1 className="mt-1 text-3xl font-bold">{noticia.titulo}</h1>
-      <p className="mt-2 text-sm text-gray-700">
-        {noticia.publicadaEm ? (
-          <>
-            Publicada em{' '}
-            <time dateTime={noticia.publicadaEm.toISOString()}>{dataPorExtenso(noticia.publicadaEm, orgao.uf)}</time>
-          </>
+    <article>
+      <CabecalhoDaPagina
+        titulo={noticia.titulo}
+        trilha={[{ href: '/noticias', rotulo: 'Notícias' }]}
+        sobretitulo={noticia.categoria?.nome}
+        descricao={noticia.resumo ? <p>{noticia.resumo}</p> : undefined}
+      >
+        {noticia.publicadaEm || noticia.autor ? (
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tinta-fraca">
+            {noticia.publicadaEm ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Icone nome="calendario" className="size-4" />
+                <span>
+                  Publicada em <time dateTime={noticia.publicadaEm.toISOString()}>{dataPorExtenso(noticia.publicadaEm, orgao.uf)}</time>
+                </span>
+              </span>
+            ) : null}
+            {noticia.autor ? <span>{noticia.autor}</span> : null}
+          </p>
         ) : null}
-        {noticia.autor ? ` · ${noticia.autor}` : null}
-      </p>
-      {noticia.resumo ? <p className="mt-4 text-lg text-gray-800">{noticia.resumo}</p> : null}
+      </CabecalhoDaPagina>
 
-      {noticia.imagemArquivo || noticia.imagemUrl ? (
-        <figure className="mt-6">
-          {/* Com a descrição visível na legenda, o alt fica vazio para o leitor de tela não repetir. */}
-          {noticia.imagemArquivo ? (
-            <ImagemDoArquivo
-              imagem={noticia.imagemArquivo}
-              alt={noticia.imagemDescricao ? '' : noticia.titulo}
-              sizes="(min-width: 48rem) 48rem, 100vw"
-              className="h-auto w-full rounded-lg object-cover"
-              prioridade
-            />
-          ) : (
-            // biome-ignore lint/performance/noImgElement: endereço externo, do conteúdo migrado de portais antigos.
-            <img
-              src={noticia.imagemUrl ?? ''}
-              alt={noticia.imagemDescricao ? '' : noticia.titulo}
-              className="w-full rounded-lg object-cover"
-            />
-          )}
-          {noticia.imagemDescricao || noticia.creditoImagem ? (
-            <figcaption className="mt-2 text-sm text-gray-700">
-              {noticia.imagemDescricao}
-              {noticia.creditoImagem ? ` (${noticia.creditoImagem})` : null}
-            </figcaption>
-          ) : null}
-        </figure>
-      ) : null}
+      <div className="max-w-3xl">
+        {noticia.imagemArquivo || noticia.imagemUrl ? (
+          <figure className="mb-10">
+            {/* Com a descrição visível na legenda, o alt fica vazio para o leitor de tela não repetir. */}
+            {noticia.imagemArquivo ? (
+              <ImagemDoArquivo
+                imagem={noticia.imagemArquivo}
+                alt={noticia.imagemDescricao ? '' : noticia.titulo}
+                sizes="(min-width: 48rem) 48rem, 100vw"
+                className="h-auto w-full rounded-2xl bg-papel object-cover"
+                prioridade
+              />
+            ) : (
+              // biome-ignore lint/performance/noImgElement: endereço externo, do conteúdo migrado de portais antigos.
+              <img
+                src={noticia.imagemUrl ?? ''}
+                alt={noticia.imagemDescricao ? '' : noticia.titulo}
+                className="w-full rounded-2xl bg-papel object-cover"
+              />
+            )}
+            {noticia.imagemDescricao || noticia.creditoImagem ? (
+              <figcaption className="mt-3 text-sm text-tinta-fraca">
+                {noticia.imagemDescricao}
+                {noticia.creditoImagem ? ` (${noticia.creditoImagem})` : null}
+              </figcaption>
+            ) : null}
+          </figure>
+        ) : null}
 
-      <div className="mt-6 space-y-4 text-gray-800">
-        {paragrafos(noticia.conteudo).map((paragrafo) => (
-          <p key={paragrafo}>{paragrafo}</p>
-        ))}
+        {/* Texto de leitura: corpo maior, entrelinha folgada e linhas de até ~70 caracteres. */}
+        <div className="space-y-5 text-lg leading-[1.75] text-tinta">
+          {paragrafos(noticia.conteudo).map((paragrafo) => (
+            <p key={paragrafo}>{paragrafo}</p>
+          ))}
+        </div>
+
+        <p className="nao-imprimir mt-12 border-t border-linha pt-6">
+          <Link href="/noticias" className="link inline-flex items-center gap-1.5 font-semibold">
+            <Icone nome="seta-esquerda" className="size-4" />
+            Todas as notícias
+          </Link>
+        </p>
       </div>
     </article>
   );

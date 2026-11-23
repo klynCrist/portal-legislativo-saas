@@ -54,19 +54,32 @@ describe('isolamento entre órgãos (RLS)', () => {
   });
 
   it('não altera dados de outro órgão', async () => {
+    // `telefone` é uma das colunas que o painel pode alterar (Fase 4d): o RLS é que barra.
     const resultado = await comOrgao(A, (tx) =>
-      tx.orgaoConfig.updateMany({ where: { orgaoId: B }, data: { municipio: 'invadido' } }),
+      tx.orgaoConfig.updateMany({ where: { orgaoId: B }, data: { telefone: 'invadido' } }),
     );
     expect(resultado.count).toBe(0);
 
     const intacta = await obterPrismaPlataforma().orgaoConfig.findUnique({ where: { orgaoId: B } });
-    expect(intacta?.municipio).toBe('B');
+    expect(intacta?.telefone).toBeNull();
   });
 
   it('não move uma linha para outro órgão', async () => {
+    const { id } = await comOrgao(A, (tx) =>
+      tx.categoriaNoticia.create({ data: { orgaoId: A, nome: 'Avisos', slug: 'avisos-isolamento' }, select: { id: true } }),
+    );
+    await expect(
+      comOrgao(A, (tx) => tx.$executeRaw`UPDATE categoria_noticia SET orgao_id = ${B} WHERE id = ${id}`),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('o painel não altera identidade nem o órgão da configuração (só os contatos)', async () => {
+    await expect(
+      comOrgao(A, (tx) => tx.orgaoConfig.update({ where: { orgaoId: A }, data: { cnpj: '99.999.999/9999-99' } })),
+    ).rejects.toThrow(/permission denied/i);
     await expect(
       comOrgao(A, (tx) => tx.$executeRaw`UPDATE orgao_config SET orgao_id = ${B} WHERE orgao_id = ${A}`),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/permission denied/i);
   });
 
   it('fora de comOrgao, as tabelas com órgão aparecem vazias', async () => {

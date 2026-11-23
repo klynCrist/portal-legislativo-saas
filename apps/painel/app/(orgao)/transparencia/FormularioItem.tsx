@@ -41,7 +41,7 @@ export function FormularioItem({ item, secoes, secaoInicial, mensagemInicial }: 
   const publicado = valor('publicado') || 'rascunho';
 
   return (
-    <form action={acao} className="mt-6 space-y-6 rounded-md border border-gray-300 bg-white p-6">
+    <form action={acao} className="mt-6 space-y-6 cartao p-6">
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       {estado.erros ? <Aviso tipo="erro">Não foi possível salvar. Confira os campos marcados.</Aviso> : null}
       {estado.mensagem && !estado.erros ? <Aviso tipo="sucesso">{estado.mensagem}</Aviso> : null}
@@ -97,9 +97,9 @@ export function FormularioItem({ item, secoes, secaoInicial, mensagemInicial }: 
         erro={erros.descricao}
       />
 
-      <fieldset className="space-y-4 rounded-md border border-gray-300 p-4">
-        <legend className="px-1 text-sm font-medium text-gray-900">Arquivo ou link</legend>
-        <p className="text-sm text-gray-700">Envie o PDF ou informe o endereço de outro sistema (portal contábil, folha, licitações).</p>
+      <fieldset className="space-y-4 rounded-lg border border-linha p-4">
+        <legend className="px-1 text-sm font-medium text-tinta">Arquivo ou link</legend>
+        <p className="text-sm text-tinta-suave">Envie o PDF ou informe o endereço de outro sistema (portal contábil, folha, licitações).</p>
         <CampoDoPdf
           arquivoId={valor('arquivoId')}
           arquivoChave={valor('arquivoChave')}

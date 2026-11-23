@@ -1,15 +1,5 @@
-/**
- * IP de quem fez a requisição. Atrás da Cloudflare vem em `cf-connecting-ip`;
- * atrás de outro proxy reverso, no primeiro endereço do `x-forwarded-for`.
- * Serve para a auditoria (registro de acesso), não para controle de acesso.
- */
-export function ipDaRequisicao(cabecalhos: Headers): string | null {
-  const cloudflare = cabecalhos.get('cf-connecting-ip')?.trim();
-  if (cloudflare) return cloudflare;
-  const encaminhado = cabecalhos.get('x-forwarded-for')?.split(',')[0]?.trim();
-  if (encaminhado) return encaminhado;
-  return cabecalhos.get('x-real-ip')?.trim() || null;
-}
+// O IP da requisição mora em @portal/ui: a vitrine usa o mesmo nos formulários do cidadão.
+export { ipDaRequisicao } from '@portal/ui';
 
 /**
  * Endereço de uma página na vitrine do órgão. `URL_DA_VITRINE` é um modelo com

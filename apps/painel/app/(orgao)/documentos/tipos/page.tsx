@@ -2,7 +2,7 @@ import { listarTiposDeDocumento } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ConfirmarExclusao } from '@/components/ConfirmarExclusao';
-import { CLASSE_LINK } from '@/components/ui';
+
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 import { excluirTipoDoPainel } from './acoes';
 import { FormularioTipo } from './FormularioTipo';
@@ -15,16 +15,16 @@ export default async function TiposDeDocumento() {
 
   return (
     <>
-      <Link href="/documentos" className={`text-sm ${CLASSE_LINK}`}>
-        ← Documentos
+      <Link href="/documentos" className="voltar">
+        Documentos
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold">Tipos de documento</h1>
-      <p className="mt-2 text-gray-700">
+      <h1 className="titulo-da-pagina mt-3">Tipos de documento</h1>
+      <p className="mt-2 text-tinta-suave">
         Os tipos que o regimento da Câmara usa (ex.: Lei Ordinária, Resolução, Requerimento). No portal, eles viram o
         filtro dos documentos e parte do endereço de cada um.
       </p>
 
-      <section aria-labelledby="titulo-novo" className="mt-6 rounded-md border border-gray-300 bg-white p-6">
+      <section aria-labelledby="titulo-novo" className="mt-6 cartao p-6">
         <h2 id="titulo-novo" className="text-lg font-semibold">
           Novo tipo
         </h2>
@@ -38,14 +38,14 @@ export default async function TiposDeDocumento() {
           Tipos existentes
         </h2>
         {tipos.length === 0 ? (
-          <p className="mt-2 text-gray-700">Nenhum tipo ainda.</p>
+          <p className="mt-2 text-tinta-suave">Nenhum tipo ainda.</p>
         ) : (
           <ul className="mt-4 space-y-4">
             {tipos.map((tipo) => (
-              <li key={tipo.id} className="rounded-md border border-gray-300 bg-white p-4">
+              <li key={tipo.id} className="cartao p-4">
                 <FormularioTipo tipo={{ id: tipo.id, nome: tipo.nome }} />
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-gray-700">
+                  <p className="text-sm text-tinta-suave">
                     {tipo._count.documentos} {tipo._count.documentos === 1 ? 'documento' : 'documentos'}. Endereço no portal:{' '}
                     <span className="font-mono">/documentos/{tipo.slug}/…</span> (não muda ao renomear).
                   </p>
@@ -57,7 +57,7 @@ export default async function TiposDeDocumento() {
                       pergunta="O tipo será excluído. Confirma?"
                     />
                   ) : (
-                    <p className="text-sm text-gray-700">Para excluir, mude antes os documentos para outro tipo.</p>
+                    <p className="text-sm text-tinta-suave">Para excluir, mude antes os documentos para outro tipo.</p>
                   )}
                 </div>
               </li>

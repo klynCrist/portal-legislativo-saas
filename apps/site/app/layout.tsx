@@ -16,7 +16,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: texto fixo do próprio código, sem dado externo; precisa rodar antes da primeira pintura. */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
       </head>
-      <body className="bg-white text-gray-900 antialiased">{children}</body>
+      <body className="bg-white text-tinta antialiased">{children}</body>
     </html>
   );
 }

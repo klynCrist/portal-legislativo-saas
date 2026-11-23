@@ -3,7 +3,7 @@ import { fusoDaUf } from '@portal/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO } from '@/components/ui';
+import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { SITUACOES } from '@/lib/noticias';
 import { obterMarcaDoOrgao } from '@/lib/orgao';
@@ -16,7 +16,7 @@ interface PaginaProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const CAMPO = 'mt-1 block w-full rounded-md border border-gray-500 bg-white px-3 py-2 text-gray-900';
+const CAMPO = `mt-1.5 ${CLASSE_CAMPO}`;
 
 export default async function Noticias({ searchParams }: PaginaProps) {
   const { orgaoId } = await exigirOrgaoAtivo();
@@ -37,7 +37,7 @@ export default async function Noticias({ searchParams }: PaginaProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Notícias</h1>
+        <h1 className="titulo-da-pagina">Notícias</h1>
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/noticias/categorias" className={CLASSE_LINK}>
             Categorias
@@ -55,7 +55,7 @@ export default async function Noticias({ searchParams }: PaginaProps) {
       ) : null}
 
       {/* `key` com o valor da URL: "Limpar" navega sem recarregar, e só remontando o campo ele volta ao padrão. */}
-      <form action="/noticias" aria-label="Filtrar notícias" className="mt-6 grid gap-4 rounded-md border border-gray-300 bg-white p-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
+      <form action="/noticias" aria-label="Filtrar notícias" className="mt-6 grid gap-4 cartao p-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
         <div>
           <label htmlFor="filtro-situacao" className="text-sm font-medium">
             Situação
@@ -89,7 +89,7 @@ export default async function Noticias({ searchParams }: PaginaProps) {
           <input key={titulo} id="filtro-busca" name="busca" type="search" defaultValue={titulo} className={CAMPO} />
         </div>
         <div className="flex items-center gap-3">
-          <button type="submit" className="rounded-md border border-gray-500 bg-white px-4 py-2 font-medium hover:bg-gray-100 focus:outline-2 focus:outline-offset-2 focus:outline-blue-800">
+          <button type="submit" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario}`}>
             Filtrar
           </button>
           {filtrando ? (
@@ -100,7 +100,7 @@ export default async function Noticias({ searchParams }: PaginaProps) {
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-gray-700">
+      <p role="status" className="mt-6 text-tinta-suave">
         {resultado.total === 0
           ? filtrando
             ? 'Nenhuma notícia com esses filtros.'
@@ -109,10 +109,10 @@ export default async function Noticias({ searchParams }: PaginaProps) {
       </p>
 
       {resultado.itens.length > 0 ? (
-        <div className="mt-4 overflow-x-auto rounded-md border border-gray-300 bg-white">
+        <div className="mt-4 overflow-x-auto cartao">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">Notícias do órgão, das alteradas por último às mais antigas</caption>
-            <thead className="bg-gray-100">
+            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Título
@@ -130,7 +130,7 @@ export default async function Noticias({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {resultado.itens.map((noticia) => (
-                <tr key={noticia.id} className="border-t border-gray-200">
+                <tr key={noticia.id} className="border-t border-linha transition-colors hover:bg-papel">
                   <td className="px-4 py-3">
                     <Link href={`/noticias/${noticia.id}`} className={`font-medium ${CLASSE_LINK}`}>
                       {noticia.titulo}
@@ -139,8 +139,8 @@ export default async function Noticias({ searchParams }: PaginaProps) {
                   <td className="px-4 py-3">
                     <EtiquetaDaSituacao situacao={situacaoDaNoticia(noticia)} />
                   </td>
-                  <td className="px-4 py-3 text-gray-700">{noticia.categoria?.nome ?? '—'}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                  <td className="px-4 py-3 text-tinta-suave">{noticia.categoria?.nome ?? '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-tinta-suave">
                     {noticia.publicadaEm ? dataHora(noticia.publicadaEm, fuso) : '—'}
                   </td>
                 </tr>

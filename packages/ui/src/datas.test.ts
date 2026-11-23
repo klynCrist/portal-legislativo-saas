@@ -4,6 +4,8 @@ import {
   dataCivilDoCampo,
   dataHoraNoFuso,
   deslocamentoDoFuso,
+  diaNoFuso,
+  diasAte,
   fusoDaUf,
   inicioDoDiaNoFuso,
   instanteNoFuso,
@@ -45,5 +47,20 @@ describe('datas do painel', () => {
     expect(dataCivilDoCampo('2026-11-21')?.toISOString()).toBe('2026-11-21T00:00:00.000Z');
     expect(campoDaDataCivil(new Date('2026-11-21T00:00:00Z'))).toBe('2026-11-21');
     for (const invalida of ['', '21/11/2026', '2026-02-30', '2026-13-01']) expect(dataCivilDoCampo(invalida)).toBeNull();
+  });
+});
+
+describe('prazos', () => {
+  it('o dia no fuso do órgão, como data civil', () => {
+    // 02h de 22/11 em UTC ainda é 21/11 em Cuiabá.
+    expect(diaNoFuso(new Date('2026-11-22T02:00:00Z'), 'America/Cuiaba').toISOString()).toBe('2026-11-21T00:00:00.000Z');
+    expect(diaNoFuso(new Date('2026-11-22T05:00:00Z'), 'America/Cuiaba').toISOString()).toBe('2026-11-22T00:00:00.000Z');
+  });
+
+  it('dias até o prazo: zero no dia, negativo depois', () => {
+    const prazo = new Date('2026-12-21T00:00:00Z');
+    expect(diasAte(prazo, new Date('2026-11-21T00:00:00Z'))).toBe(30);
+    expect(diasAte(prazo, prazo)).toBe(0);
+    expect(diasAte(prazo, new Date('2026-12-23T00:00:00Z'))).toBe(-2);
   });
 });

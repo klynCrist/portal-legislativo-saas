@@ -2,7 +2,7 @@ import { listarAnosDosDocumentos, listarDocumentosDoPainel, listarTiposDeDocumen
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao } from '@/components/ui';
+import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
 import { paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { FILTRO_DE_PUBLICACAO, situacaoDoParametro } from '@/lib/publicacao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
@@ -13,7 +13,7 @@ interface PaginaProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const CAMPO = 'mt-1 block w-full rounded-md border border-gray-500 bg-white px-3 py-2 text-gray-900';
+const CAMPO = `mt-1.5 ${CLASSE_CAMPO}`;
 
 /** "21/11/2026" (data civil: sem fuso). */
 function dataCivil(data: Date): string {
@@ -42,7 +42,7 @@ export default async function Documentos({ searchParams }: PaginaProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Documentos legislativos</h1>
+        <h1 className="titulo-da-pagina">Documentos legislativos</h1>
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/documentos/tipos" className={CLASSE_LINK}>
             Tipos de documento
@@ -54,7 +54,7 @@ export default async function Documentos({ searchParams }: PaginaProps) {
           ) : null}
         </div>
       </div>
-      <p className="mt-2 text-gray-700">Leis, resoluções, projetos, requerimentos e outros documentos da Câmara.</p>
+      <p className="mt-2 text-tinta-suave">Leis, resoluções, projetos, requerimentos e outros documentos da Câmara.</p>
 
       {textoDoParametro(busca.excluido) ? (
         <div className="mt-4">
@@ -63,7 +63,7 @@ export default async function Documentos({ searchParams }: PaginaProps) {
       ) : null}
 
       {tipos.length === 0 ? (
-        <p className="mt-6 rounded-md border border-gray-300 bg-white p-4 text-gray-800">
+        <p className="mt-6 cartao p-4 text-tinta-suave">
           Antes do primeiro documento, cadastre os tipos que a Câmara usa (ex.: Lei Ordinária, Requerimento) em{' '}
           <Link href="/documentos/tipos" className={CLASSE_LINK}>
             Tipos de documento
@@ -76,7 +76,7 @@ export default async function Documentos({ searchParams }: PaginaProps) {
           <form
             action="/documentos"
             aria-label="Filtrar documentos"
-            className="mt-6 flex flex-wrap items-end gap-4 rounded-md border border-gray-300 bg-white p-4"
+            className="mt-6 flex flex-wrap items-end gap-4 cartao p-4"
           >
             <div className="min-w-0 grow basis-48">
               <label htmlFor="filtro-tipo" className="text-sm font-medium">
@@ -126,7 +126,7 @@ export default async function Documentos({ searchParams }: PaginaProps) {
             <div className="flex items-center gap-3">
               <button
                 type="submit"
-                className="rounded-md border border-gray-500 bg-white px-4 py-2 font-medium hover:bg-gray-100 focus:outline-2 focus:outline-offset-2 focus:outline-blue-800"
+                className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario}`}
               >
                 Filtrar
               </button>
@@ -138,7 +138,7 @@ export default async function Documentos({ searchParams }: PaginaProps) {
             </div>
           </form>
 
-          <p role="status" className="mt-6 text-gray-700">
+          <p role="status" className="mt-6 text-tinta-suave">
             {resultado.total === 0
               ? filtrando
                 ? 'Nenhum documento com esses filtros.'
@@ -147,10 +147,10 @@ export default async function Documentos({ searchParams }: PaginaProps) {
           </p>
 
           {resultado.itens.length > 0 ? (
-            <div className="mt-4 overflow-x-auto rounded-md border border-gray-300 bg-white">
+            <div className="mt-4 overflow-x-auto cartao">
               <table className="w-full border-collapse text-left text-sm">
                 <caption className="sr-only">Documentos do órgão, do mais recente ao mais antigo</caption>
-                <thead className="bg-gray-100">
+                <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
                   <tr>
                     <th scope="col" className="px-4 py-2 font-semibold">
                       Documento
@@ -168,16 +168,16 @@ export default async function Documentos({ searchParams }: PaginaProps) {
                 </thead>
                 <tbody>
                   {resultado.itens.map((documento) => (
-                    <tr key={documento.id} className="border-t border-gray-200 align-top">
+                    <tr key={documento.id} className="border-t border-linha transition-colors hover:bg-papel align-top">
                       <td className="px-4 py-3">
                         <Link href={`/documentos/${documento.id}`} className={`font-medium ${CLASSE_LINK}`}>
                           {tituloDoDocumento({ tipo: documento.tipo.nome, numero: documento.numero, ano: documento.ano })}
                         </Link>
-                        <span className="mt-1 line-clamp-2 block text-gray-700">{documento.ementa}</span>
-                        {documento.situacao ? <span className="mt-1 block text-gray-600">{documento.situacao}</span> : null}
+                        <span className="mt-1 line-clamp-2 block text-tinta-suave">{documento.ementa}</span>
+                        {documento.situacao ? <span className="mt-1 block text-tinta-fraca">{documento.situacao}</span> : null}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-gray-700">{dataCivil(documento.data)}</td>
-                      <td className="px-4 py-3 text-gray-700">
+                      <td className="whitespace-nowrap px-4 py-3 text-tinta-suave">{dataCivil(documento.data)}</td>
+                      <td className="px-4 py-3 text-tinta-suave">
                         {documento.arquivoId ? 'PDF enviado' : documento.arquivoUrl ? 'Link externo' : '—'}
                       </td>
                       <td className="px-4 py-3">

@@ -14,14 +14,22 @@ function iniciais(nome: string): string {
 /** Brasão do órgão, ou as iniciais enquanto não houver imagem. Decorativo: o nome sempre aparece ao lado. */
 export function Brasao({ marca, tamanho = 40 }: { marca: MarcaDoOrgao; tamanho?: number }) {
   if (marca.brasaoUrl) {
-    // biome-ignore lint/performance/noImgElement: URL cadastrada no Super Admin, de qualquer host; o upload próprio com next/image vem com a mídia.
-    return <img src={marca.brasaoUrl} alt="" width={tamanho} height={tamanho} className="rounded" />;
+    return (
+      // biome-ignore lint/performance/noImgElement: URL cadastrada no Super Admin, de qualquer host; o upload próprio com next/image vem com a mídia.
+      <img
+        src={marca.brasaoUrl}
+        alt=""
+        width={tamanho}
+        height={tamanho}
+        className="shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-linha"
+      />
+    );
   }
   return (
     <span
       aria-hidden="true"
       style={{ width: tamanho, height: tamanho }}
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-blue-800 text-sm font-semibold text-white"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-marca-suave font-titulo text-sm font-semibold text-marca ring-1 ring-blue-100 ring-inset"
     >
       {iniciais(marca.nomeOficial)}
     </span>

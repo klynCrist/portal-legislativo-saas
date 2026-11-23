@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import Form from 'next/form';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
+import { Icone } from '@/components/Icone';
 import { ItemDocumento } from '@/components/ItemDocumento';
 import { Paginacao } from '@/components/Paginacao';
 import { exigirOrgao } from '@/lib/orgao';
@@ -15,7 +17,7 @@ interface PaginaProps {
   searchParams: Promise<{ tipo?: string | string[]; ano?: string | string[]; q?: string | string[]; pagina?: string | string[] }>;
 }
 
-const CAMPO = 'mt-1 block w-full rounded border border-gray-500 bg-white px-3 py-2 text-gray-900';
+const ROTULO = 'mb-1.5 block text-sm font-semibold text-tinta';
 
 export default async function Documentos({ params, searchParams }: PaginaProps) {
   const orgao = await exigirOrgao(params);
@@ -33,71 +35,71 @@ export default async function Documentos({ params, searchParams }: PaginaProps) 
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Documentos legislativos</h1>
-      <p className="mt-2 max-w-3xl text-gray-800">Leis, resoluções, projetos, requerimentos e demais documentos da Câmara.</p>
-
-      {/* Cada campo tem `key` com o valor da URL: ao limpar os filtros, ele volta ao estado certo. */}
-      <Form
-        action="/documentos"
-        aria-label="Filtrar documentos"
-        className="mt-6 grid gap-4 rounded-lg border border-gray-300 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_auto_2fr_auto] lg:items-end"
+      <CabecalhoDaPagina
+        titulo="Documentos legislativos"
+        descricao={<p>Leis, resoluções, projetos, requerimentos e demais documentos da Câmara.</p>}
       >
-        <div>
-          <label htmlFor="filtro-tipo" className="font-medium">
-            Tipo
-          </label>
-          <select key={tipo ?? ''} id="filtro-tipo" name="tipo" defaultValue={tipo ?? ''} className={CAMPO}>
-            <option value="">Todos os tipos</option>
-            {filtros.tipos.map((opcao) => (
-              <option key={opcao.slug} value={opcao.slug}>
-                {opcao.nome}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="filtro-ano" className="font-medium">
-            Ano
-          </label>
-          <select key={ano ?? ''} id="filtro-ano" name="ano" defaultValue={ano ?? ''} className={CAMPO}>
-            <option value="">Todos</option>
-            {filtros.anos.map((opcao) => (
-              <option key={opcao} value={opcao}>
-                {opcao}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="sm:col-span-2 lg:col-span-1">
-          <label htmlFor="filtro-texto" className="font-medium">
-            Número ou palavra-chave
-          </label>
-          <input
-            key={q}
-            id="filtro-texto"
-            name="q"
-            type="search"
-            defaultValue={q}
-            placeholder="Ex.: 1.245/2026 ou orçamento"
-            className={`${CAMPO} placeholder:text-gray-600`}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            className="a11y-hc-fundo rounded bg-primaria px-4 py-2 font-medium text-primaria-texto hover:underline focus:outline-2 focus:outline-offset-2"
-          >
-            Filtrar
-          </button>
-          {filtrando ? (
-            <Link href="/documentos" className="font-medium text-primaria-forte underline">
-              Limpar filtros
-            </Link>
-          ) : null}
-        </div>
-      </Form>
+        {/* Cada campo tem `key` com o valor da URL: ao limpar os filtros, ele volta ao estado certo. */}
+        <Form
+          action="/documentos"
+          aria-label="Filtrar documentos"
+          className="nao-imprimir cartao flex flex-wrap items-end gap-4 p-4 shadow-cartao sm:p-5"
+        >
+          <div className="grow basis-56">
+            <label htmlFor="filtro-tipo" className={ROTULO}>
+              Tipo
+            </label>
+            <select key={tipo ?? ''} id="filtro-tipo" name="tipo" defaultValue={tipo ?? ''} className="campo">
+              <option value="">Todos os tipos</option>
+              {filtros.tipos.map((opcao) => (
+                <option key={opcao.slug} value={opcao.slug}>
+                  {opcao.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grow basis-32">
+            <label htmlFor="filtro-ano" className={ROTULO}>
+              Ano
+            </label>
+            <select key={ano ?? ''} id="filtro-ano" name="ano" defaultValue={ano ?? ''} className="campo">
+              <option value="">Todos</option>
+              {filtros.anos.map((opcao) => (
+                <option key={opcao} value={opcao}>
+                  {opcao}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grow-[2] basis-72">
+            <label htmlFor="filtro-texto" className={ROTULO}>
+              Número ou palavra-chave
+            </label>
+            <input
+              key={q}
+              id="filtro-texto"
+              name="q"
+              type="search"
+              defaultValue={q}
+              placeholder="Ex.: 1.245/2026 ou orçamento"
+              className="campo"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="submit" className="botao botao-primario">
+              <Icone nome="busca" className="size-4" />
+              Filtrar
+            </button>
+            {filtrando ? (
+              <Link href="/documentos" className="link text-sm font-semibold">
+                Limpar filtros
+              </Link>
+            ) : null}
+          </div>
+        </Form>
+      </CabecalhoDaPagina>
 
-      <p role="status" className="mt-6 text-gray-800">
+      <p role="status" className="text-sm font-semibold text-tinta-suave">
         {resultado.total === 0
           ? filtrando
             ? 'Nenhum documento encontrado com esses filtros.'

@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
+import { Icone } from '@/components/Icone';
 import { complementoDoLink, linkDoArquivo } from '@/lib/arquivos';
 import { dataCivilPorExtenso } from '@/lib/datas';
 import { tituloDoDocumento } from '@/lib/documentos';
@@ -31,6 +33,9 @@ export async function generateMetadata({ params }: PaginaProps): Promise<Metadat
   return { title: tituloDoDocumento({ ...documento, tipo: documento.tipo.nome }), description: documento.ementa };
 }
 
+const LINHA = 'flex flex-wrap gap-x-6 gap-y-0.5 py-3';
+const TERMO = 'w-28 shrink-0 font-semibold text-tinta';
+
 export default async function PaginaDoDocumento({ params }: PaginaProps) {
   const { host, tipo, ano, numero } = await params;
   const encontrado = await carregar(host, tipo, ano, numero);
@@ -45,53 +50,64 @@ export default async function PaginaDoDocumento({ params }: PaginaProps) {
   const complemento = link ? complementoDoLink(link) : null;
 
   return (
-    <article className="max-w-3xl">
-      <Link href="/documentos" className="text-sm text-primaria-forte underline">
-        ← Documentos legislativos
-      </Link>
-      <h1 className="mt-4 text-3xl font-bold">{titulo}</h1>
-      <p className="mt-4 text-lg text-gray-800">{documento.ementa}</p>
+    <article>
+      <CabecalhoDaPagina
+        titulo={titulo}
+        trilha={[{ href: '/documentos', rotulo: 'Documentos legislativos' }]}
+        sobretitulo={documento.tipo.nome}
+        descricao={<p>{documento.ementa}</p>}
+      />
 
-      <dl className="mt-6 grid gap-x-6 gap-y-2 rounded-lg border border-gray-300 p-5 sm:grid-cols-[auto_1fr]">
-        <dt className="font-medium text-gray-900">Tipo</dt>
-        <dd>
-          <Link href={`/documentos?tipo=${documento.tipo.slug}`} className="text-primaria-forte underline">
-            {documento.tipo.nome}
-          </Link>
-        </dd>
-        <dt className="font-medium text-gray-900">Data</dt>
-        <dd>
-          <time dateTime={documento.data.toISOString().slice(0, 10)}>{dataCivilPorExtenso(documento.data)}</time>
-        </dd>
-        {documento.autoria ? (
-          <>
-            <dt className="font-medium text-gray-900">Autoria</dt>
-            <dd>{documento.autoria}</dd>
-          </>
-        ) : null}
-        {documento.situacao ? (
-          <>
-            <dt className="font-medium text-gray-900">Situação</dt>
-            <dd>{documento.situacao}</dd>
-          </>
-        ) : null}
-      </dl>
+      <div className="flex max-w-5xl flex-wrap items-start gap-x-12 gap-y-10">
+        <dl className="min-w-0 grow-[3] basis-96 divide-y divide-linha border-y border-linha">
+          <div className={LINHA}>
+            <dt className={TERMO}>Tipo</dt>
+            <dd>
+              <Link href={`/documentos?tipo=${documento.tipo.slug}`} className="link">
+                {documento.tipo.nome}
+              </Link>
+            </dd>
+          </div>
+          <div className={LINHA}>
+            <dt className={TERMO}>Data</dt>
+            <dd className="text-tinta-suave">
+              <time dateTime={documento.data.toISOString().slice(0, 10)}>{dataCivilPorExtenso(documento.data)}</time>
+            </dd>
+          </div>
+          {documento.autoria ? (
+            <div className={LINHA}>
+              <dt className={TERMO}>Autoria</dt>
+              <dd className="text-tinta-suave">{documento.autoria}</dd>
+            </div>
+          ) : null}
+          {documento.situacao ? (
+            <div className={LINHA}>
+              <dt className={TERMO}>Situação</dt>
+              <dd className="text-tinta-suave">{documento.situacao}</dd>
+            </div>
+          ) : null}
+        </dl>
 
-      <section aria-labelledby="titulo-texto-integral" className="mt-6">
-        <h2 id="titulo-texto-integral" className="text-xl font-semibold">
-          Texto integral
-        </h2>
-        {link ? (
-          <p className="mt-2">
-            <a href={link.href} className="font-medium text-primaria-forte underline hover:no-underline">
-              {link.site ? `Ler o texto integral de ${titulo}` : `Baixar o texto integral de ${titulo}`}
-            </a>
-            {complemento ? <span className="text-gray-700"> ({complemento})</span> : null}
-          </p>
-        ) : (
-          <p className="mt-2 text-gray-800">O texto integral deste documento ainda não foi publicado no portal.</p>
-        )}
-      </section>
+        <section aria-labelledby="titulo-texto-integral" className="cartao grow-[2] basis-72 p-6 sm:p-7">
+          <h2 id="titulo-texto-integral" className="font-serif text-xl font-semibold text-tinta">
+            Texto integral
+          </h2>
+          {link ? (
+            <>
+              <p className="mt-4">
+                <a href={link.href} className="botao botao-primario w-full">
+                  <Icone nome={link.site ? 'externo' : 'download'} className="size-4" />
+                  {link.site ? 'Ler o texto integral' : 'Baixar o texto integral'}
+                  <span className="sr-only"> de {titulo}</span>
+                </a>
+              </p>
+              {complemento ? <p className="mt-2 text-center text-sm text-tinta-fraca">{complemento}</p> : null}
+            </>
+          ) : (
+            <p className="mt-3 text-tinta-suave">O texto integral deste documento ainda não foi publicado no portal.</p>
+          )}
+        </section>
+      </div>
     </article>
   );
 }

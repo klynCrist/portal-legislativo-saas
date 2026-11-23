@@ -18,7 +18,7 @@ export default async function SegurancaDaConta({ searchParams }: PaginaProps) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Segurança da conta</h1>
+      <h1 className="titulo-da-pagina">Segurança da conta</h1>
       {obrigatorio && !ativo ? (
         <div className="mt-4">
           <Aviso tipo="erro">
@@ -27,11 +27,11 @@ export default async function SegurancaDaConta({ searchParams }: PaginaProps) {
         </div>
       ) : null}
 
-      <section aria-labelledby="titulo-2fa" className="mt-6 rounded-md border border-gray-300 bg-white p-6">
+      <section aria-labelledby="titulo-2fa" className="mt-6 cartao p-6">
         <h2 id="titulo-2fa" className="text-lg font-semibold">
           Verificação em duas etapas
         </h2>
-        <p className="mt-1 text-gray-700">
+        <p className="mt-1 text-tinta-suave">
           Além da senha, o login pede um código de 6 dígitos do aplicativo autenticador do celular
           (Google Authenticator, Microsoft Authenticator, Authy ou outro).
         </p>

@@ -33,13 +33,17 @@ export interface EstadoDoEnvio {
   erros?: Record<string, string>;
   valores?: Record<string, string>;
   /** Depois do envio: o protocolo, a chave (mostrada uma vez só) e o prazo. */
-  recebida?: { protocolo: string; chave: string; prazo: string };
+  recebida?: { protocolo: string; chave: string; prazo: string; email: string | null };
 }
 
 /** Registra a manifestação no órgão do host. A chave volta só nesta resposta. */
 export async function enviarManifestacao(_anterior: EstadoDoEnvio, formData: FormData): Promise<EstadoDoEnvio> {
   const orgao = await orgaoDaRequisicao();
   if (!orgao) return { erro: 'Não foi possível identificar o portal. Recarregue a página e tente de novo.' };
+  // Com a Ouvidoria em outro sistema, o formulário nem aparece; isto barra o envio direto.
+  if (orgao.modulos.ouvidoria.modo === 'EXTERNO') {
+    return { erro: 'A Ouvidoria desta Câmara agora funciona em outro sistema. Recarregue a página para ver o endereço.' };
+  }
 
   const leitura = lerFormularioDeManifestacao(formData);
   if (!leitura.ok) return { erros: leitura.erros, valores: leitura.valores };
@@ -66,7 +70,9 @@ export async function enviarManifestacao(_anterior: EstadoDoEnvio, formData: For
       diaNoFuso(new Date(), fusoDaUf(orgao.uf)),
     );
     registrarUso(limite, UMA_HORA);
-    return { recebida: { protocolo, chave, prazo: DATA.format(prazo) } };
+    // A confirmação (com a chave) vai para o e-mail que a pessoa deu; anônima, para ninguém.
+    const email = leitura.dados.anonima ? null : leitura.dados.email;
+    return { recebida: { protocolo, chave, prazo: DATA.format(prazo), email } };
   } catch (erro) {
     console.error('[ouvidoria] falha ao registrar a manifestação', erro);
     return { erro: 'Não foi possível registrar a manifestação agora. Tente de novo em alguns minutos.', valores: leitura.valores };

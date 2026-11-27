@@ -2,15 +2,23 @@ import { obterPrisma } from '@portal/db';
 import type { ReactNode } from 'react';
 import { Cabecalho } from '@/components/Cabecalho';
 import { NavegacaoDoPainel } from '@/components/NavegacaoDoPainel';
-import { obterMarcaDoOrgao, podeAtenderEsic, podeAtenderOuvidoria, podeEditarDadosDoOrgao, podeVerHistorico } from '@/lib/orgao';
+import {
+  obterMarcaDoOrgao,
+  obterModulosNoPainel,
+  podeAtenderEsic,
+  podeAtenderOuvidoria,
+  podeEditarDadosDoOrgao,
+  podeVerHistorico,
+} from '@/lib/orgao';
 import { ehSuperAdmin, exigirOrgaoAtivo } from '@/lib/sessao';
 
 /** Área do órgão: topo com o brasão e o nome do órgão ativo (white-label) e as seções do painel. */
 export default async function LayoutDoOrgao({ children }: Readonly<{ children: ReactNode }>) {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
-  const [marca, totalDeVinculos] = await Promise.all([
+  const [marca, totalDeVinculos, modulos] = await Promise.all([
     obterMarcaDoOrgao(orgaoId),
     obterPrisma().member.count({ where: { userId: sessao.user.id } }),
+    obterModulosNoPainel(orgaoId),
   ]);
   const secoes = [
     { href: '/', rotulo: 'Início' },
@@ -21,8 +29,8 @@ export default async function LayoutDoOrgao({ children }: Readonly<{ children: R
     { href: '/vereadores', rotulo: 'Vereadores' },
     { href: '/mesa-diretora', rotulo: 'Mesa Diretora' },
     { href: '/comissoes', rotulo: 'Comissões' },
-    ...(podeAtenderOuvidoria(papel) ? [{ href: '/ouvidoria', rotulo: 'Ouvidoria' }] : []),
-    ...(podeAtenderEsic(papel) ? [{ href: '/e-sic', rotulo: 'e-SIC' }] : []),
+    ...(podeAtenderOuvidoria(papel) && modulos.ouvidoria.mostrar ? [{ href: '/ouvidoria', rotulo: 'Ouvidoria' }] : []),
+    ...(podeAtenderEsic(papel) && modulos.esic.mostrar ? [{ href: '/e-sic', rotulo: 'e-SIC' }] : []),
     ...(podeEditarDadosDoOrgao(papel) ? [{ href: '/dados-do-orgao', rotulo: 'Dados do órgão' }] : []),
     ...(podeVerHistorico(papel) ? [{ href: '/historico', rotulo: 'Histórico' }] : []),
   ];

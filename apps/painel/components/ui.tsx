@@ -136,11 +136,18 @@ export function Botao({ children, pendente, variante = 'primario', disabled, cla
   );
 }
 
-export function Aviso({ tipo, children }: { tipo: 'erro' | 'sucesso'; children: ReactNode }) {
-  const cores = tipo === 'erro' ? 'border-red-200 bg-red-50 text-red-900' : 'border-green-200 bg-green-50 text-green-900';
+const AVISOS = {
+  erro: { cores: 'border-red-200 bg-red-50 text-red-900', icone: 'alerta', papel: 'alert' },
+  sucesso: { cores: 'border-green-200 bg-green-50 text-green-900', icone: 'check', papel: 'status' },
+  // Informação fixa da página: sem papel de anúncio, o leitor de tela lê na ordem.
+  info: { cores: 'border-blue-200 bg-blue-50 text-blue-900', icone: 'externo', papel: undefined },
+} as const;
+
+export function Aviso({ tipo, children }: { tipo: keyof typeof AVISOS; children: ReactNode }) {
+  const { cores, icone, papel } = AVISOS[tipo];
   return (
-    <p role={tipo === 'erro' ? 'alert' : 'status'} className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-sm font-medium ${cores}`}>
-      <Icone nome={tipo === 'erro' ? 'alerta' : 'check'} className="mt-0.5 size-4" />
+    <p role={papel} className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-sm font-medium ${cores}`}>
+      <Icone nome={icone} className="mt-0.5 size-4" />
       <span>{children}</span>
     </p>
   );

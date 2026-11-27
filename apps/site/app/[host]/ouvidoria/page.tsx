@@ -1,6 +1,7 @@
 import { PRAZO_DA_OUVIDORIA_DIAS, TIPO_DE_MANIFESTACAO } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AtendimentoExterno } from '@/components/AtendimentoExterno';
 import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { Icone } from '@/components/Icone';
 import { exigirOrgao } from '@/lib/orgao';
@@ -15,27 +16,38 @@ interface PaginaProps {
 
 export default async function Ouvidoria({ params }: PaginaProps) {
   const orgao = await exigirOrgao(params);
+  const descricao = (
+    <p>
+      Canal para reclamações, denúncias, sugestões, elogios e solicitações sobre os serviços da {orgao.nomeOficial} (Lei nº
+      13.460/2017).
+    </p>
+  );
+  const { ouvidoria } = orgao.modulos;
+  if (ouvidoria.modo === 'EXTERNO' && ouvidoria.link) {
+    return (
+      <>
+        <CabecalhoDaPagina titulo="Ouvidoria" descricao={descricao} />
+        <AtendimentoExterno modulo="ouvidoria" link={ouvidoria.link} nomeDoOrgao={orgao.nomeOficial} />
+      </>
+    );
+  }
+
   const tipos = Object.entries(TIPO_DE_MANIFESTACAO).map(([valor, tipo]) => ({ valor, ...tipo }));
   const passos = [
     { titulo: 'Escreva a manifestação', texto: 'Escolha o tipo, conte o que aconteceu e, se quiser, identifique-se.' },
-    { titulo: 'Guarde o protocolo e a chave', texto: 'Ao enviar, você recebe um número de protocolo e uma chave para acompanhar a resposta.' },
+    {
+      titulo: 'Guarde o protocolo e a chave',
+      texto: 'Ao enviar, você recebe um número de protocolo e uma chave para acompanhar a resposta. Se informar o e-mail, eles chegam lá também.',
+    },
     {
       titulo: 'Receba a resposta',
-      texto: `A resposta vem em até ${PRAZO_DA_OUVIDORIA_DIAS} dias. Esse prazo pode ser prorrogado uma vez, por mais ${PRAZO_DA_OUVIDORIA_DIAS} dias, com justificativa.`,
+      texto: `A resposta vem em até ${PRAZO_DA_OUVIDORIA_DIAS} dias. Esse prazo pode ser prorrogado uma vez, por mais ${PRAZO_DA_OUVIDORIA_DIAS} dias, com justificativa. Com e-mail, você recebe um aviso quando ela sair.`,
     },
   ];
 
   return (
     <>
-      <CabecalhoDaPagina
-        titulo="Ouvidoria"
-        descricao={
-          <p>
-            Canal para reclamações, denúncias, sugestões, elogios e solicitações sobre os serviços da {orgao.nomeOficial} (Lei nº
-            13.460/2017).
-          </p>
-        }
-      >
+      <CabecalhoDaPagina titulo="Ouvidoria" descricao={descricao}>
         <Link href="/ouvidoria/consulta" className="botao botao-secundario">
           <Icone nome="busca" className="size-4" />
           Já tem um protocolo? Acompanhe a sua manifestação

@@ -1,12 +1,13 @@
 'use server';
 
-import { criarConvite, implantarOrgao, obterPrismaPlataforma, registrarAuditoria } from '@portal/db';
+import { criarConvite, implantarOrgao, modulosDoContrato, obterPrismaPlataforma, paraJson, registrarAuditoria } from '@portal/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { autorDaRequisicao } from '@/lib/autor';
 import { STATUS_CONTRATO } from '@/lib/contrato';
 import { type EstadoFormulario, primeiroErroPorCampo } from '@/lib/formulario';
+import { descreverModulo, lerModulos } from '@/lib/modulos';
 import { exigirSuperAdmin } from '@/lib/sessao';
 import { normalizarCnpj, slugValido, UFS } from '@/lib/validacao';
 
@@ -107,6 +108,37 @@ export async function alterarStatusContrato(
   revalidatePath(`/super-admin/orgaos/${orgaoId}`);
   revalidatePath('/super-admin');
   return { mensagem: 'Status do contrato atualizado.' };
+}
+
+/** Ouvidoria e e-SIC no portal ou em outro sistema (link externo), no contrato mais recente. */
+export async function alterarModulos(_anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  const sessao = await exigirSuperAdmin();
+  const orgaoId = String(formData.get('orgaoId') ?? '');
+  const leitura = lerModulos(formData);
+  if (!leitura.ok) return { erros: leitura.erros, valores: leitura.valores };
+
+  const plataforma = obterPrismaPlataforma();
+  const contrato = await plataforma.contrato.findFirst({ where: { orgaoId }, orderBy: { criadoEm: 'desc' } });
+  if (!contrato) return { mensagem: 'Órgão sem contrato.' };
+
+  const antes = modulosDoContrato(contrato);
+  const { ouvidoria, esic } = leitura.modulos;
+  if (JSON.stringify(antes) === JSON.stringify(leitura.modulos)) return { mensagem: 'Os módulos já estavam assim.' };
+
+  await plataforma.contrato.update({
+    where: { id: contrato.id },
+    data: { ouvidoria: ouvidoria.modo, ouvidoriaLink: ouvidoria.link, esic: esic.modo, esicLink: esic.link },
+  });
+  await registrarAuditoria(plataforma, orgaoId, await autorDaRequisicao(sessao), {
+    acao: 'contrato.modulos_alterados',
+    entidade: 'contrato',
+    entidadeId: contrato.id,
+    resumo: `Equipe WWS mudou os módulos: ${descreverModulo('ouvidoria', ouvidoria)}; ${descreverModulo('esic', esic)}`,
+    antes: paraJson(antes),
+    depois: paraJson(leitura.modulos),
+  });
+  revalidatePath(`/super-admin/orgaos/${orgaoId}`);
+  return { mensagem: 'Módulos salvos. A vitrine e o painel do órgão já seguem a mudança.' };
 }
 
 export async function novoConvite(_anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {

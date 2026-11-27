@@ -10,7 +10,14 @@ import {
 import { diaNoFuso, fusoDaUf, Icone, inicioDoDiaNoFuso, type NomeDoIcone } from '@portal/ui';
 import Link from 'next/link';
 import { CLASSE_BOTAO, CLASSE_LINK, VARIANTES_DO_BOTAO } from '@/components/ui';
-import { obterMarcaDoOrgao, podeAtenderEsic, podeAtenderOuvidoria, podeEditarDadosDoOrgao, rotuloDoPapel } from '@/lib/orgao';
+import {
+  obterMarcaDoOrgao,
+  obterModulosNoPainel,
+  podeAtenderEsic,
+  podeAtenderOuvidoria,
+  podeEditarDadosDoOrgao,
+  rotuloDoPapel,
+} from '@/lib/orgao';
 import { enderecoNaVitrine } from '@/lib/requisicao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 
@@ -28,11 +35,12 @@ const COR_DO_ALERTA = { vermelho: 'text-red-700', ambar: 'text-amber-700' } as c
 
 export default async function InicioDoPainel() {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
-  const marca = await obterMarcaDoOrgao(orgaoId);
+  const [marca, modulos] = await Promise.all([obterMarcaDoOrgao(orgaoId), obterModulosNoPainel(orgaoId)]);
   const fuso = fusoDaUf(marca?.uf ?? '');
   const hoje = inicioDoDiaNoFuso(new Date(), fuso);
-  const atendeOuvidoria = podeAtenderOuvidoria(papel);
-  const atendeEsic = podeAtenderEsic(papel);
+  // Em outro sistema, a seção só aparece enquanto houver registros recebidos pelo portal.
+  const atendeOuvidoria = podeAtenderOuvidoria(papel) && modulos.ouvidoria.mostrar;
+  const atendeEsic = podeAtenderEsic(papel) && modulos.esic.mostrar;
   const [ouvidoria, esic, noticias, agenda, documentos, transparencia, vereadores] = await Promise.all([
     atendeOuvidoria ? resumoDaOuvidoria(orgaoId, diaNoFuso(new Date(), fuso)) : null,
     atendeEsic ? resumoDoEsic(orgaoId, diaNoFuso(new Date(), fuso)) : null,

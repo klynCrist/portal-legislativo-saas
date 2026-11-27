@@ -1,5 +1,5 @@
 import 'server-only';
-import { comOrgao, encontrarOrgaoIdPorHost, obterPrisma } from '@portal/db';
+import { comOrgao, encontrarOrgaoIdPorHost, type ModuloDoOrgao, modulosDoOrgao, type NomeDoModulo, obterPrisma, temRegistrosNoPortal } from '@portal/db';
 import { cache } from 'react';
 
 /** O que o painel mostra do órgão no topo (white-label), mais o que as telas precisam. */
@@ -24,6 +24,25 @@ export const obterMarcaDoOrgao = cache(async (orgaoId: string): Promise<MarcaDoO
     obterPrisma().organization.findUnique({ where: { id: orgaoId }, select: { slug: true } }),
   ]);
   return config && organizacao ? { id: orgaoId, ...config, slug: organizacao.slug } : null;
+});
+
+export interface ModuloNoPainel extends ModuloDoOrgao {
+  /**
+   * Se a caixa aparece no painel: com o módulo no portal, sempre; em outro sistema, só
+   * enquanto houver registros recebidos pelo portal (eles ainda precisam de resposta).
+   */
+  mostrar: boolean;
+}
+
+/** Ouvidoria e e-SIC do contrato do órgão, para o menu, o início e as caixas. */
+export const obterModulosNoPainel = cache(async (orgaoId: string): Promise<Record<NomeDoModulo, ModuloNoPainel>> => {
+  const modulos = await modulosDoOrgao(orgaoId);
+  const noPainel = async (nome: NomeDoModulo): Promise<ModuloNoPainel> => ({
+    ...modulos[nome],
+    mostrar: modulos[nome].modo === 'NATIVO' || (await temRegistrosNoPortal(orgaoId, nome)),
+  });
+  const [ouvidoria, esic] = await Promise.all([noPainel('ouvidoria'), noPainel('esic')]);
+  return { ouvidoria, esic };
 });
 
 /** Órgão de onde o servidor veio (`/login?dominio=`), só se o domínio estiver cadastrado. */

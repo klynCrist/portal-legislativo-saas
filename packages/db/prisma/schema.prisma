@@ -116,6 +116,7 @@ model Organization {
   contadores         ContadorDeProtocolo[]
   pedidos            PedidoDeInformacao[]
   recursos           RecursoDeInformacao[]
+  avisos             AvisoEmail[]
 
   @@unique([slug])
   @@map("organization")
@@ -216,6 +217,12 @@ model OrgaoConfig {
   @@map("orgao_config")
 }
 
+/// Ouvidoria e e-SIC no próprio portal ou em outro sistema que a Câmara já usa (ex.: Fala.BR).
+enum ModoDoModulo {
+  NATIVO
+  EXTERNO
+}
+
 /// Contrato do órgão com a WWS. O órgão só lê; quem grava é o Super Admin.
 model Contrato {
   id             String         @id @default(cuid())
@@ -225,6 +232,11 @@ model Contrato {
   fimVigencia    DateTime?      @map("fim_vigencia") @db.Date
   /// Início da suspensão: tudo segue funcionando por 30 dias a partir daqui.
   suspensoEm     DateTime?      @map("suspenso_em")
+  /// Módulos do contrato. Externo exige o link (https), conferido também no banco.
+  ouvidoria      ModoDoModulo   @default(NATIVO)
+  ouvidoriaLink  String?        @map("ouvidoria_link")
+  esic           ModoDoModulo   @default(NATIVO)
+  esicLink       String?        @map("esic_link")
   criadoEm       DateTime       @default(now()) @map("criado_em")
   atualizadoEm   DateTime       @updatedAt @map("atualizado_em")
 
@@ -612,7 +624,8 @@ model Manifestacao {
 //  Ouvidoria: o cidadão pede e recorre pela vitrine, com o protocolo e a chave; a
 //  vitrine só insere e só enxerga o pedido (e o recurso) cuja chave apresentou; o
 //  painel responde sem alterar o que o cidadão escreveu. As contagens públicas do
-//  relatório (art. 30, III) saem da visão `estatisticas_do_esic`. Migration `esic`.
+//  relatório (art. 30, III) saem da função `estatisticas_do_esic`. Migrations `esic`
+//  e `esic_relatorio_no_fuso`.
 // =============================================================================
 
 /** Recebido e em análise estão em aberto; respondido encerra o pedido (o recurso tem a sua decisão). */
@@ -710,6 +723,58 @@ model RecursoDeInformacao {
   @@index([orgaoId, respondidoEm, prazo])
   @@index([arquivoId])
   @@map("recurso_informacao")
+}
+
+// =============================================================================
+//  Avisos por e-mail (Fase 5c). Fila gravada na mesma transação do atendimento
+//  (vitrine ou painel) e enviada pelo painel. Destinatários e texto saem do
+//  registro na hora do envio: a fila não copia nome, e-mail nem texto do cidadão.
+//  A vitrine só enfileira o aviso do que acabou de registrar. Migration `avisos`.
+// =============================================================================
+
+enum TipoDeAviso {
+  /// Para o cidadão (só quando informou e-mail).
+  MANIFESTACAO_RECEBIDA
+  MANIFESTACAO_PRORROGADA
+  MANIFESTACAO_CONCLUIDA
+  PEDIDO_RECEBIDO
+  PEDIDO_PRORROGADO
+  PEDIDO_RESPONDIDO
+  RECURSO_RECEBIDO
+  RECURSO_DECIDIDO
+  /// Para quem atende no órgão (responsável e administradores).
+  NOVA_MANIFESTACAO
+  NOVO_PEDIDO
+  NOVO_RECURSO
+  ALERTA_DE_PRAZOS
+}
+
+model AvisoEmail {
+  id                 String      @id @default(uuid())
+  orgaoId            String      @map("orgao_id")
+  tipo               TipoDeAviso
+  /// Manifestação ou pedido de que o aviso trata (o recurso vai pelo pedido).
+  referenciaId       String?     @map("referencia_id")
+  /// Impede repetir o mesmo aviso (ex.: "alertas:2026-11-26").
+  chaveUnica         String?     @map("chave_unica")
+  /// Chave de consulta do cidadão, só no aviso de recebimento. Apagada depois do envio.
+  segredo            String?
+  criadoEm           DateTime    @default(now()) @map("criado_em")
+  /// Quando tentar de novo; na tentativa em curso, reserva o aviso por alguns minutos.
+  proximaTentativaEm DateTime    @default(now()) @map("proxima_tentativa_em")
+  tentativas         Int         @default(0)
+  ultimoErro         String?     @map("ultimo_erro")
+  /// Quantos endereços receberam (sem guardar os endereços).
+  destinatarios      Int?
+  enviadoEm          DateTime?   @map("enviado_em")
+  /// Sem envio: ninguém para receber, tentativas esgotadas ou aviso vencido.
+  descartadoEm       DateTime?   @map("descartado_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@unique([orgaoId, chaveUnica])
+  @@index([orgaoId, proximaTentativaEm])
+  @@map("aviso_email")
 }
 
 // =============================================================================

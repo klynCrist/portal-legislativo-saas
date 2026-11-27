@@ -1,6 +1,7 @@
 import { PRAZO_DO_ESIC_DIAS, PRAZO_DO_RECURSO_DIAS, PRAZO_PARA_RECORRER_DIAS, PRORROGACAO_DO_ESIC_DIAS } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AtendimentoExterno } from '@/components/AtendimentoExterno';
 import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { Icone } from '@/components/Icone';
 import { exigirOrgao } from '@/lib/orgao';
@@ -15,12 +16,34 @@ interface PaginaProps {
 
 export default async function Esic({ params }: PaginaProps) {
   const orgao = await exigirOrgao(params);
+  const { esic } = orgao.modulos;
+  if (esic.modo === 'EXTERNO' && esic.link) {
+    return (
+      <>
+        <CabecalhoDaPagina
+          titulo="e-SIC: pedido de acesso à informação"
+          rotuloNaTrilha="e-SIC"
+          descricao={
+            <p>
+              Qualquer pessoa pode pedir informações à {orgao.nomeOficial}, sem precisar dizer por quê (Lei de Acesso à
+              Informação, Lei nº 12.527/2011).
+            </p>
+          }
+        />
+        <AtendimentoExterno modulo="esic" link={esic.link} nomeDoOrgao={orgao.nomeOficial} />
+      </>
+    );
+  }
+
   const passos = [
     { titulo: 'Faça o pedido', texto: 'Diga qual informação você quer. Não é preciso explicar o motivo.' },
-    { titulo: 'Guarde o protocolo e a chave', texto: 'Com os dois você acompanha o pedido e lê a resposta.' },
+    {
+      titulo: 'Guarde o protocolo e a chave',
+      texto: 'Com os dois você acompanha o pedido e lê a resposta. Eles também chegam no e-mail que você informar.',
+    },
     {
       titulo: 'Receba a resposta',
-      texto: `Em até ${PRAZO_DO_ESIC_DIAS} dias, prorrogáveis por mais ${PRORROGACAO_DO_ESIC_DIAS} com justificativa.`,
+      texto: `Em até ${PRAZO_DO_ESIC_DIAS} dias, prorrogáveis por mais ${PRORROGACAO_DO_ESIC_DIAS} com justificativa. Você recebe um aviso por e-mail quando ela sair.`,
     },
     {
       titulo: 'Recorra, se precisar',

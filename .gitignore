@@ -4,6 +4,7 @@ node_modules/
 packages/db/.postgres/
 packages/db/src/generated/
 .arquivos/
+.emails/
 out/
 build/
 coverage/

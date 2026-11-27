@@ -13,13 +13,15 @@ interface ProtocoloRecebidoProps {
   prazo: string;
   /** Página de consulta (o protocolo vai no endereço; a chave, nunca). */
   consulta: { href: string; rotulo: string };
+  /** E-mail que o cidadão informou: a confirmação, com a chave, segue para lá. */
+  email?: string | null;
 }
 
 /**
  * Depois do envio de um formulário do cidadão (Ouvidoria, e-SIC): protocolo e chave,
  * que não aparecem de novo. O foco vai para o título, para o leitor de tela anunciar.
  */
-export function ProtocoloRecebido({ titulo, protocolo, chave, prazo, consulta }: ProtocoloRecebidoProps) {
+export function ProtocoloRecebido({ titulo, protocolo, chave, prazo, consulta, email }: ProtocoloRecebidoProps) {
   const cabecalho = useRef<HTMLHeadingElement>(null);
   const [copiado, setCopiado] = useState(false);
   useEffect(() => cabecalho.current?.focus(), []);
@@ -47,6 +49,13 @@ export function ProtocoloRecebido({ titulo, protocolo, chave, prazo, consulta }:
         <p className="text-tinta-suave">
           Guarde o protocolo e a chave: com os dois você acompanha a resposta. <strong className="text-tinta">A chave não aparece de novo</strong> e a
           Câmara não consegue recuperá-la.
+          {email ? (
+            <>
+              {' '}
+              Uma cópia segue para <span className="break-all text-tinta">{email}</span>, e você recebe um aviso lá quando houver
+              resposta.
+            </>
+          ) : null}
         </p>
         <dl className="mt-6 flex flex-wrap gap-4">
           <div className="grow basis-56 rounded-xl border border-linha bg-papel p-4">

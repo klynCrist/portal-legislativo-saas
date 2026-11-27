@@ -6,6 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { chaveTemFormato, fixarChave, formatarProtocolo, gerarChaveDeConsulta, hashDaChave, lerProtocolo, proximoNumero, somarDias } from './atendimento';
+import { enfileirarNaVitrine } from './fila-de-avisos';
 import type { TipoManifestacao } from './generated/prisma/client';
 import { comOrgao } from './orgao';
 
@@ -27,7 +28,9 @@ export interface DadosDaManifestacao {
 /**
  * Registra a manifestação e devolve o protocolo, a chave (em texto, que não fica no
  * banco: é a única vez que ela existe) e o prazo. `dia` é a data do recebimento no
- * fuso do órgão: dá o ano do protocolo e o começo do prazo.
+ * fuso do órgão: dá o ano do protocolo e o começo do prazo. Na mesma transação,
+ * enfileira o aviso a quem atende e, se o cidadão deu e-mail, a confirmação com a chave
+ * (que sai da fila assim que o e-mail é enviado).
  */
 export async function registrarManifestacao(
   orgaoId: string,
@@ -51,15 +54,18 @@ export async function registrarManifestacao(
     // SQL explícito: só as colunas que a vitrine pode gravar, sem RETURNING (o `create`
     // do Prisma pede de volta colunas que ela não pode ler, como o IP). Datas em UTC,
     // como o Prisma grava.
+    const id = randomUUID();
     const recebidaEm = agora.toISOString();
     await tx.$executeRaw`
       INSERT INTO manifestacao (id, orgao_id, ano, numero, tipo, anonima, nome, email, telefone,
                                 assunto, mensagem, chave_hash, ip, recebida_em, prazo, atualizada_em)
-      VALUES (${randomUUID()}, ${orgaoId}, ${ano}, ${numero}, ${dados.tipo}::"TipoManifestacao",
+      VALUES (${id}, ${orgaoId}, ${ano}, ${numero}, ${dados.tipo}::"TipoManifestacao",
               ${dados.anonima}, ${identificacao.nome}, ${identificacao.email}, ${identificacao.telefone},
               ${dados.assunto}, ${dados.mensagem}, ${chaveHash}, ${dados.ip},
               (${recebidaEm}::timestamptz AT TIME ZONE 'UTC'), ${prazo.toISOString().slice(0, 10)}::date,
               (${recebidaEm}::timestamptz AT TIME ZONE 'UTC'))`;
+    await enfileirarNaVitrine(tx, orgaoId, 'NOVA_MANIFESTACAO', id, agora);
+    if (identificacao.email) await enfileirarNaVitrine(tx, orgaoId, 'MANIFESTACAO_RECEBIDA', id, agora, chave);
     return numero;
   });
 

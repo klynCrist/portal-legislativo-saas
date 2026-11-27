@@ -11,7 +11,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Paginacao } from '@/components/Paginacao';
-import { CLASSE_LINK, Etiqueta } from '@/components/ui';
+import { Aviso, CLASSE_LINK, Etiqueta } from '@/components/ui';
 import {
   PRAZOS_DO_PEDIDO_NA_CAIXA,
   prazoDoPedidoDoParametro,
@@ -20,7 +20,7 @@ import {
   tomDoPedido,
 } from '@/lib/esic';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
-import { obterMarcaDoOrgao, podeAtenderEsic } from '@/lib/orgao';
+import { obterMarcaDoOrgao, obterModulosNoPainel, podeAtenderEsic } from '@/lib/orgao';
 import { situacaoDoPrazo } from '@/lib/ouvidoria';
 import { enderecoNaVitrine } from '@/lib/requisicao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
@@ -53,7 +53,7 @@ export default async function CaixaDoEsic({ searchParams }: PaginaProps) {
   const prazo = prazoDoPedidoDoParametro(textoDoParametro(busca.prazo));
   const texto = (textoDoParametro(busca.busca) ?? '').trim().slice(0, 100);
 
-  const marca = await obterMarcaDoOrgao(orgaoId);
+  const [marca, modulos] = await Promise.all([obterMarcaDoOrgao(orgaoId), obterModulosNoPainel(orgaoId)]);
   const fuso = fusoDaUf(marca?.uf ?? '');
   const hoje = diaNoFuso(new Date(), fuso);
   const resultado = await listarPedidos(orgaoId, { situacao, prazo, busca: texto || null }, hoje, paginaDoParametro(busca.pagina));
@@ -75,6 +75,15 @@ export default async function CaixaDoEsic({ searchParams }: PaginaProps) {
           </>
         ) : null}
       </p>
+      {modulos.esic.modo === 'EXTERNO' && modulos.esic.link ? (
+        <div className="mt-4 max-w-3xl">
+          <Aviso tipo="info">
+            O e-SIC deste órgão agora funciona em outro sistema ({new URL(modulos.esic.link).host}), e o portal leva o
+            cidadão até lá. Aqui ficam os pedidos recebidos pelo portal antes da mudança, com os recursos, que ainda precisam
+            de resposta no prazo.
+          </Aviso>
+        </div>
+      ) : null}
 
       {/* `key` com o valor da URL: "Limpar" navega sem recarregar, e só remontando o campo ele volta ao padrão. */}
       <form action="/e-sic" aria-label="Filtrar pedidos" className="mt-6 flex flex-wrap items-end gap-4 cartao p-4">

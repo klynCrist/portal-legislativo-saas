@@ -55,10 +55,17 @@ export default async function Privacidade({ params }: PaginaProps) {
             </li>
             <li>A identificação fica com a equipe que atende a Ouvidoria e não é divulgada. Você pode se manifestar sem se identificar.</li>
             <li>
+              Com e-mail, você recebe a confirmação (com o protocolo e a chave de consulta) e um aviso a cada passo do atendimento. O
+              texto da resposta não vai por e-mail: fica só na consulta.
+            </li>
+            <li>
               O endereço IP de quem envia é guardado como registro de acesso, para a segurança do canal (Marco Civil da Internet, art.
               15).
             </li>
-            <li>A chave de consulta não fica guardada: só você a tem.</li>
+            <li>
+              A chave de consulta não fica guardada no portal: só você a tem, na tela e no e-mail de confirmação. Ela sai da fila de
+              envio assim que o e-mail parte.
+            </li>
           </ul>
         </section>
 
@@ -77,8 +84,12 @@ export default async function Privacidade({ params }: PaginaProps) {
               números, sem dados de quem pediu.
             </li>
             <li>
+              O e-mail recebe a confirmação (com o protocolo e a chave de consulta) e os avisos de prorrogação, resposta e recurso. O
+              texto da resposta não vai por e-mail: fica só na consulta.
+            </li>
+            <li>
               O endereço IP de quem envia é guardado como registro de acesso, para a segurança do canal (Marco Civil da Internet, art.
-              15). A chave de consulta não fica guardada.
+              15). A chave de consulta não fica guardada no portal; sai da fila de envio assim que o e-mail parte.
             </li>
           </ul>
         </section>

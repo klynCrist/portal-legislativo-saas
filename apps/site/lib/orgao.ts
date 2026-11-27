@@ -1,4 +1,4 @@
-import { comOrgao, encontrarOrgaoIdPorHost } from '@portal/db';
+import { comOrgao, encontrarOrgaoIdPorHost, MODULOS_NATIVOS, type ModulosDoOrgao, modulosDoContrato } from '@portal/db';
 import { type TemaAcessivel, temaAcessivel } from '@portal/ui';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -25,6 +25,8 @@ export interface OrgaoDaVitrine {
   template: string;
   templateVersao: number;
   tema: TemaAcessivel;
+  /** Ouvidoria e e-SIC no portal ou em outro sistema (contrato). */
+  modulos: ModulosDoOrgao;
 }
 
 /** Órgão dono do host. Memorizado por requisição: layout e página consultam uma vez só. */
@@ -32,7 +34,13 @@ export const resolverOrgao = cache(async (host: string): Promise<OrgaoDaVitrine 
   const orgaoId = await encontrarOrgaoIdPorHost(host, process.env.DOMINIO_VITRINES);
   if (!orgaoId) return null;
 
-  const config = await comOrgao(orgaoId, (tx) => tx.orgaoConfig.findUnique({ where: { orgaoId } }));
+  const [config, contrato] = await comOrgao(orgaoId, async (tx) => [
+    await tx.orgaoConfig.findUnique({ where: { orgaoId } }),
+    await tx.contrato.findFirst({
+      orderBy: { criadoEm: 'desc' },
+      select: { ouvidoria: true, ouvidoriaLink: true, esic: true, esicLink: true },
+    }),
+  ]);
   if (!config) return null;
 
   return {
@@ -53,6 +61,7 @@ export const resolverOrgao = cache(async (host: string): Promise<OrgaoDaVitrine 
     template: config.template,
     templateVersao: config.templateVersao,
     tema: temaAcessivel(config.corPrimaria, config.corDestaque),
+    modulos: contrato ? modulosDoContrato(contrato) : MODULOS_NATIVOS,
   };
 });
 

@@ -2,11 +2,14 @@
  * e-SIC no Painel do Órgão: caixa de pedidos, prazos, resposta e decisão do recurso.
  * O painel só altera as colunas do atendimento: o pedido e as razões do recurso, como
  * o cidadão escreveu, não mudam. Cada passo vai para a auditoria, sem dados pessoais.
+ * Prorrogação, resposta e decisão do recurso enfileiram o aviso ao cidadão na mesma
+ * transação (o e-mail é obrigatório no pedido).
  */
 import { arquivoDoOrgao, RESUMO_DO_ARQUIVO } from './arquivos';
 import { formatarProtocolo, somarDias } from './atendimento';
 import { type AutorDaAlteracao, registrarAuditoria } from './auditoria';
 import { CANAL_DO_ESIC, PRAZO_PARA_RECORRER_DIAS, PRORROGACAO_DO_ESIC_DIAS } from './esic';
+import { enfileirarAviso } from './fila-de-avisos';
 import type { DecisaoDoPedido, DecisaoDoRecurso, Prisma, SituacaoDoPedido } from './generated/prisma/client';
 import type { Resultado } from './gravacao';
 import { DIAS_DE_ALERTA } from './ouvidoria-do-painel';
@@ -233,6 +236,7 @@ export async function prorrogarPedido(orgaoId: string, autor: AutorDaAlteracao, 
       antes: { prazo: atual.prazo.toISOString().slice(0, 10) },
       depois: { prazo: prazo.toISOString().slice(0, 10), justificativa },
     });
+    await enfileirarAviso(tx, orgaoId, 'PEDIDO_PRORROGADO', id);
     return { ok: true, id };
   });
 }
@@ -275,6 +279,7 @@ export async function responderPedido(
       antes: { situacao: atual.situacao },
       depois: { situacao: 'RESPONDIDO', decisao: dados.decisao, comPdf: Boolean(dados.arquivoId) },
     });
+    await enfileirarAviso(tx, orgaoId, 'PEDIDO_RESPONDIDO', id);
     return { ok: true, id };
   });
 }
@@ -311,6 +316,7 @@ export async function decidirRecurso(
       resumo: `Decidiu o recurso do pedido ${atual.protocolo} (${DECISAO_DO_RECURSO[dados.decisao].rotulo.toLowerCase()})`,
       depois: { decisao: dados.decisao, comPdf: Boolean(dados.arquivoId) },
     });
+    await enfileirarAviso(tx, orgaoId, 'RECURSO_DECIDIDO', pedidoId);
     return { ok: true, id: pedidoId };
   });
 }

@@ -21,6 +21,29 @@ export {
   somarDias,
 } from './atendimento';
 export {
+  alertaDoDiaExiste,
+  atendentesDoOrgao,
+  AVISOS_PARA_QUEM_ATENDE,
+  type AvisoReservado,
+  chaveDoAlertaDoDia,
+  descartarAviso,
+  descartarAvisosVencidos,
+  enfileirarAlertaDoDia,
+  type ItemDoAlerta,
+  itensDoAlertaDePrazos,
+  type ManifestacaoDoAviso,
+  manifestacaoDoAviso,
+  marcarAvisoEnviado,
+  marcarFalhaDoAviso,
+  type OrgaoDoAviso,
+  orgaoDoAviso,
+  orgaosParaAvisos,
+  type PedidoDoAviso,
+  pedidoDoAviso,
+  RESERVA_DO_ENVIO_MINUTOS,
+  reservarAvisos,
+} from './avisos';
+export {
   type DadosDoArquivo,
   obterArquivo,
   type ResumoDaImagem,
@@ -140,7 +163,17 @@ export {
   SITUACOES_DO_PEDIDO_EM_ABERTO,
   type SituacaoDoPedidoNaCaixa,
 } from './esic-do-painel';
+export { type AvisoDaVitrine, enfileirarAviso, enfileirarNaVitrine } from './fila-de-avisos';
 export type { Resultado, SituacaoDePublicacao } from './gravacao';
+export {
+  MODULOS_NATIVOS,
+  type ModuloDoOrgao,
+  type ModulosDoOrgao,
+  modulosDoContrato,
+  modulosDoOrgao,
+  type NomeDoModulo,
+  temRegistrosNoPortal,
+} from './modulos';
 export {
   atualizarNoticia,
   criarNoticia,
@@ -234,10 +267,12 @@ export type {
   DecisaoDoPedido,
   DecisaoDoRecurso,
   FuncaoComissao,
+  ModoDoModulo,
   PrismaClient,
   SituacaoDoPedido,
   SituacaoManifestacao,
   StatusContrato,
   StatusNoticia,
+  TipoDeAviso,
   TipoManifestacao,
 } from './generated/prisma/client';

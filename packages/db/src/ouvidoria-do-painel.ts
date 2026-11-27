@@ -4,10 +4,11 @@
  * responsável, resposta): o que o cidadão escreveu não muda. Cada passo vai para a
  * auditoria, sem dados pessoais.
  */
-import { type AutorDaAlteracao, registrarAuditoria } from './auditoria';
-import type { Prisma, SituacaoManifestacao, TipoManifestacao } from './generated/prisma/client';
-import type { Resultado } from './gravacao';
 import { formatarProtocolo, somarDias } from './atendimento';
+import { type AutorDaAlteracao, registrarAuditoria } from './auditoria';
+import { enfileirarAviso } from './fila-de-avisos';
+import type { Prisma, SituacaoManifestacao, TipoDeAviso, TipoManifestacao } from './generated/prisma/client';
+import type { Resultado } from './gravacao';
 import { CANAL_DA_OUVIDORIA, PRAZO_DA_OUVIDORIA_DIAS } from './ouvidoria';
 import { comOrgao } from './orgao';
 
@@ -148,7 +149,8 @@ const DATA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
 /**
  * Muda o atendimento só se a manifestação ainda estiver na situação esperada: o
  * `updateMany` com a situação no filtro evita que duas pessoas respondam a mesma ao
- * mesmo tempo (a segunda recebe "já concluída").
+ * mesmo tempo (a segunda recebe "já concluída"). Com `aviso`, enfileira o e-mail ao
+ * cidadão na mesma transação, se ele deu e-mail.
  */
 async function avancar(
   orgaoId: string,
@@ -157,11 +159,12 @@ async function avancar(
   de: SituacaoManifestacao[],
   mudanca: (atual: { prazo: Date; prorrogadaEm: Date | null }) => Prisma.ManifestacaoUpdateManyMutationInput | ErroDaOuvidoria,
   registro: (protocolo: string, depois: Prisma.ManifestacaoUpdateManyMutationInput) => { acao: string; resumo: string },
+  aviso?: TipoDeAviso,
 ): Promise<Resultado<ErroDaOuvidoria>> {
   return comOrgao(orgaoId, async (tx): Promise<Resultado<ErroDaOuvidoria>> => {
     const atual = await tx.manifestacao.findFirst({
       where: { id },
-      select: { ano: true, numero: true, situacao: true, prazo: true, prorrogadaEm: true },
+      select: { ano: true, numero: true, situacao: true, prazo: true, prorrogadaEm: true, email: true },
     });
     if (!atual) return { ok: false, erro: 'nao-encontrada' };
     if (!de.includes(atual.situacao)) {
@@ -187,6 +190,7 @@ async function avancar(
         ...(typeof dados.justificativaProrrogacao === 'string' ? { justificativa: dados.justificativaProrrogacao } : {}),
       },
     });
+    if (aviso && atual.email) await enfileirarAviso(tx, orgaoId, aviso, id);
     return { ok: true, id };
   });
 }
@@ -222,6 +226,7 @@ export async function prorrogarPrazo(orgaoId: string, autor: AutorDaAlteracao, i
       acao: 'manifestacao.prorrogada',
       resumo: `Prorrogou o prazo da manifestação ${protocolo} para ${DATA.format(dados.prazo as Date)}`,
     }),
+    'MANIFESTACAO_PRORROGADA',
   );
 }
 
@@ -239,6 +244,7 @@ export async function responderManifestacao(orgaoId: string, autor: AutorDaAlter
       responsavelNome: autor.nome,
     }),
     (protocolo) => ({ acao: 'manifestacao.respondida', resumo: `Respondeu a manifestação ${protocolo}` }),
+    'MANIFESTACAO_CONCLUIDA',
   );
 }
 
@@ -257,5 +263,6 @@ export async function arquivarManifestacao(orgaoId: string, autor: AutorDaAltera
       responsavelNome: autor.nome,
     }),
     (protocolo) => ({ acao: 'manifestacao.arquivada', resumo: `Arquivou a manifestação ${protocolo}` }),
+    'MANIFESTACAO_CONCLUIDA',
   );
 }

@@ -56,6 +56,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
   `GRANT UPDATE (coluna)`. Identidade e tema ficam com o Super Admin.
 - **Conta de teste do painel:** `npm run auth:membro` (membro da Câmara de Teste, sem
   2FA; dados no `packages/auth/.env.example`). Não roda em produção.
+- **Envio dos avisos** roda no processo do painel (`instrumentation.ts`, com
+  `ENVIAR_AVISOS=sim`), com o papel do painel e o RLS de cada órgão. No desenvolvimento,
+  sem `SMTP_URL`, os e-mails viram `.eml` em `.emails/` (`EMAILS_DIR`).
 
 ## Telas do painel (`apps/painel`)
 
@@ -99,6 +102,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
   Segredo (chave de consulta) nunca na URL; só o protocolo pode ir. Leia os campos
   por `valoresDoFormulario` (`lib/formulario.ts`, CRLF vira LF) e mostre os erros com
   `MensagensDoFormulario`.
+- **Módulos por contrato** (`orgao.modulos`): Ouvidoria e e-SIC podem estar em outro
+  sistema. A página do formulário mostra `AtendimentoExterno` no lugar dele e a action
+  recusa o envio; a consulta continua, para os protocolos já registrados.
 - **Layout que aguenta fonte em 200%:** os breakpoints não acompanham a fonte da
   barra de acessibilidade. Para colunas lado a lado, prefira `flex-wrap` com
   `basis` em rem (ex.: agenda, cartão de evento) a `grid-cols` por breakpoint.
@@ -160,6 +166,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
   consulta (`app.chave_consulta` na transação) e `GRANT SELECT` só nas colunas que a
   consulta mostra. No painel, `GRANT UPDATE` só nas colunas do atendimento. Protocolo,
   chave e contador ficam em `atendimento.ts`.
+- **Avisos por e-mail** (`fila-de-avisos.ts`): enfileire na mesma transação do
+  atendimento, com `enfileirarAviso` (painel) ou `enfileirarNaVitrine` (SQL explícito).
+  A fila não copia nome, e-mail nem texto: destinatários e texto saem do registro na hora
+  do envio (`apps/painel/lib/avisos`). Aviso novo: valor em `TipoDeAviso`, texto em
+  `mensagens.ts` e, se a vitrine enfileira, o tipo na política `vitrine_enfileira`.
+- **Datas no SQL explícito:** o padrão das colunas (`CURRENT_TIMESTAMP`) usa o fuso da
+  sessão do banco (America/Cuiaba no local); no INSERT por SQL, passe o instante em UTC
+  (`instanteEmUtc`), como o Prisma grava.
+- **CHECK com coluna que aceita nulo:** com a coluna nula, `coluna LIKE ...` dá NULL e o
+  CHECK passa (só FALSE recusa). Exija `coluna IS NOT NULL AND ...`.
 - **Números públicos de tabela protegida** (modelo: relatório do e-SIC): função SQL
   `SECURITY DEFINER` do `portal_owner`, com `SET search_path`, política `FOR SELECT TO
   portal_owner` nas tabelas, `REVOKE ... FROM PUBLIC` e `EXECUTE` só para os papéis da

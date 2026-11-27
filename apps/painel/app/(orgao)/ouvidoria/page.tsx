@@ -4,9 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Paginacao } from '@/components/Paginacao';
-import { CLASSE_LINK, Etiqueta, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
+import { Aviso, CLASSE_LINK, Etiqueta, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
-import { obterMarcaDoOrgao, podeAtenderOuvidoria } from '@/lib/orgao';
+import { obterMarcaDoOrgao, obterModulosNoPainel, podeAtenderOuvidoria } from '@/lib/orgao';
 import {
   PRAZOS_NA_CAIXA,
   prazoNaCaixaDoParametro,
@@ -43,7 +43,7 @@ export default async function CaixaDaOuvidoria({ searchParams }: PaginaProps) {
   const tipo = tipoDoParametro(textoDoParametro(busca.tipo));
   const texto = (textoDoParametro(busca.busca) ?? '').trim().slice(0, 100);
 
-  const marca = await obterMarcaDoOrgao(orgaoId);
+  const [marca, modulos] = await Promise.all([obterMarcaDoOrgao(orgaoId), obterModulosNoPainel(orgaoId)]);
   const fuso = fusoDaUf(marca?.uf ?? '');
   const hoje = diaNoFuso(new Date(), fuso);
   // Filtro de prazo só existe nas em aberto: com ele, a situação vira "em aberto".
@@ -72,6 +72,15 @@ export default async function CaixaDaOuvidoria({ searchParams }: PaginaProps) {
           </>
         ) : null}
       </p>
+      {modulos.ouvidoria.modo === 'EXTERNO' && modulos.ouvidoria.link ? (
+        <div className="mt-4 max-w-3xl">
+          <Aviso tipo="info">
+            A Ouvidoria deste órgão agora funciona em outro sistema ({new URL(modulos.ouvidoria.link).host}), e o portal leva
+            o cidadão até lá. Aqui ficam as manifestações recebidas pelo portal antes da mudança, que ainda precisam de
+            resposta no prazo.
+          </Aviso>
+        </div>
+      ) : null}
 
       {/* `key` com o valor da URL: "Limpar" navega sem recarregar, e só remontando o campo ele volta ao padrão. */}
       <form action="/ouvidoria" aria-label="Filtrar manifestações" className="mt-6 flex flex-wrap items-end gap-4 cartao p-4">

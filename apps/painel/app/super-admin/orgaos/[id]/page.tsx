@@ -1,4 +1,4 @@
-import { obterPrismaPlataforma } from '@portal/db';
+import { modulosDoContrato, obterPrismaPlataforma } from '@portal/db';
 import { Icone } from '@portal/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -6,10 +6,11 @@ import { BotaoDeCopiar } from '@/components/super-admin/BotaoDeCopiar';
 import { Cartao, Iniciais, SeloDoContrato, TituloDaPagina } from '@/components/super-admin/pagina';
 import { DIAS_DE_AVISO, diaDaSuspensao } from '@/lib/contrato';
 import { linkDoConvite } from '@/lib/convites';
+import { OPCOES_DO_MODO, ROTULOS_DOS_MODULOS } from '@/lib/modulos';
 import { rotuloDoPapel } from '@/lib/orgao';
 import { enderecoNaVitrine } from '@/lib/requisicao';
 import { exigirSuperAdmin } from '@/lib/sessao';
-import { FormularioContrato, FormularioConvite } from './Formularios';
+import { FormularioContrato, FormularioConvite, FormularioModulos } from './Formularios';
 
 interface PaginaProps {
   params: Promise<{ id: string }>;
@@ -120,6 +121,21 @@ export default async function DetalheDoOrgao({ params }: PaginaProps) {
               <p className="text-tinta-suave">Órgão sem contrato.</p>
             )}
           </Cartao>
+
+          {contrato ? (
+            <Cartao id="titulo-modulos" titulo="Ouvidoria e e-SIC" icone="balao">
+              <p className="-mt-1 mb-5 max-w-prose text-sm text-tinta-suave">
+                No portal, ou em outro sistema que a Câmara já usa. No outro sistema, a vitrine leva o cidadão até lá; os
+                protocolos recebidos pelo portal continuam na consulta e no painel até serem respondidos.
+              </p>
+              <FormularioModulos
+                orgaoId={orgao.id}
+                modulos={modulosDoContrato(contrato)}
+                rotulos={ROTULOS_DOS_MODULOS}
+                opcoes={OPCOES_DO_MODO}
+              />
+            </Cartao>
+          ) : null}
 
           <Cartao
             id="titulo-acesso"

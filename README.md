@@ -91,6 +91,12 @@ npm run dev
   informação, com protocolo e chave). Em `/e-sic/consulta` o cidadão lê a resposta e
   recorre; em `/e-sic/relatorio` fica o relatório público por ano. No painel,
   responsável e administradores respondem, prorrogam e decidem o recurso em "e-SIC".
+- **Avisos por e-mail:** com `ENVIAR_AVISOS=sim` no `.env` do painel, ele envia a fila a
+  cada minuto (confirmação com a chave e avisos ao cidadão; nova manifestação, novo
+  pedido e alerta de prazos a quem atende). Sem `SMTP_URL`, cada e-mail vira um arquivo
+  `.eml` em `.emails/`, na raiz do projeto, para abrir no programa de e-mail.
+- **Ouvidoria e e-SIC em outro sistema:** no Super Admin, na página do órgão, o cartão
+  "Ouvidoria e e-SIC" troca cada módulo para um link externo (ex.: Fala.BR).
 - **Verificação em duas etapas:** é obrigatória para o super admin e para os
   administradores de órgão. No primeiro login, o painel pede para ativar: leia o
   QR code com um aplicativo autenticador (Google Authenticator, Microsoft

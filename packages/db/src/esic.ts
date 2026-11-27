@@ -16,6 +16,7 @@ import {
   somarDias,
 } from './atendimento';
 import { obterPrisma } from './cliente';
+import { enfileirarNaVitrine } from './fila-de-avisos';
 import type { Resultado } from './gravacao';
 import { comOrgao } from './orgao';
 
@@ -42,7 +43,8 @@ export interface DadosDoPedido {
 
 /**
  * Registra o pedido e devolve o protocolo, a chave (em texto, que não fica no banco)
- * e o prazo. `dia` é a data do recebimento no fuso do órgão.
+ * e o prazo. `dia` é a data do recebimento no fuso do órgão. Na mesma transação,
+ * enfileira o aviso a quem atende e a confirmação ao cidadão, com a chave.
  */
 export async function registrarPedido(
   orgaoId: string,
@@ -59,12 +61,15 @@ export async function registrarPedido(
     await fixarChave(tx, chaveHash);
     const numero = await proximoNumero(tx, orgaoId, CANAL_DO_ESIC, ano);
     // SQL explícito, só com as colunas que a vitrine pode gravar e sem RETURNING.
+    const id = randomUUID();
     await tx.$executeRaw`
       INSERT INTO pedido_informacao (id, orgao_id, ano, numero, nome, email, telefone, pedido,
                                      chave_hash, ip, recebido_em, prazo, atualizado_em)
-      VALUES (${randomUUID()}, ${orgaoId}, ${ano}, ${numero}, ${dados.nome}, ${dados.email}, ${dados.telefone},
+      VALUES (${id}, ${orgaoId}, ${ano}, ${numero}, ${dados.nome}, ${dados.email}, ${dados.telefone},
               ${dados.pedido}, ${chaveHash}, ${dados.ip}, (${instante(agora)}::timestamptz AT TIME ZONE 'UTC'),
               ${prazo.toISOString().slice(0, 10)}::date, (${instante(agora)}::timestamptz AT TIME ZONE 'UTC'))`;
+    await enfileirarNaVitrine(tx, orgaoId, 'NOVO_PEDIDO', id, agora);
+    await enfileirarNaVitrine(tx, orgaoId, 'PEDIDO_RECEBIDO', id, agora, chave);
     return numero;
   });
 
@@ -145,6 +150,8 @@ export async function recorrer(
         INSERT INTO recurso_informacao (id, orgao_id, pedido_id, razoes, recebido_em, prazo, atualizado_em)
         VALUES (${randomUUID()}, ${orgaoId}, ${pedido.id}, ${razoes}, (${instante(agora)}::timestamptz AT TIME ZONE 'UTC'),
                 ${prazo.toISOString().slice(0, 10)}::date, (${instante(agora)}::timestamptz AT TIME ZONE 'UTC'))`;
+      await enfileirarNaVitrine(tx, orgaoId, 'NOVO_RECURSO', pedido.id, agora);
+      await enfileirarNaVitrine(tx, orgaoId, 'RECURSO_RECEBIDO', pedido.id, agora);
       return { ok: true, id: pedido.id };
     });
   } catch (erro) {

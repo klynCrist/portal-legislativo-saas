@@ -40,13 +40,17 @@ export interface EstadoDoPedido {
   erros?: Record<string, string>;
   valores?: Record<string, string>;
   /** Depois do envio: o protocolo, a chave (mostrada uma vez só) e o prazo. */
-  recebido?: { protocolo: string; chave: string; prazo: string };
+  recebido?: { protocolo: string; chave: string; prazo: string; email: string };
 }
 
 /** Registra o pedido no órgão do host. A chave volta só nesta resposta. */
 export async function enviarPedido(_anterior: EstadoDoPedido, formData: FormData): Promise<EstadoDoPedido> {
   const orgao = await orgaoDaRequisicao();
   if (!orgao) return { erro: SEM_PORTAL };
+  // Com o e-SIC em outro sistema, o formulário nem aparece; isto barra o envio direto.
+  if (orgao.modulos.esic.modo === 'EXTERNO') {
+    return { erro: 'O e-SIC desta Câmara agora funciona em outro sistema. Recarregue a página para ver o endereço.' };
+  }
 
   const leitura = lerFormularioDePedido(formData);
   if (!leitura.ok) return { erros: leitura.erros, valores: leitura.valores };
@@ -66,7 +70,7 @@ export async function enviarPedido(_anterior: EstadoDoPedido, formData: FormData
   try {
     const { protocolo, chave, prazo } = await registrarPedido(orgao.id, { ...leitura.dados, ip }, diaNoFuso(new Date(), fusoDaUf(orgao.uf)));
     registrarUso(limite, UMA_HORA);
-    return { recebido: { protocolo, chave, prazo: DATA.format(prazo) } };
+    return { recebido: { protocolo, chave, prazo: DATA.format(prazo), email: leitura.dados.email } };
   } catch (erro) {
     console.error('[e-sic] falha ao registrar o pedido', erro);
     return { erro: 'Não foi possível registrar o pedido agora. Tente de novo em alguns minutos.', valores: leitura.valores };

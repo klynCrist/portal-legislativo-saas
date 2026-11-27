@@ -39,9 +39,9 @@ const DATA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
 
 const AVISOS: Record<string, string> = {
   'em-analise': 'Análise iniciada. Você ficou como responsável.',
-  prorrogado: 'Prazo prorrogado. Na consulta pelo protocolo, o cidadão vê a nova data e a justificativa.',
-  respondido: 'Resposta registrada. O cidadão lê na consulta pelo protocolo e pode recorrer em 10 dias (o aviso por e-mail ainda não existe).',
-  'recurso-decidido': 'Decisão do recurso registrada. O cidadão lê na consulta pelo protocolo.',
+  prorrogado: 'Prazo prorrogado. O cidadão recebe um aviso por e-mail e vê a nova data e a justificativa na consulta.',
+  respondido: 'Resposta registrada. O cidadão recebe um aviso por e-mail, lê a resposta na consulta e pode recorrer em 10 dias.',
+  'recurso-decidido': 'Decisão do recurso registrada. O cidadão recebe um aviso por e-mail e lê a decisão na consulta.',
 };
 
 function Paragrafos({ texto }: { texto: string }) {

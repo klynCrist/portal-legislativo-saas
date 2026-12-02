@@ -42,6 +42,8 @@ export {
   pedidoDoAviso,
   RESERVA_DO_ENVIO_MINUTOS,
   reservarAvisos,
+  type SolicitacaoDoAviso,
+  solicitacaoDoAviso,
 } from './avisos';
 export {
   type DadosDoArquivo,
@@ -166,6 +168,28 @@ export {
 export { type AvisoDaVitrine, enfileirarAviso, enfileirarNaVitrine } from './fila-de-avisos';
 export type { Resultado, SituacaoDePublicacao } from './gravacao';
 export {
+  CANAL_DA_LGPD,
+  consultarSolicitacao,
+  type DadosDaSolicitacao,
+  PRAZO_DA_LGPD_DIAS,
+  registrarSolicitacao,
+  type SolicitacaoNaConsulta,
+} from './lgpd';
+export {
+  type ErroDaSolicitacao,
+  type FiltrosDaLgpd,
+  iniciarAnaliseDaSolicitacao,
+  listarSolicitacoes,
+  obterSolicitacao,
+  type PrazoDaSolicitacaoNaCaixa,
+  type RespostaDaSolicitacao,
+  responderSolicitacao,
+  resumoDaLgpd,
+  SITUACOES_DA_SOLICITACAO_EM_ABERTO,
+  type SituacaoDaSolicitacaoNaCaixa,
+  SOLICITACOES_POR_PAGINA,
+} from './lgpd-do-painel';
+export {
   MODULOS_NATIVOS,
   type ModuloDoOrgao,
   type ModulosDoOrgao,
@@ -220,11 +244,14 @@ export {
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
 export { criarPapeis, type SenhasDosPapeis } from './papeis';
 export {
+  DECISAO_DA_SOLICITACAO,
   DECISAO_DO_PEDIDO,
   DECISAO_DO_RECURSO,
+  DIREITO_DO_TITULAR,
   FUNCAO_NA_COMISSAO,
   SECOES_DA_TRANSPARENCIA,
   SITUACAO_DA_MANIFESTACAO,
+  SITUACAO_DA_SOLICITACAO,
   SITUACAO_DO_PEDIDO,
   TIPO_DE_MANIFESTACAO,
   tituloDoDocumento,
@@ -264,11 +291,14 @@ export {
 } from './vereadores-do-painel';
 export type {
   CategoriaTransparencia,
+  DecisaoDaSolicitacao,
   DecisaoDoPedido,
   DecisaoDoRecurso,
+  DireitoDoTitular,
   FuncaoComissao,
   ModoDoModulo,
   PrismaClient,
+  SituacaoDaSolicitacao,
   SituacaoDoPedido,
   SituacaoManifestacao,
   StatusContrato,

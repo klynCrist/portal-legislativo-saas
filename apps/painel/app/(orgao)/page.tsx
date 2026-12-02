@@ -1,5 +1,6 @@
 import {
   resumoDaAgenda,
+  resumoDaLgpd,
   resumoDaOuvidoria,
   resumoDasNoticias,
   resumoDaTransparencia,
@@ -14,6 +15,7 @@ import {
   obterMarcaDoOrgao,
   obterModulosNoPainel,
   podeAtenderEsic,
+  podeAtenderLgpd,
   podeAtenderOuvidoria,
   podeEditarDadosDoOrgao,
   rotuloDoPapel,
@@ -33,6 +35,9 @@ interface SecaoDoResumo {
 
 const COR_DO_ALERTA = { vermelho: 'text-red-700', ambar: 'text-amber-700' } as const;
 
+/** Seções com prazo legal correndo: ocupam a linha toda, no alto da página. */
+const PRAZO_LEGAL = new Set(['ouvidoria', 'esic', 'lgpd']);
+
 export default async function InicioDoPainel() {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
   const [marca, modulos] = await Promise.all([obterMarcaDoOrgao(orgaoId), obterModulosNoPainel(orgaoId)]);
@@ -41,9 +46,11 @@ export default async function InicioDoPainel() {
   // Em outro sistema, a seção só aparece enquanto houver registros recebidos pelo portal.
   const atendeOuvidoria = podeAtenderOuvidoria(papel) && modulos.ouvidoria.mostrar;
   const atendeEsic = podeAtenderEsic(papel) && modulos.esic.mostrar;
-  const [ouvidoria, esic, noticias, agenda, documentos, transparencia, vereadores] = await Promise.all([
+  const atendeLgpd = podeAtenderLgpd(papel);
+  const [ouvidoria, esic, lgpd, noticias, agenda, documentos, transparencia, vereadores] = await Promise.all([
     atendeOuvidoria ? resumoDaOuvidoria(orgaoId, diaNoFuso(new Date(), fuso)) : null,
     atendeEsic ? resumoDoEsic(orgaoId, diaNoFuso(new Date(), fuso)) : null,
+    atendeLgpd ? resumoDaLgpd(orgaoId, diaNoFuso(new Date(), fuso)) : null,
     resumoDasNoticias(orgaoId),
     resumoDaAgenda(orgaoId, hoje),
     resumoDosDocumentos(orgaoId),
@@ -97,6 +104,30 @@ export default async function InicioDoPainel() {
                 valor: esic.vencidos,
                 href: '/e-sic?situacao=todos&prazo=vencidos',
                 alerta: esic.vencidos > 0 ? ('vermelho' as const) : undefined,
+              },
+            ],
+          },
+        ]
+      : []),
+    ...(lgpd
+      ? [
+          {
+            id: 'lgpd',
+            titulo: 'LGPD: solicitações do titular',
+            icone: 'escudo' as const,
+            numeros: [
+              { rotulo: 'Em aberto', valor: lgpd.abertas, href: '/lgpd' },
+              {
+                rotulo: 'Vencem em até 5 dias',
+                valor: lgpd.vencendo,
+                href: '/lgpd?prazo=vencendo',
+                alerta: lgpd.vencendo > 0 ? ('ambar' as const) : undefined,
+              },
+              {
+                rotulo: 'Com prazo vencido',
+                valor: lgpd.vencidas,
+                href: '/lgpd?prazo=vencidas',
+                alerta: lgpd.vencidas > 0 ? ('vermelho' as const) : undefined,
               },
             ],
           },
@@ -173,13 +204,13 @@ export default async function InicioDoPainel() {
         ) : null}
       </div>
 
-      {/* Seções lado a lado enquanto couberem; Ouvidoria e e-SIC, com prazo legal correndo, ocupam a linha toda. */}
+      {/* Seções lado a lado enquanto couberem; as de prazo legal (Ouvidoria, e-SIC e LGPD) ocupam a linha toda. */}
       <div className="mt-10 flex flex-wrap gap-6">
         {secoes.map((secao) => (
           <section
             key={secao.id}
             aria-labelledby={`titulo-${secao.id}`}
-            className={`cartao min-w-0 grow p-5 sm:p-6 ${secao.id === 'ouvidoria' || secao.id === 'esic' ? 'basis-full' : 'basis-[26rem]'}`}
+            className={`cartao min-w-0 grow p-5 sm:p-6 ${PRAZO_LEGAL.has(secao.id) ? 'basis-full' : 'basis-[26rem]'}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id={`titulo-${secao.id}`} className="flex items-center gap-3 text-lg font-semibold text-tinta">

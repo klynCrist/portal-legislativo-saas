@@ -21,6 +21,7 @@ import {
   orgaosParaAvisos,
   pedidoDoAviso,
   reservarAvisos,
+  solicitacaoDoAviso,
   type TipoDeAviso,
 } from '@portal/db';
 import { dataHoraNoFuso, diaNoFuso, fusoDaUf } from '@portal/ui';
@@ -37,13 +38,14 @@ export const VALIDADE_DO_AVISO_DIAS = 3;
 const MINUTO = 60_000;
 const ESPERAS_EM_MINUTOS = [1, 5, 15, 60, 180];
 
-/** Avisos que tratam de uma manifestação; os outros (menos o alerta) são de um pedido. */
+/** Avisos de uma manifestação e de uma solicitação do titular; os outros (menos o alerta) tratam de um pedido. */
 const AVISOS_DA_OUVIDORIA: readonly TipoDeAviso[] = [
   'MANIFESTACAO_RECEBIDA',
   'MANIFESTACAO_PRORROGADA',
   'MANIFESTACAO_CONCLUIDA',
   'NOVA_MANIFESTACAO',
 ];
+const AVISOS_DA_LGPD: readonly TipoDeAviso[] = ['SOLICITACAO_RECEBIDA', 'SOLICITACAO_RESPONDIDA', 'NOVA_SOLICITACAO'];
 
 /** Espera antes da próxima tentativa: 1, 5, 15 e 60 minutos, depois de 3 em 3 horas. */
 export function esperaDaTentativa(tentativas: number): number {
@@ -68,7 +70,7 @@ export function contextoDoOrgao(
   },
 ): ContextoDoAviso {
   return {
-    orgao: { nomeOficial: orgao.nomeOficial, email: orgao.email },
+    orgao: { nomeOficial: orgao.nomeOficial, email: orgao.email, encarregadoEmail: orgao.encarregadoEmail },
     portal: orgao.dominio ? `https://${orgao.dominio}` : semBarraNoFim(enderecoNaVitrine(orgao.slug, '/', ambiente.URL_DA_VITRINE)),
     painel: semBarraNoFim(ambiente.BETTER_AUTH_URL),
   };
@@ -105,6 +107,8 @@ async function dadosDoAviso(orgao: OrgaoDoAviso, aviso: AvisoReservado, agora: D
     dados.alerta = { itens: await itensDoAlertaDePrazos(orgao.id, hoje), hoje };
   } else if (aviso.referenciaId && AVISOS_DA_OUVIDORIA.includes(aviso.tipo)) {
     dados.manifestacao = await manifestacaoDoAviso(orgao.id, aviso.referenciaId);
+  } else if (aviso.referenciaId && AVISOS_DA_LGPD.includes(aviso.tipo)) {
+    dados.solicitacao = await solicitacaoDoAviso(orgao.id, aviso.referenciaId);
   } else if (aviso.referenciaId) {
     dados.pedido = await pedidoDoAviso(orgao.id, aviso.referenciaId);
   }

@@ -117,6 +117,7 @@ model Organization {
   pedidos            PedidoDeInformacao[]
   recursos           RecursoDeInformacao[]
   avisos             AvisoEmail[]
+  solicitacoes       SolicitacaoDoTitular[]
 
   @@unique([slug])
   @@map("organization")
@@ -726,6 +727,90 @@ model RecursoDeInformacao {
 }
 
 // =============================================================================
+//  Solicitações do titular (Fase 5d; LGPD, Lei 13.709/2018, art. 18). Mesmo
+//  desenho da Ouvidoria e do e-SIC: o cidadão pede pela vitrine, com protocolo e
+//  chave; a vitrine só insere e só enxerga a solicitação cuja chave apresentou; o
+//  painel responde sem alterar o que o cidadão escreveu. Migration `lgpd`.
+// =============================================================================
+
+/** Direitos do art. 18 que o cidadão pode pedir pelo portal (incisos entre parênteses). */
+enum DireitoDoTitular {
+  /// Saber se a Câmara trata os seus dados e ter acesso a eles (I e II).
+  CONFIRMACAO_E_ACESSO
+  /// Corrigir dados incompletos, inexatos ou desatualizados (III).
+  CORRECAO
+  /// Anonimizar, bloquear ou eliminar dados desnecessários, excessivos ou tratados em
+  /// desconformidade, ou tratados com o consentimento (IV e VI).
+  ELIMINACAO
+  /// Levar os dados a outro fornecedor de serviço (V).
+  PORTABILIDADE
+  /// Saber com quem a Câmara compartilhou os dados (VII).
+  COMPARTILHAMENTO
+  /// Saber o que acontece se não consentir, ou revogar o consentimento (VIII e IX).
+  CONSENTIMENTO
+  /// Opor-se a um tratamento feito sem consentimento (§ 2º).
+  OPOSICAO
+}
+
+enum SituacaoDaSolicitacao {
+  RECEBIDA
+  EM_ANALISE
+  RESPONDIDA
+}
+
+/** Resposta à solicitação (art. 18, § 4º, e art. 19). */
+enum DecisaoDaSolicitacao {
+  ATENDIDA
+  PARCIALMENTE_ATENDIDA
+  NEGADA
+  /// A Câmara não tem dados dessa pessoa.
+  SEM_DADOS
+  /// A Câmara não é a controladora desses dados (e indica quem é, se souber).
+  NAO_E_CONTROLADORA
+}
+
+model SolicitacaoDoTitular {
+  id              String                @id @default(cuid())
+  orgaoId         String                @map("orgao_id")
+  /// Ano (no fuso do órgão) e número do protocolo `LGPD-{ano}-{número}`.
+  ano             Int
+  numero          Int
+  situacao        SituacaoDaSolicitacao @default(RECEBIDA)
+  direito         DireitoDoTitular
+  /// Identificação mínima: com ela a Câmara localiza os dados e responde.
+  nome            String
+  email           String
+  telefone        String?
+  /// Que dados e que pedido, nas palavras do titular.
+  descricao       String
+  /// SHA-256 da chave de consulta, que o cidadão recebe uma vez só.
+  chaveHash       String                @unique @map("chave_hash")
+  /// IP de quem enviou (Marco Civil, art. 15).
+  ip              String?
+  recebidaEm      DateTime              @default(now()) @map("recebida_em")
+  /// 15 dias corridos (art. 19, II).
+  prazo           DateTime              @db.Date
+  responsavelId   String?               @map("responsavel_id")
+  responsavelNome String?               @map("responsavel_nome")
+  decisao         DecisaoDaSolicitacao?
+  resposta        String?
+  /// PDF anexado à resposta (ex.: a cópia dos dados), do mesmo órgão.
+  arquivoId       String?               @map("arquivo_id")
+  respondidaEm    DateTime?             @map("respondida_em")
+  atualizadaEm    DateTime              @updatedAt @map("atualizada_em")
+
+  orgao   Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  /// NoAction, como nos documentos: arquivo em uso não é apagado.
+  arquivo Arquivo?     @relation(fields: [arquivoId], references: [id], onDelete: NoAction)
+
+  @@unique([orgaoId, ano, numero])
+  @@index([orgaoId, situacao, prazo])
+  @@index([orgaoId, recebidaEm])
+  @@index([arquivoId])
+  @@map("solicitacao_titular")
+}
+
+// =============================================================================
 //  Avisos por e-mail (Fase 5c). Fila gravada na mesma transação do atendimento
 //  (vitrine ou painel) e enviada pelo painel. Destinatários e texto saem do
 //  registro na hora do envio: a fila não copia nome, e-mail nem texto do cidadão.
@@ -747,6 +832,10 @@ enum TipoDeAviso {
   NOVO_PEDIDO
   NOVO_RECURSO
   ALERTA_DE_PRAZOS
+  /// Solicitações do titular (Fase 5d): ao cidadão e a quem atende (e ao encarregado).
+  SOLICITACAO_RECEBIDA
+  SOLICITACAO_RESPONDIDA
+  NOVA_SOLICITACAO
 }
 
 model AvisoEmail {
@@ -843,6 +932,7 @@ model Arquivo {
   itensTransparencia ItemTransparencia[]
   pedidos            PedidoDeInformacao[]
   recursos           RecursoDeInformacao[]
+  solicitacoes       SolicitacaoDoTitular[]
 
   @@index([orgaoId, criadoEm])
   @@map("arquivo")

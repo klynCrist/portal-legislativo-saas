@@ -3,13 +3,60 @@
  */
 import type {
   CategoriaTransparencia,
+  DecisaoDaSolicitacao,
   DecisaoDoPedido,
   DecisaoDoRecurso,
+  DireitoDoTitular,
   FuncaoComissao,
+  SituacaoDaSolicitacao,
   SituacaoDoPedido,
   SituacaoManifestacao,
   TipoManifestacao,
 } from './generated/prisma/client';
+
+/** Direitos do titular (LGPD, art. 18), na ordem do formulário da vitrine. */
+export const DIREITO_DO_TITULAR: Record<DireitoDoTitular, { rotulo: string; descricao: string }> = {
+  CONFIRMACAO_E_ACESSO: {
+    rotulo: 'Confirmar e acessar meus dados',
+    descricao: 'Saber se a Câmara trata dados seus e receber uma cópia deles (art. 18, I e II).',
+  },
+  CORRECAO: { rotulo: 'Corrigir dados', descricao: 'Corrigir dados incompletos, errados ou desatualizados (art. 18, III).' },
+  ELIMINACAO: {
+    rotulo: 'Anonimizar, bloquear ou eliminar dados',
+    descricao: 'Dados desnecessários, excessivos ou tratados fora da lei, ou tratados com o seu consentimento (art. 18, IV e VI).',
+  },
+  PORTABILIDADE: { rotulo: 'Portabilidade', descricao: 'Receber os dados num formato para levar a outro serviço (art. 18, V).' },
+  COMPARTILHAMENTO: {
+    rotulo: 'Saber com quem os dados foram compartilhados',
+    descricao: 'Quais órgãos e entidades receberam os seus dados (art. 18, VII).',
+  },
+  CONSENTIMENTO: {
+    rotulo: 'Consentimento',
+    descricao: 'Saber o que acontece se não consentir, ou revogar um consentimento dado (art. 18, VIII e IX).',
+  },
+  OPOSICAO: {
+    rotulo: 'Opor-me a um tratamento',
+    descricao: 'Contestar um tratamento feito sem o seu consentimento que não siga a lei (art. 18, § 2º).',
+  },
+};
+
+export const SITUACAO_DA_SOLICITACAO: Record<SituacaoDaSolicitacao, string> = {
+  RECEBIDA: 'Recebida',
+  EM_ANALISE: 'Em análise',
+  RESPONDIDA: 'Respondida',
+};
+
+/** Respostas à solicitação (art. 18, § 4º, e art. 19), na ordem do formulário do painel. */
+export const DECISAO_DA_SOLICITACAO: Record<DecisaoDaSolicitacao, { rotulo: string; descricao: string }> = {
+  ATENDIDA: { rotulo: 'Atendida', descricao: 'O pedido foi atendido: a resposta (ou o PDF) traz os dados ou diz o que foi feito.' },
+  PARCIALMENTE_ATENDIDA: { rotulo: 'Atendida em parte', descricao: 'Parte do pedido foi atendida; a resposta explica o resto.' },
+  NEGADA: { rotulo: 'Negada', descricao: 'O pedido não pode ser atendido: a resposta dá as razões de fato e de direito.' },
+  SEM_DADOS: { rotulo: 'Sem dados da pessoa', descricao: 'A Câmara não tem dados pessoais desta pessoa.' },
+  NAO_E_CONTROLADORA: {
+    rotulo: 'A Câmara não é a controladora',
+    descricao: 'Os dados são de outro órgão ou entidade: a resposta indica quem, se a Câmara souber.',
+  },
+};
 
 export const SITUACAO_DO_PEDIDO: Record<SituacaoDoPedido, string> = {
   RECEBIDO: 'Recebido',

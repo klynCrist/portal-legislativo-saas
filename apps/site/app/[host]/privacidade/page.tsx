@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { exigirOrgao } from '@/lib/orgao';
 
@@ -100,8 +101,23 @@ export default async function Privacidade({ params }: PaginaProps) {
           </h2>
           <p className="mt-4">
             Pela LGPD (art. 18), você pode pedir a confirmação de que seus dados são tratados, o acesso a eles, a correção, a
-            anonimização ou a eliminação, entre outros direitos.
+            anonimização ou a eliminação, entre outros direitos. O pedido é sem custo, e a resposta sai em até 15 dias.
           </p>
+          <p className="mt-5">
+            <Link href="/privacidade/solicitacao" className="botao botao-primario">
+              Fazer uma solicitação sobre seus dados
+            </Link>
+          </p>
+          <ul className={LISTA}>
+            <li>
+              Na solicitação, a Câmara recebe o nome, o e-mail, o telefone (se informado) e o que você pede. Esses dados servem
+              só para localizar os seus dados e responder (LGPD, art. 7º, II); o IP de quem envia fica como registro de acesso.
+            </li>
+            <li>
+              Você recebe a confirmação, com o protocolo e a chave de consulta, e um aviso quando houver resposta. O texto da
+              resposta fica só na consulta.
+            </li>
+          </ul>
         </section>
 
         <section aria-labelledby="titulo-encarregado" className="cartao p-6 sm:p-7">

@@ -62,6 +62,12 @@ export const MENU_PRINCIPAL: ItemDeMenu[] = [
 export const PAGINAS_INSTITUCIONAIS: ItemDeMenu[] = [
   { href: '/acessibilidade', rotulo: 'Acessibilidade', palavrasChave: 'libras vlibras alto contraste tamanho da fonte atalhos teclado emag' },
   { href: '/privacidade', rotulo: 'Privacidade e proteção de dados', palavrasChave: 'lgpd dados pessoais cookies encarregado' },
+  {
+    href: '/privacidade/solicitacao',
+    rotulo: 'Solicitação sobre seus dados (LGPD)',
+    palavrasChave:
+      'lgpd titular direitos acesso aos dados correção eliminação exclusão portabilidade consentimento revogação oposição encarregado',
+  },
   { href: '/mapa-do-site', rotulo: 'Mapa do site', palavrasChave: 'todas as páginas' },
   { href: '/busca', rotulo: 'Busca', palavrasChave: 'pesquisa pesquisar procurar' },
 ];

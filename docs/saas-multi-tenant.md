@@ -1,11 +1,10 @@
 # Plano: SaaS de portais para Câmaras Municipais
 
-> Status: **Fases 0 a 4 implementadas; Fase 5 em andamento** (Fase 4: papel só de
-> leitura para a vitrine, auditoria e notícias no painel; mídia; agenda, documentos e
-> transparência com PDF; vereadores, Mesa Diretora, comissões e dados do órgão. 5a
-> feita: Ouvidoria nativa, do envio pelo cidadão à resposta no painel. 5b feita: e-SIC
-> nativo, com recurso e relatório público. 5c feita: avisos por e-mail, alerta de
-> prazos e módulos por contrato).
+> Status: **Fases 0 a 5 implementadas** (Fase 4: papel só de leitura para a vitrine,
+> auditoria e notícias no painel; mídia; agenda, documentos e transparência com PDF;
+> vereadores, Mesa Diretora, comissões e dados do órgão. Fase 5: Ouvidoria e e-SIC
+> nativos, com recurso e relatório público; avisos por e-mail, alerta de prazos e
+> módulos por contrato; solicitações do titular da LGPD).
 > Código em
 > github.com/klynCrist/portal-legislativo-saas, com CI verde. Documento vivo:
 > atualize "Decisões" e "Perguntas em aberto" conforme forem fechadas.
@@ -329,6 +328,25 @@ Outros pacotes surgem quando houver código de fato compartilhado.
     o caminho até lá no lugar do formulário e recusa o envio direto; a consulta continua
     para os protocolos já registrados, e o painel mantém a caixa enquanto houver registros
     recebidos pelo portal. A mudança vai para o histórico do órgão.
+- *Feito na 5d (solicitações do titular, LGPD art. 18):*
+  - Na vitrine, em `/privacidade/solicitacao` (ligada no rodapé, no mapa do site, na
+    busca e na página de privacidade): o direito pedido (confirmação e acesso,
+    correção, anonimização ou eliminação, portabilidade, compartilhamentos,
+    consentimento, oposição), nome, e-mail, telefone opcional e a descrição. Sem CPF:
+    coleta mínima, como no VG. Protocolo `LGPD-{ano}-{número}` e chave de consulta como
+    na Ouvidoria e no e-SIC; consulta em `/privacidade/solicitacao/consulta`.
+  - Prazo de 15 dias corridos para todos os direitos (art. 19, II), sem prorrogação: a
+    lei não prevê, e o art. 18, § 5º, deixa os demais prazos para regulamento (§14).
+  - No painel, a caixa "LGPD" (responsável e administradores, `podeAtenderLgpd`, até
+    existir o papel de encarregado): análise e resposta com a decisão (atendida, em
+    parte, negada, sem dados, a Câmara não é a controladora), texto e PDF opcional (ex.:
+    a cópia dos dados). A tela lembra de confirmar a identidade antes de entregar ou
+    alterar dados; a consulta orienta a peticionar à ANPD (art. 18, § 1º).
+  - Mesmo desenho de papéis da Ouvidoria e do e-SIC. Avisos: confirmação com a chave e
+    aviso de resposta ao titular; solicitação nova a quem atende e ao e-mail do
+    encarregado (art. 41, § 2º, I). Os prazos da LGPD entram no alerta diário.
+  - `npm run auth:admin` cria a administradora de teste da Câmara de Teste (só em
+    desenvolvimento); rodar de novo desliga a verificação em duas etapas dela.
 
 ## 7. Templates, construtor e acessibilidade (eMAG)
 
@@ -483,7 +501,7 @@ referência (10 models, dados fictícios), não a fonte do SaaS.
 | 2. Acesso e Super Admin *(feito)* | Better Auth (`organization`, `admin`, `twoFactor`), login, cadastro só por convite, 2FA obrigatório para admins, seletor de órgão, white-label; Super Admin: implantar órgão, convidar admin, status do contrato. Ficam para depois: módulos por contrato (Fase 5, quando existirem), impersonação e auditoria das ações do Super Admin (Fase 4) | A WWS implanta um órgão de teste e o admin dele entra no painel |
 | 3. Vitrine *(feito)* | **3a (feita):** casca do Template Câmara v1 (atalhos, barra de acessibilidade, cabeçalho, rodapé, VLibras, aviso de cookies), tema por órgão com contraste garantido, páginas início, sobre, acessibilidade, privacidade e mapa do site. **3b (feita):** notícias (lista paginada e página da notícia; rascunho e agendada não aparecem), vereadores, mesa diretora (cargos em texto livre, cada regimento tem a sua composição) e comissões, com dados de exemplo no seed. **3c (feita):** agenda (calendário do mês no fuso do órgão, eventos de vários dias, transmissão), documentos legislativos (tipos de cada Câmara, filtros por tipo, ano e número ou palavra, endereço permanente `/documentos/{tipo}/{ano}/{numero}`), transparência (links e arquivos por seção, com formato e tamanho) e busca sem acentos em todo o conteúdo público (atalho 3 do eMAG no cabeçalho). Links e arquivos do seed apontam para endereços `.test` fictícios até a mídia da Fase 4 | Duas vitrines lado a lado, cada uma com identidade própria |
 | 4. Conteúdo no painel *(feito)* | **4a (feita):** papel `portal_vitrine` só de leitura, auditoria (na mesma transação da alteração, só inserção, com IP; inclui as ações do Super Admin) e tela de histórico para responsável e administradores; menu do Painel do Órgão; notícias (rascunho, publicação, agendamento, arquivo, exclusão com a notícia guardada no histórico) e categorias; `npm run auth:membro` cria uma conta de teste. **4b (feita):** pacote `@portal/arquivos` (armazenamento em disco atrás de uma interface, pronta para S3/R2; tipo conferido pelo conteúdo; SVG recusado), tabela `arquivo` com RLS (o painel só insere e lê, a vitrine só lê), imagens recodificadas com o `sharp` sem metadados (tira a localização de GPS das fotos) e com versões WebP de 480, 960 e 1600 px para o `srcset`, foto da notícia com descrição obrigatória e crédito, prévia no painel por rota com sessão e arquivos na vitrine em `/arquivos/{chave}/{nome}` (chave aleatória de 128 bits, cache imutável). Arquivo sem uso fica guardado por enquanto: a limpeza periódica entra na Fase 7. **4c (feita):** agenda (eventos com início e término no fuso do órgão, tipo com sugestões, transmissão só em https, lista de próximos e passados), documentos legislativos (número e ano únicos por tipo, ementa, data, situação e autoria; texto integral em PDF enviado ou link externo, com o formato e o tamanho do conteúdo migrado mantidos enquanto o link não muda) e seus tipos (renomear não muda o endereço permanente; tipo com documentos não é excluído), transparência (seções, referência, data, ordem; PDF ou link) e resumo de tudo na página inicial do painel. PDF de até 20 MB, conferido pelo conteúdo; arquivo em uso não pode ser apagado (chave estrangeira sem ação). Publicar e tirar do ar ficam no histórico. **4d (feita):** vereadores (foto enviada no lugar da foto do conteúdo migrado, decorativa porque o nome aparece ao lado; biografia e contato do gabinete; em exercício ou fora do mandato), Mesa Diretora (cargo em texto livre, um por vereador, só em exercício), comissões (membros com função, na ordem presidente, vice, relator e membros; renomear não muda o identificador) e dados do órgão (contatos, atendimento, redes oficiais conferidas pelo domínio de cada rede, texto "Sobre" e encarregado de dados) só para responsável e administradores. No banco, o painel só altera essas colunas de `orgao_config` (permissão por coluna): identidade e tema ficam com o Super Admin. Texto das notícias em parágrafos, como em VG; editor rico com HTML sanitizado fica para depois. Sem cache na vitrine por enquanto (§3.5) | Publicação no painel aparece na vitrine |
-| 5. Ouvidoria e e-SIC *(em andamento)* | **5a (feita):** Ouvidoria nativa: formulário e consulta por protocolo e chave na vitrine, caixa de entrada e atendimento no painel (análise, prorrogação, resposta e arquivamento), prazos da Lei 13.460 e histórico (§6). **5b (feita):** e-SIC nativo (LAI): pedido identificado e sem motivo, 20 dias mais 10, resposta com a decisão e PDF, recurso em 10 dias decidido em 5 e relatório público por ano (§6). **5c (feita):** avisos por e-mail ao cidadão (com a chave na confirmação) e a quem atende, alerta diário de prazos e módulos por contrato (no portal ou em outro sistema, como o Fala.BR), com a fila no banco e o envio no painel (§6). **5d:** solicitações do titular (LGPD, art. 18). | Ciclo completo: cidadão envia, servidor responde no prazo |
+| 5. Ouvidoria e e-SIC *(feito)* | **5a (feita):** Ouvidoria nativa: formulário e consulta por protocolo e chave na vitrine, caixa de entrada e atendimento no painel (análise, prorrogação, resposta e arquivamento), prazos da Lei 13.460 e histórico (§6). **5b (feita):** e-SIC nativo (LAI): pedido identificado e sem motivo, 20 dias mais 10, resposta com a decisão e PDF, recurso em 10 dias decidido em 5 e relatório público por ano (§6). **5c (feita):** avisos por e-mail ao cidadão (com a chave na confirmação) e a quem atende, alerta diário de prazos e módulos por contrato (no portal ou em outro sistema, como o Fala.BR), com a fila no banco e o envio no painel (§6). **5d (feita):** solicitações do titular (LGPD, art. 18): pedido identificado com o direito do art. 18, protocolo e chave, resposta em 15 dias com a decisão e PDF, aviso ao encarregado, e `npm run auth:admin` para testar as telas de administrador (§6). | Ciclo completo: cidadão envia, servidor responde no prazo |
 | 6. Construtor e templates | Puck restrito, `packages/blocos`, páginas iniciais copiadas na implantação, contraste validado, axe no CI | Uma Câmara monta a home sem tocar em código |
 | 7. Domínios e operação | Domínios da plataforma e das vitrines registrados, domínio próprio com TLS, Turnstile multi-domínio, suspensão de contrato (30 dias, avisos a cada 10 dias com registro), kit de migração, `exportar-orgao`, Sentry, runbook | **Câmara piloto no ar** |
 
@@ -502,8 +520,10 @@ de transparência, storage S3/R2, PNCP, Diário Oficial, prefeituras.
    Quando o volume crescer (acervo migrado), avaliar busca textual do Postgres em
    português (`tsvector` com índice), com plurais e ordem por relevância.
 5. **LGPD:** contas de usuário e acesso de suporte da WWS a dados pessoais
-   (manifestações, pedidos e-SIC). Provável: a Câmara como controladora e a WWS
-   como operadora, com contrato (DPA). Validar com o encarregado.
+   (manifestações, pedidos e-SIC, solicitações do titular). Provável: a Câmara como
+   controladora e a WWS como operadora, com contrato (DPA). Validar com o encarregado,
+   junto com o prazo das solicitações do titular (hoje 15 dias para todos os direitos,
+   sem prorrogação) e se a confirmação de identidade precisa de documento.
 6. **Contrato (revisão jurídica):** SLA, cláusula de suspensão (30 dias e avisos)
    alinhada à Lei 14.133, devolução e eliminação de dados no fim do contrato,
    responsabilidade pelo conteúdo publicado.

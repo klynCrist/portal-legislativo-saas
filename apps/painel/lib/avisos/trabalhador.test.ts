@@ -15,7 +15,7 @@ describe('envio dos avisos', () => {
 
   it('links: domínio próprio verificado ou o endereço padrão da vitrine, e o painel', () => {
     const ambiente = { URL_DA_VITRINE: 'https://{slug}.vitrines.test/', BETTER_AUTH_URL: 'https://painel.test/' };
-    const orgao = { id: 'o', slug: 'camara-x', nomeOficial: 'Câmara X', uf: 'MT', email: null, dominio: null };
+    const orgao = { id: 'o', slug: 'camara-x', nomeOficial: 'Câmara X', uf: 'MT', email: null, encarregadoEmail: null, dominio: null };
     expect(contextoDoOrgao(orgao, ambiente)).toMatchObject({ portal: 'https://camara-x.vitrines.test', painel: 'https://painel.test' });
     expect(contextoDoOrgao({ ...orgao, dominio: 'camarax.mt.leg.br' }, ambiente).portal).toBe('https://camarax.mt.leg.br');
     expect(contextoDoOrgao(orgao, {})).toMatchObject({ portal: null, painel: null });

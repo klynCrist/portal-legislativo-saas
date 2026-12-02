@@ -1,4 +1,4 @@
-import type { ItemDoAlerta, ManifestacaoDoAviso, PedidoDoAviso } from '@portal/db';
+import type { ItemDoAlerta, ManifestacaoDoAviso, PedidoDoAviso, SolicitacaoDoAviso } from '@portal/db';
 import { describe, expect, it } from 'vitest';
 import { type ContextoDoAviso, montarAviso } from './mensagens';
 
@@ -137,7 +137,7 @@ describe('avisos a quem atende', () => {
     );
     expect(montagem.ok).toBe(true);
     if (!montagem.ok) return;
-    expect(montagem.email.assunto).toBe('Prazos da Ouvidoria e do e-SIC: 1 vencido, 2 vencem em até 5 dias');
+    expect(montagem.email.assunto).toBe('Prazos do atendimento ao cidadão: 1 vencido, 2 vencem em até 5 dias');
     expect(montagem.email.texto).toContain('- OUV-2026-000001 (Ouvidoria): venceu em 20/11/2026. Responsável: Ana Admin.');
     expect(montagem.email.texto).toContain('- SIC-2026-000007 (recurso no e-SIC): decidir até 26/11/2026 (hoje). Sem responsável.');
     expect(montagem.email.texto).toContain('vence em 28/11/2026 (em 2 dias)');
@@ -145,6 +145,75 @@ describe('avisos a quem atende', () => {
     expect(
       montarAviso({ tipo: 'ALERTA_DE_PRAZOS', segredo: null, atendentes: ATENDENTES, alerta: { itens: [], hoje: dia('2026-11-26') } }, CONTEXTO).ok,
     ).toBe(false);
+  });
+});
+
+const SOLICITACAO: SolicitacaoDoAviso = {
+  id: 'sol-1',
+  ano: 2026,
+  numero: 4,
+  protocolo: 'LGPD-2026-000004',
+  situacao: 'RECEBIDA',
+  direito: 'CONFIRMACAO_E_ACESSO',
+  nome: 'Rita Titular',
+  email: 'rita@titular.test',
+  prazo: dia('2026-12-11'),
+  decisao: null,
+};
+
+describe('avisos da LGPD', () => {
+  it('a confirmação leva protocolo, chave, prazo e o aviso de que a identidade pode ser conferida', () => {
+    const montagem = montarAviso({ tipo: 'SOLICITACAO_RECEBIDA', segredo: 'CHAVE-DA-RITA', solicitacao: SOLICITACAO }, CONTEXTO);
+    expect(montagem.ok).toBe(true);
+    if (!montagem.ok) return;
+    expect(montagem.email.para).toEqual(['rita@titular.test']);
+    expect(montagem.email.assunto).toBe('Solicitação sobre seus dados recebida: LGPD-2026-000004');
+    expect(montagem.email.texto).toContain('Chave de consulta: CHAVE-DA-RITA');
+    expect(montagem.email.texto).toContain('Prazo para a resposta: 11/12/2026 (Lei 13.709/2018, art. 19)');
+    expect(montagem.email.texto).toContain('https://camara-teste.vitrines.test/privacidade/solicitacao/consulta');
+    expect(montagem.email.texto).toContain('confirme a sua identidade');
+  });
+
+  it('a resposta só avisa e lembra da ANPD; antes de respondida, não sai', () => {
+    expect(montarAviso({ tipo: 'SOLICITACAO_RESPONDIDA', segredo: null, solicitacao: SOLICITACAO }, CONTEXTO).ok).toBe(false);
+    const respondida = montarAviso(
+      { tipo: 'SOLICITACAO_RESPONDIDA', segredo: null, solicitacao: { ...SOLICITACAO, situacao: 'RESPONDIDA', decisao: 'ATENDIDA' } },
+      CONTEXTO,
+    );
+    expect(respondida.ok && respondida.email.texto).toContain('Autoridade Nacional de Proteção de Dados');
+    expect(respondida.ok && respondida.email.texto).not.toContain('Chave de consulta');
+  });
+
+  it('solicitação nova vai a quem atende e ao encarregado, sem repetir endereço', () => {
+    const montagem = montarAviso(
+      { tipo: 'NOVA_SOLICITACAO', segredo: null, solicitacao: SOLICITACAO, atendentes: ATENDENTES },
+      { ...CONTEXTO, orgao: { ...CONTEXTO.orgao, encarregadoEmail: 'Ana@Camara.test' } },
+    );
+    expect(montagem.ok && montagem.email.para).toEqual(['ana@camara.test', 'bruno@camara.test']);
+    const comEncarregado = montarAviso(
+      { tipo: 'NOVA_SOLICITACAO', segredo: null, solicitacao: SOLICITACAO, atendentes: [] },
+      { ...CONTEXTO, orgao: { ...CONTEXTO.orgao, encarregadoEmail: 'dpo@camara.test' } },
+    );
+    expect(comEncarregado.ok && comEncarregado.email.para).toEqual(['dpo@camara.test']);
+    expect(comEncarregado.ok && comEncarregado.email.texto).toContain('https://painel.test/lgpd/sol-1');
+    expect(comEncarregado.ok && comEncarregado.email.texto).not.toContain('Rita');
+  });
+
+  it('o alerta de prazos aponta a solicitação na caixa da LGPD', () => {
+    const montagem = montarAviso(
+      {
+        tipo: 'ALERTA_DE_PRAZOS',
+        segredo: null,
+        atendentes: ATENDENTES,
+        alerta: {
+          itens: [{ modulo: 'lgpd', id: 'sol-1', protocolo: 'LGPD-2026-000004', prazo: dia('2026-11-27'), responsavelNome: null }],
+          hoje: dia('2026-11-26'),
+        },
+      },
+      CONTEXTO,
+    );
+    expect(montagem.ok && montagem.email.texto).toContain('- LGPD-2026-000004 (LGPD): vence em 27/11/2026 (amanhã).');
+    expect(montagem.ok && montagem.email.texto).toContain('https://painel.test/lgpd/sol-1');
   });
 });
 

@@ -6,6 +6,7 @@ import {
   obterMarcaDoOrgao,
   obterModulosNoPainel,
   podeAtenderEsic,
+  podeAtenderLgpd,
   podeAtenderOuvidoria,
   podeEditarDadosDoOrgao,
   podeVerHistorico,
@@ -31,6 +32,7 @@ export default async function LayoutDoOrgao({ children }: Readonly<{ children: R
     { href: '/comissoes', rotulo: 'Comissões' },
     ...(podeAtenderOuvidoria(papel) && modulos.ouvidoria.mostrar ? [{ href: '/ouvidoria', rotulo: 'Ouvidoria' }] : []),
     ...(podeAtenderEsic(papel) && modulos.esic.mostrar ? [{ href: '/e-sic', rotulo: 'e-SIC' }] : []),
+    ...(podeAtenderLgpd(papel) ? [{ href: '/lgpd', rotulo: 'LGPD' }] : []),
     ...(podeEditarDadosDoOrgao(papel) ? [{ href: '/dados-do-orgao', rotulo: 'Dados do órgão' }] : []),
     ...(podeVerHistorico(papel) ? [{ href: '/historico', rotulo: 'Histórico' }] : []),
   ];

@@ -21,6 +21,7 @@
     "auth:schema": "npm run schema -w @portal/auth",
     "auth:superadmin": "npm run superadmin -w @portal/auth",
     "auth:membro": "npm run membro -w @portal/auth",
+    "auth:admin": "npm run admin -w @portal/auth",
     "postinstall": "npm run generate -w @portal/db"
   },
   "devDependencies": {

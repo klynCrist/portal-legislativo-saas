@@ -60,6 +60,7 @@ npm run db:migrate
 npm run db:seed
 npm run auth:superadmin
 npm run auth:membro
+npm run auth:admin
 ```
 
 O banco local cria ou atualiza os papéis do PostgreSQL toda vez que sobe. Depois
@@ -81,7 +82,10 @@ npm run dev
   Câmara de Teste; a publicação aparece na vitrine na hora. Fotos e PDFs ficam em
   `.arquivos/`, na raiz do projeto (`ARQUIVOS_DIR` nos `.env` dos dois apps).
   Responsável e administradores veem também o histórico (auditoria), os dados do
-  órgão (contatos, redes, texto "Sobre" e encarregado de dados), a Ouvidoria e o e-SIC.
+  órgão (contatos, redes, texto "Sobre" e encarregado de dados), a Ouvidoria, o e-SIC e
+  a LGPD: para isso, entre com a conta de administradora (`npm run auth:admin`). O
+  primeiro login pede para ativar a verificação em duas etapas; se perder o aplicativo,
+  rode o comando de novo, que ele desliga o 2FA dessa conta.
 - **Ouvidoria:** na vitrine, <http://camara-teste.localhost:3001/ouvidoria> recebe a
   manifestação e mostra o protocolo e a chave de consulta (uma vez só); a consulta fica
   em `/ouvidoria/consulta`. No painel, responsável e administradores atendem em
@@ -91,6 +95,11 @@ npm run dev
   informação, com protocolo e chave). Em `/e-sic/consulta` o cidadão lê a resposta e
   recorre; em `/e-sic/relatorio` fica o relatório público por ano. No painel,
   responsável e administradores respondem, prorrogam e decidem o recurso em "e-SIC".
+- **Solicitações sobre dados pessoais (LGPD):** na vitrine,
+  <http://camara-teste.localhost:3001/privacidade/solicitacao> (também no rodapé) recebe o
+  pedido do titular com protocolo e chave; a consulta fica em
+  `/privacidade/solicitacao/consulta`. No painel, responsável e administradores respondem
+  em "LGPD", com PDF opcional.
 - **Avisos por e-mail:** com `ENVIAR_AVISOS=sim` no `.env` do painel, ele envia a fila a
   cada minuto (confirmação com a chave e avisos ao cidadão; nova manifestação, novo
   pedido e alerta de prazos a quem atende). Sem `SMTP_URL`, cada e-mail vira um arquivo
@@ -126,6 +135,7 @@ npm run dev
 | `npm run auth:schema` | Regera as tabelas do Better Auth no schema do Prisma |
 | `npm run auth:superadmin` | Cria ou promove um super admin (dados no `packages/auth/.env`) |
 | `npm run auth:membro` | Conta de teste vinculada a um órgão do seed (só desenvolvimento) |
+| `npm run auth:admin` | Administradora de teste do mesmo órgão; rodar de novo desliga o 2FA dela (só desenvolvimento) |
 
 ## Docker
 

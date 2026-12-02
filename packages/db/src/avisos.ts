@@ -11,12 +11,20 @@ import { CANAL_DO_ESIC } from './esic';
 import { SITUACOES_DO_PEDIDO_EM_ABERTO } from './esic-do-painel';
 import { instanteEmUtc } from './fila-de-avisos';
 import type { TipoDeAviso } from './generated/prisma/client';
+import { CANAL_DA_LGPD } from './lgpd';
+import { SITUACOES_DA_SOLICITACAO_EM_ABERTO } from './lgpd-do-painel';
 import { comOrgao } from './orgao';
 import { CANAL_DA_OUVIDORIA } from './ouvidoria';
 import { DIAS_DE_ALERTA, SITUACOES_EM_ABERTO } from './ouvidoria-do-painel';
 
 /** Avisos para quem atende no órgão; os outros vão para o cidadão. */
-export const AVISOS_PARA_QUEM_ATENDE: readonly TipoDeAviso[] = ['NOVA_MANIFESTACAO', 'NOVO_PEDIDO', 'NOVO_RECURSO', 'ALERTA_DE_PRAZOS'];
+export const AVISOS_PARA_QUEM_ATENDE: readonly TipoDeAviso[] = [
+  'NOVA_MANIFESTACAO',
+  'NOVO_PEDIDO',
+  'NOVO_RECURSO',
+  'NOVA_SOLICITACAO',
+  'ALERTA_DE_PRAZOS',
+];
 
 /** Se o envio cair no meio, outra tentativa pega o aviso depois desse prazo. */
 export const RESERVA_DO_ENVIO_MINUTOS = 10;
@@ -124,6 +132,8 @@ export interface OrgaoDoAviso {
   uf: string;
   /** E-mail público do órgão: vai como "responder para" nos avisos ao cidadão. */
   email: string | null;
+  /** Encarregado de dados (LGPD, art. 41): também recebe o aviso de solicitação nova. */
+  encarregadoEmail: string | null;
   /** Domínio próprio canônico e verificado; sem ele, o endereço padrão da vitrine. */
   dominio: string | null;
 }
@@ -133,7 +143,10 @@ export async function orgaoDoAviso(orgaoId: string): Promise<OrgaoDoAviso | null
   const [organizacao, config, dominio] = await Promise.all([
     prisma.organization.findUnique({ where: { id: orgaoId }, select: { slug: true } }),
     comOrgao(orgaoId, (tx) =>
-      tx.orgaoConfig.findUnique({ where: { orgaoId }, select: { nomeOficial: true, uf: true, email: true } }),
+      tx.orgaoConfig.findUnique({
+        where: { orgaoId },
+        select: { nomeOficial: true, uf: true, email: true, encarregadoEmail: true },
+      }),
     ),
     prisma.dominio.findFirst({
       where: { orgaoId, canonico: true, verificadoEm: { not: null } },
@@ -201,11 +214,23 @@ export async function pedidoDoAviso(orgaoId: string, id: string) {
 
 export type PedidoDoAviso = NonNullable<Awaited<ReturnType<typeof pedidoDoAviso>>>;
 
+export async function solicitacaoDoAviso(orgaoId: string, id: string) {
+  const solicitacao = await comOrgao(orgaoId, (tx) =>
+    tx.solicitacaoDoTitular.findFirst({
+      where: { id },
+      select: { id: true, ano: true, numero: true, situacao: true, direito: true, nome: true, email: true, prazo: true, decisao: true },
+    }),
+  );
+  return solicitacao ? { ...solicitacao, protocolo: formatarProtocolo(solicitacao.ano, solicitacao.numero, CANAL_DA_LGPD) } : null;
+}
+
+export type SolicitacaoDoAviso = NonNullable<Awaited<ReturnType<typeof solicitacaoDoAviso>>>;
+
 // --- Alerta de prazos -------------------------------------------------------------
 
 export interface ItemDoAlerta {
-  modulo: 'ouvidoria' | 'esic' | 'recurso';
-  /** Para o link no painel: a manifestação ou o pedido. */
+  modulo: 'ouvidoria' | 'esic' | 'recurso' | 'lgpd';
+  /** Para o link no painel: a manifestação, o pedido ou a solicitação. */
   id: string;
   protocolo: string;
   prazo: Date;
@@ -214,12 +239,12 @@ export interface ItemDoAlerta {
 
 /**
  * O que vence até `hoje` + DIAS_DE_ALERTA ou já venceu (`hoje` é a data no fuso do
- * órgão): manifestações e pedidos em aberto e recursos sem decisão, do prazo mais
- * curto para o mais longo.
+ * órgão): manifestações, pedidos e solicitações do titular em aberto e recursos sem
+ * decisão, do prazo mais curto para o mais longo.
  */
 export async function itensDoAlertaDePrazos(orgaoId: string, hoje: Date): Promise<ItemDoAlerta[]> {
   const limite = somarDias(hoje, DIAS_DE_ALERTA);
-  const [manifestacoes, pedidos, recursos] = await comOrgao(orgaoId, (tx) =>
+  const [manifestacoes, pedidos, recursos, solicitacoes] = await comOrgao(orgaoId, (tx) =>
     Promise.all([
       tx.manifestacao.findMany({
         where: { situacao: { in: SITUACOES_EM_ABERTO }, prazo: { lte: limite } },
@@ -232,6 +257,10 @@ export async function itensDoAlertaDePrazos(orgaoId: string, hoje: Date): Promis
       tx.recursoDeInformacao.findMany({
         where: { respondidoEm: null, prazo: { lte: limite } },
         select: { prazo: true, pedido: { select: { id: true, ano: true, numero: true, responsavelNome: true } } },
+      }),
+      tx.solicitacaoDoTitular.findMany({
+        where: { situacao: { in: SITUACOES_DA_SOLICITACAO_EM_ABERTO }, prazo: { lte: limite } },
+        select: { id: true, ano: true, numero: true, prazo: true, responsavelNome: true },
       }),
     ]),
   );
@@ -256,6 +285,13 @@ export async function itensDoAlertaDePrazos(orgaoId: string, hoje: Date): Promis
       protocolo: formatarProtocolo(r.pedido.ano, r.pedido.numero, CANAL_DO_ESIC),
       prazo: r.prazo,
       responsavelNome: r.pedido.responsavelNome,
+    })),
+    ...solicitacoes.map((s) => ({
+      modulo: 'lgpd' as const,
+      id: s.id,
+      protocolo: formatarProtocolo(s.ano, s.numero, CANAL_DA_LGPD),
+      prazo: s.prazo,
+      responsavelNome: s.responsavelNome,
     })),
   ].sort((a, b) => a.prazo.getTime() - b.prazo.getTime() || a.protocolo.localeCompare(b.protocolo));
 }

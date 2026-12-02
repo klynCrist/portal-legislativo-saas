@@ -13,6 +13,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FormularioDeAtendimento } from '@/components/FormularioDeAtendimento';
+import { FormularioDeResposta } from '@/components/FormularioDeResposta';
 import { Aviso, CLASSE_LINK, Etiqueta } from '@/components/ui';
 import { DECISOES_DO_PEDIDO, DECISOES_DO_RECURSO, tomDoPedido } from '@/lib/esic';
 import { dataHora, textoDoParametro } from '@/lib/formatos';
@@ -20,7 +21,6 @@ import { obterMarcaDoOrgao, podeAtenderEsic } from '@/lib/orgao';
 import { situacaoDoPrazo } from '@/lib/ouvidoria';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 import { decidirRecursoNoPainel, iniciarAnaliseNoPainel, prorrogarNoPainel, responderNoPainel } from '../acoes';
-import { FormularioDeResposta } from '../FormularioDeResposta';
 
 interface PaginaProps {
   params: Promise<{ id: string }>;

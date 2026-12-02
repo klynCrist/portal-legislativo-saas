@@ -46,16 +46,20 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - O proxy do painel importa só `@portal/auth/cookies`, nunca o pacote inteiro.
 - **Histórico (auditoria) do órgão:** só responsável e administradores
   (`podeVerHistorico`), com a checagem também no `generateMetadata`.
-- **Ouvidoria e e-SIC no painel:** só responsável e administradores
-  (`podeAtenderOuvidoria`, `podeAtenderEsic`), na página, no `generateMetadata` e em
-  toda action (manifestação e pedido têm dados pessoais).
+- **Ouvidoria, e-SIC e LGPD no painel:** só responsável e administradores
+  (`podeAtenderOuvidoria`, `podeAtenderEsic`, `podeAtenderLgpd`), na página, no
+  `generateMetadata` e em toda action (manifestação, pedido e solicitação têm dados
+  pessoais).
 - **Dados do órgão** (contatos, redes, texto "Sobre", encarregado): também só
   responsável e administradores (`podeEditarDadosDoOrgao`), na página, no
   `generateMetadata` e na action. No banco, o `portal_app` só tem UPDATE nessas
   colunas de `orgao_config`: coluna nova editável pelo painel precisa de
   `GRANT UPDATE (coluna)`. Identidade e tema ficam com o Super Admin.
-- **Conta de teste do painel:** `npm run auth:membro` (membro da Câmara de Teste, sem
-  2FA; dados no `packages/auth/.env.example`). Não roda em produção.
+- **Contas de teste do painel:** `npm run auth:membro` (membro da Câmara de Teste, sem
+  2FA) e `npm run auth:admin` (administradora, para as telas de responsável e
+  administradores; o primeiro login pede o 2FA, e rodar de novo desliga o 2FA dela).
+  Dados no `packages/auth/.env.example`. Não rodam em produção. Antes de pedir validação
+  de tela de admin, deixe essa conta pronta.
 - **Envio dos avisos** roda no processo do painel (`instrumentation.ts`, com
   `ENVIAR_AVISOS=sim`), com o papel do painel e o RLS de cada órgão. No desenvolvimento,
   sem `SMTP_URL`, os e-mails viram `.eml` em `.emails/` (`EMAILS_DIR`).
@@ -96,7 +100,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
   data civil (`@db.Date`) em UTC (`dataCivil`), senão volta um dia.
 - **Filtros na URL** (`next/form` com `action` em texto): cada campo leva `key` com
   o valor da URL, senão "Limpar filtros" não zera o `<select>`.
-- **Formulários do cidadão** (Ouvidoria, e-SIC; depois LGPD): Server Action na
+- **Formulários do cidadão** (Ouvidoria, e-SIC, LGPD): Server Action na
   vitrine com o órgão de `orgaoDaRequisicao()` (o host, nunca um campo), limite por IP
   (`lib/limite.ts`) e Turnstile (`verificarTurnstile`, desligado sem as variáveis).
   Segredo (chave de consulta) nunca na URL; só o protocolo pode ir. Leia os campos

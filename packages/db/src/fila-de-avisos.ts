@@ -9,7 +9,14 @@ import type { TransacaoDoOrgao } from './orgao';
 /** Os tipos que a vitrine enfileira (a política `vitrine_enfileira` confere de novo). */
 export type AvisoDaVitrine = Extract<
   TipoDeAviso,
-  'MANIFESTACAO_RECEBIDA' | 'NOVA_MANIFESTACAO' | 'PEDIDO_RECEBIDO' | 'NOVO_PEDIDO' | 'RECURSO_RECEBIDO' | 'NOVO_RECURSO'
+  | 'MANIFESTACAO_RECEBIDA'
+  | 'NOVA_MANIFESTACAO'
+  | 'PEDIDO_RECEBIDO'
+  | 'NOVO_PEDIDO'
+  | 'RECURSO_RECEBIDO'
+  | 'NOVO_RECURSO'
+  | 'SOLICITACAO_RECEBIDA'
+  | 'NOVA_SOLICITACAO'
 >;
 
 /** Instante como o Prisma grava (UTC, sem fuso), para o SQL explícito. */

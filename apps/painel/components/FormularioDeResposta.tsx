@@ -14,11 +14,25 @@ interface FormularioDeRespostaProps {
   legenda: string;
   rotuloDoTexto: string;
   ajudaDoTexto: string;
+  /** Onde o cidadão baixa o PDF (ex.: "pela consulta do pedido"). */
+  ajudaDoPdf?: string;
   botao: string;
 }
 
-/** Resposta ao pedido ou decisão do recurso. Feito, a action redireciona com o aviso. */
-export function FormularioDeResposta({ acao, id, decisoes, legenda, rotuloDoTexto, ajudaDoTexto, botao }: FormularioDeRespostaProps) {
+/**
+ * Resposta com decisão, texto e PDF opcional: pedido e recurso do e-SIC, solicitação do
+ * titular (LGPD). Feito, a action redireciona com o aviso.
+ */
+export function FormularioDeResposta({
+  acao,
+  id,
+  decisoes,
+  legenda,
+  rotuloDoTexto,
+  ajudaDoTexto,
+  ajudaDoPdf = 'O cidadão baixa pela consulta do pedido.',
+  botao,
+}: FormularioDeRespostaProps) {
   const [estado, executar, pendente] = useActionState<EstadoFormulario, FormData>(acao, {});
   const valores = estado.valores ?? {};
   const erros = estado.erros ?? {};
@@ -49,7 +63,7 @@ export function FormularioDeResposta({ acao, id, decisoes, legenda, rotuloDoText
         arquivoNome={valores.arquivoNome ?? ''}
         erro={erros.arquivo}
         rotulo="Documento anexado (opcional)"
-        ajuda="PDF de até 20 MB, conferido pelo conteúdo. O cidadão baixa pela consulta do pedido."
+        ajuda={`PDF de até 20 MB, conferido pelo conteúdo. ${ajudaDoPdf}`}
       />
       <Botao pendente={pendente}>{botao}</Botao>
     </form>

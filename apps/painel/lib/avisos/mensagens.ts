@@ -8,16 +8,19 @@
  */
 import {
   DIAS_DE_ALERTA,
+  DIREITO_DO_TITULAR,
   type ItemDoAlerta,
   type ManifestacaoDoAviso,
   type PedidoDoAviso,
+  type SolicitacaoDoAviso,
   TIPO_DE_MANIFESTACAO,
   type TipoDeAviso,
 } from '@portal/db';
 import { diasAte } from '@portal/ui';
 
 export interface ContextoDoAviso {
-  orgao: { nomeOficial: string; email: string | null };
+  /** `encarregadoEmail`: o encarregado de dados também recebe o aviso de solicitação nova. */
+  orgao: { nomeOficial: string; email: string | null; encarregadoEmail?: string | null };
   /** Endereço do portal do órgão, sem barra no fim (`null` sem configuração). */
   portal: string | null;
   /** Endereço do painel, sem barra no fim. */
@@ -30,6 +33,7 @@ export interface DadosDoAviso {
   segredo: string | null;
   manifestacao?: ManifestacaoDoAviso | null;
   pedido?: PedidoDoAviso | null;
+  solicitacao?: SolicitacaoDoAviso | null;
   atendentes?: { nome: string; email: string }[];
   alerta?: { itens: ItemDoAlerta[]; hoje: Date };
 }
@@ -66,7 +70,7 @@ function rodapeDoCidadao(contexto: ContextoDoAviso): string {
 }
 
 function rodapeDeQuemAtende(contexto: ContextoDoAviso): string {
-  return `--\n${contexto.orgao.nomeOficial}\nAviso automático do painel, para quem atende a Ouvidoria e o e-SIC deste órgão.`;
+  return `--\n${contexto.orgao.nomeOficial}\nAviso automático do painel, para quem atende a Ouvidoria, o e-SIC e as solicitações da LGPD deste órgão.`;
 }
 
 function consulta(contexto: ContextoDoAviso, caminho: string, nome: string): string {
@@ -90,9 +94,16 @@ function ao(cidadao: { email: string | null; nome: string | null }, contexto: Co
   };
 }
 
-function aQuemAtende(dados: DadosDoAviso, contexto: ContextoDoAviso, assunto: string, corpo: string[]): Montagem {
-  const para = (dados.atendentes ?? []).map((pessoa) => pessoa.email);
-  if (para.length === 0) return { ok: false, motivo: 'Ninguém atende a Ouvidoria e o e-SIC neste órgão.' };
+function aQuemAtende(
+  dados: DadosDoAviso,
+  contexto: ContextoDoAviso,
+  assunto: string,
+  corpo: string[],
+  outros: (string | null | undefined)[] = [],
+): Montagem {
+  const enderecos = [...(dados.atendentes ?? []).map((pessoa) => pessoa.email), ...outros];
+  const para = [...new Set(enderecos.filter((email): email is string => Boolean(email)).map((email) => email.toLowerCase()))];
+  if (para.length === 0) return { ok: false, motivo: 'Ninguém para receber: o órgão não tem responsável nem administrador.' };
   return {
     ok: true,
     email: { para, assunto, texto: [...corpo, '', rodapeDeQuemAtende(contexto)].join('\n'), responderPara: null },
@@ -225,12 +236,72 @@ function avisoDoEsic(dados: DadosDoAviso, p: PedidoDoAviso, contexto: ContextoDo
   }
 }
 
+// --- LGPD (solicitações do titular) -----------------------------------------------
+
+function avisoDaLgpd(dados: DadosDoAviso, s: SolicitacaoDoAviso, contexto: ContextoDoAviso): Montagem {
+  const direito = DIREITO_DO_TITULAR[s.direito].rotulo;
+  const link = consulta(contexto, '/privacidade/solicitacao/consulta', 'consulta da solicitação');
+  switch (dados.tipo) {
+    case 'SOLICITACAO_RECEBIDA':
+      return ao(s, contexto, `Solicitação sobre seus dados recebida: ${s.protocolo}`, [
+        `${contexto.orgao.nomeOficial} recebeu a sua solicitação sobre dados pessoais (${direito.toLowerCase()}).`,
+        '',
+        `Protocolo: ${s.protocolo}`,
+        ...(dados.segredo ? [`Chave de consulta: ${dados.segredo}`] : []),
+        `Prazo para a resposta: ${DATA.format(s.prazo)} (Lei 13.709/2018, art. 19)`,
+        '',
+        dados.segredo
+          ? `Para acompanhar, abra ${link} e informe o protocolo e a chave. Guarde este e-mail: a chave não é enviada de novo, e só quem a tem abre a solicitação.`
+          : `Para acompanhar, abra ${link} e informe o protocolo e a chave que apareceu na tela.`,
+        '',
+        'Antes de entregar dados pessoais, a equipe pode pedir que você confirme a sua identidade.',
+      ]);
+    case 'SOLICITACAO_RESPONDIDA':
+      if (s.situacao !== 'RESPONDIDA') return { ok: false, motivo: 'A solicitação não está respondida.' };
+      return ao(s, contexto, `Solicitação sobre seus dados respondida: ${s.protocolo}`, [
+        `${contexto.orgao.nomeOficial} respondeu à sua solicitação ${s.protocolo}.`,
+        `Leia a resposta em ${link}, com o protocolo e a chave de consulta.`,
+        '',
+        'Se não concordar, você pode peticionar à Autoridade Nacional de Proteção de Dados (Lei 13.709/2018, art. 18, § 1º).',
+      ]);
+    case 'NOVA_SOLICITACAO': {
+      const atender = noPainel(contexto, `/lgpd/${s.id}`);
+      return aQuemAtende(
+        dados,
+        contexto,
+        `Nova solicitação do titular (LGPD): ${s.protocolo}`,
+        [
+          `Chegou pelo portal uma solicitação sobre dados pessoais (${direito.toLowerCase()}).`,
+          '',
+          `Protocolo: ${s.protocolo}`,
+          `Prazo para a resposta: ${DATA.format(s.prazo)} (Lei 13.709/2018, art. 19)`,
+          ...(atender ? ['', `Atenda no painel: ${atender}`] : []),
+          '',
+          'Por segurança, este e-mail não traz o nome nem o texto de quem pediu.',
+        ],
+        // O encarregado responde pelas comunicações dos titulares (art. 41, § 2º, I).
+        [contexto.orgao.encarregadoEmail],
+      );
+    }
+    default:
+      return { ok: false, motivo: `Aviso ${dados.tipo} não é da LGPD.` };
+  }
+}
+
 // --- Alerta de prazos -------------------------------------------------------------
 
 const NOME_DO_MODULO: Record<ItemDoAlerta['modulo'], string> = {
   ouvidoria: 'Ouvidoria',
   esic: 'e-SIC',
   recurso: 'recurso no e-SIC',
+  lgpd: 'LGPD',
+};
+
+const CAMINHO_NO_PAINEL: Record<ItemDoAlerta['modulo'], string> = {
+  ouvidoria: '/ouvidoria',
+  esic: '/e-sic',
+  recurso: '/e-sic',
+  lgpd: '/lgpd',
 };
 
 function quandoVence(item: ItemDoAlerta, hoje: Date): string {
@@ -245,7 +316,7 @@ function quandoVence(item: ItemDoAlerta, hoje: Date): string {
 
 function linhaDoItem(item: ItemDoAlerta, hoje: Date, contexto: ContextoDoAviso): string[] {
   const responsavel = item.responsavelNome ? ` Responsável: ${item.responsavelNome}.` : ' Sem responsável.';
-  const link = noPainel(contexto, item.modulo === 'ouvidoria' ? `/ouvidoria/${item.id}` : `/e-sic/${item.id}`);
+  const link = noPainel(contexto, `${CAMINHO_NO_PAINEL[item.modulo]}/${item.id}`);
   return [`- ${item.protocolo} (${NOME_DO_MODULO[item.modulo]}): ${quandoVence(item, hoje)}.${responsavel}`, ...(link ? [`  ${link}`] : [])];
 }
 
@@ -263,14 +334,14 @@ function avisoDePrazos(dados: DadosDoAviso, contexto: ContextoDoAviso): Montagem
     ...(vencidos.length ? [plural(vencidos.length, 'vencido', 'vencidos')] : []),
     ...(vencendo.length ? [`${plural(vencendo.length, 'vence', 'vencem')} em até ${DIAS_DE_ALERTA} dias`] : []),
   ];
-  return aQuemAtende(dados, contexto, `Prazos da Ouvidoria e do e-SIC: ${partes.join(', ')}`, [
+  return aQuemAtende(dados, contexto, `Prazos do atendimento ao cidadão: ${partes.join(', ')}`, [
     'Bom dia. Estes atendimentos pedem atenção:',
     ...(vencidos.length ? ['', 'Com prazo vencido', ...vencidos.flatMap((item) => linhaDoItem(item, hoje, contexto))] : []),
     ...(vencendo.length
       ? ['', `Vencem em até ${DIAS_DE_ALERTA} dias`, ...vencendo.flatMap((item) => linhaDoItem(item, hoje, contexto))]
       : []),
     '',
-    'Prazos da Lei 13.460/2017 (Ouvidoria) e da Lei 12.527/2011 (e-SIC), contados em dias corridos.',
+    'Prazos da Lei 13.460/2017 (Ouvidoria), da Lei 12.527/2011 (e-SIC) e da Lei 13.709/2018 (LGPD), contados em dias corridos.',
   ]);
 }
 
@@ -279,5 +350,6 @@ export function montarAviso(dados: DadosDoAviso, contexto: ContextoDoAviso): Mon
   if (dados.tipo === 'ALERTA_DE_PRAZOS') return avisoDePrazos(dados, contexto);
   if (dados.manifestacao) return avisoDaOuvidoria(dados, dados.manifestacao, contexto);
   if (dados.pedido) return avisoDoEsic(dados, dados.pedido, contexto);
+  if (dados.solicitacao) return avisoDaLgpd(dados, dados.solicitacao, contexto);
   return { ok: false, motivo: 'O registro do aviso não existe mais.' };
 }

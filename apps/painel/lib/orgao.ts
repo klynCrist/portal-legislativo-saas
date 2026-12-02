@@ -93,3 +93,11 @@ export function podeAtenderOuvidoria(papel: string): boolean {
 export function podeAtenderEsic(papel: string): boolean {
   return papel === 'owner' || papel === 'admin';
 }
+
+/**
+ * Solicitações do titular (LGPD): pedem dados pessoais e, às vezes, a confirmação de
+ * identidade. Responsável e administradores, até existir o papel de encarregado.
+ */
+export function podeAtenderLgpd(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin';
+}

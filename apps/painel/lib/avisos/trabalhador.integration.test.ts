@@ -3,7 +3,7 @@
  * cidadão recebe a confirmação com a chave; quem atende, o aviso sem dados pessoais;
  * depois do envio, a chave sai da fila. Falha de envio agenda nova tentativa.
  */
-import { implantarOrgao, obterPrisma, obterPrismaPlataforma, registrarManifestacao } from '@portal/db';
+import { implantarOrgao, obterPrisma, obterPrismaPlataforma, registrarManifestacao, registrarSolicitacao } from '@portal/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { URLS_TESTE } from '../../../../packages/db/tests/ambiente';
 import { esquecerAlertasConferidos, processarAvisos } from './trabalhador';
@@ -37,7 +37,7 @@ beforeAll(async () => {
   process.env.URL_DA_VITRINE = 'https://{slug}.vitrines.test';
   const p = obterPrismaPlataforma();
   await implantarOrgao(p, { id: ORGAO, nome: 'Câmara Municipal de Envio', slug: ORGAO, cnpj: '00.000.000/0000-85', uf: 'MT', municipio: 'Envio' });
-  await p.orgaoConfig.update({ where: { orgaoId: ORGAO }, data: { email: 'contato@envio.test' } });
+  await p.orgaoConfig.update({ where: { orgaoId: ORGAO }, data: { email: 'contato@envio.test', encarregadoEmail: 'dpo@envio.test' } });
   await p.user.create({ data: { id: 'envio-admin', name: 'Ana Admin', email: 'ana@envio.test' } });
   await p.member.create({ data: { id: 'envio-membro', organizationId: ORGAO, userId: 'envio-admin', role: 'admin', createdAt: new Date() } });
 });
@@ -99,6 +99,30 @@ describe('rodada de envio', () => {
 
     const fila = await obterPrismaPlataforma().avisoEmail.findMany({ where: { orgaoId: ORGAO } });
     expect(fila.every((aviso) => aviso.enviadoEm && aviso.destinatarios === 1 && aviso.segredo === null)).toBe(true);
+  });
+
+  it('solicitação do titular: confirmação ao titular e aviso a quem atende e ao encarregado', async () => {
+    comoVitrine();
+    await registrarSolicitacao(
+      ORGAO,
+      {
+        direito: 'CORRECAO',
+        nome: 'Davi Titular',
+        email: 'davi@titular.test',
+        telefone: null,
+        descricao: 'Meu telefone no cadastro de visitantes está desatualizado.',
+        ip: null,
+      },
+      new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`),
+    );
+    comoPainel();
+    const transporte = transporteDeTeste();
+    await processarAvisos({ transporte });
+    const mensagens = doOrgao(transporte.enviadas);
+    expect(mensagens.find((m) => m.para.includes('davi@titular.test'))?.texto).toMatch(/Chave de consulta: [A-Za-z0-9_-]{32}/);
+    const paraQuemAtende = mensagens.find((m) => m.assunto.startsWith('Nova solicitação do titular (LGPD)'));
+    expect(paraQuemAtende?.para).toEqual(['ana@envio.test', 'dpo@envio.test']);
+    expect(paraQuemAtende?.texto).not.toContain('Davi');
   });
 
   it('sem transporte (sem SMTP), nada sai e a fila espera', async () => {

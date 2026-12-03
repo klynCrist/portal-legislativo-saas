@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@portal/arquivos": "*",
+    "@portal/blocos": "*",
     "@portal/db": "*",
     "@portal/ui": "*",
     "next": "^16.2.9",

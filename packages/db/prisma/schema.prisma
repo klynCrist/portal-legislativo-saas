@@ -118,6 +118,7 @@ model Organization {
   recursos           RecursoDeInformacao[]
   avisos             AvisoEmail[]
   solicitacoes       SolicitacaoDoTitular[]
+  paginas            Pagina[]
 
   @@unique([slug])
   @@map("organization")
@@ -808,6 +809,37 @@ model SolicitacaoDoTitular {
   @@index([orgaoId, recebidaEm])
   @@index([arquivoId])
   @@map("solicitacao_titular")
+}
+
+// =============================================================================
+//  Páginas montadas com blocos (Fase 6). Por ora, a página inicial: copiada do
+//  template na implantação (`@portal/blocos`) e editada no construtor do painel.
+//  O publicado é o que a vitrine mostra; o rascunho ela nunca lê (permissão por
+//  coluna). Migration `paginas`.
+// =============================================================================
+
+model Pagina {
+  id             String    @id @default(cuid())
+  orgaoId        String    @map("orgao_id")
+  /// "inicio" é a página inicial.
+  slug           String
+  titulo         String
+  /// Template e versão em que os blocos foram montados (ex.: camara 1).
+  template       String
+  templateVersao Int       @map("template_versao")
+  /// Blocos publicados, no formato do construtor (`DadosDaPagina`).
+  publicado      Json
+  publicadaEm    DateTime  @default(now()) @map("publicada_em")
+  /// Blocos em edição no painel, ainda não publicados.
+  rascunho       Json?
+  rascunhoEm     DateTime? @map("rascunho_em")
+  criadaEm       DateTime  @default(now()) @map("criada_em")
+  atualizadaEm   DateTime  @updatedAt @map("atualizada_em")
+
+  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+
+  @@unique([orgaoId, slug])
+  @@map("pagina")
 }
 
 // =============================================================================

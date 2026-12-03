@@ -1,4 +1,3 @@
-import type { Acesso } from '@/components/ListaDeAcessos';
 
 export interface ItemDeMenu {
   href: string;
@@ -72,12 +71,4 @@ export const PAGINAS_INSTITUCIONAIS: ItemDeMenu[] = [
   { href: '/busca', rotulo: 'Busca', palavrasChave: 'pesquisa pesquisar procurar' },
 ];
 
-/** Acesso rápido da página inicial: o que o cidadão mais procura numa Câmara. */
-export const ACESSO_RAPIDO: Acesso[] = [
-  { href: '/documentos', rotulo: 'Documentos legislativos', descricao: 'Leis, resoluções, projetos e requerimentos.', icone: 'documento' },
-  { href: '/transparencia', rotulo: 'Transparência', descricao: 'Receitas, despesas, licitações e pessoal.', icone: 'grafico' },
-  { href: '/ouvidoria', rotulo: 'Ouvidoria', descricao: 'Reclamações, denúncias, sugestões e elogios.', icone: 'balao' },
-  { href: '/agenda', rotulo: 'Agenda', descricao: 'Sessões, audiências públicas e reuniões de comissões.', icone: 'calendario' },
-  { href: '/vereadores', rotulo: 'Vereadores', descricao: 'Composição da Câmara e contatos dos gabinetes.', icone: 'pessoas' },
-  { href: '/comissoes', rotulo: 'Comissões', descricao: 'Comissões permanentes e seus membros.', icone: 'grupo' },
-];
+// O acesso rápido da página inicial é um bloco (`@portal/blocos`): cada órgão edita o seu.

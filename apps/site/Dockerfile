@@ -13,6 +13,7 @@ COPY apps/painel/package.json apps/painel/
 COPY apps/site/package.json apps/site/
 COPY packages/arquivos/package.json packages/arquivos/
 COPY packages/auth/package.json packages/auth/
+COPY packages/blocos/package.json packages/blocos/
 COPY packages/db/package.json packages/db/
 COPY packages/ui/package.json packages/ui/
 # Sem scripts: o postinstall (prisma generate) precisa do schema, que só chega no builder.

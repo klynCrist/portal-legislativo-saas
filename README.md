@@ -24,6 +24,8 @@ apps/
 packages/
   db/        Prisma, migrations, RLS por órgão, PostgreSQL embutido (dev e testes)
   auth/      Better Auth (organization, admin, twoFactor); só o painel usa
+  blocos/    blocos dos templates e páginas padrão (construtor e vitrine)
+  arquivos/  armazenamento dos arquivos enviados (fotos e PDFs)
   ui/        componentes compartilhados (acessibilidade, tema)
 ```
 

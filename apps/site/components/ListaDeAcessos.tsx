@@ -15,8 +15,9 @@ export interface Acesso {
 export function ListaDeAcessos({ itens }: { itens: Acesso[] }) {
   return (
     <ul className="flex flex-wrap gap-4">
-      {itens.map((item) => (
-        <li key={item.href} className="flex grow basis-72">
+      {itens.map((item, indice) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: o órgão monta a lista no construtor, e o mesmo endereço pode aparecer duas vezes.
+        <li key={`${item.href}-${indice}`} className="flex grow basis-72">
           <Link href={item.href} className="cartao cartao-interativo group flex w-full items-start gap-4 p-5">
             <span
               aria-hidden="true"
@@ -25,8 +26,17 @@ export function ListaDeAcessos({ itens }: { itens: Acesso[] }) {
               <Icone nome={item.icone} className="size-6" />
             </span>
             <span className="min-w-0 pt-0.5">
-              <span className="block font-semibold text-tinta decoration-1 underline-offset-4 group-hover:underline">{item.rotulo}</span>
-              <span className="mt-1 block text-sm text-tinta-fraca">{item.descricao}</span>
+              <span className="flex items-center gap-1.5 font-semibold text-tinta decoration-1 underline-offset-4 group-hover:underline">
+                {item.rotulo}
+                {/* Link para fora do portal: o eMAG pede que isso fique claro. */}
+                {item.href.startsWith('http') ? (
+                  <>
+                    <Icone nome="externo" className="size-4 text-tinta-fraca" />
+                    <span className="sr-only">(site externo)</span>
+                  </>
+                ) : null}
+              </span>
+              {item.descricao ? <span className="mt-1 block text-sm text-tinta-fraca">{item.descricao}</span> : null}
             </span>
           </Link>
         </li>

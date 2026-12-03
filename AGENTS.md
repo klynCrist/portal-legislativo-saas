@@ -21,6 +21,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   fuso, slugs).
 - `packages/arquivos`: armazenamento dos arquivos enviados (interface + disco), tipos
   aceitos e endereços. `@portal/arquivos/imagens` (com o `sharp`) só no painel.
+- `packages/blocos`: blocos de cada template (tipo, propriedades conferidas por zod,
+  padrões) e as páginas padrão, no formato de dados do Puck. Sem React: o desenho fica
+  no template da vitrine.
+- **Pacote novo em `packages/`:** acrescente o `COPY packages/<nome>/package.json` nos
+  dois Dockerfiles (`apps/*/Dockerfile`), senão o `npm ci` da imagem quebra no CI.
 - A documentação do Next fica em `node_modules/next/dist/docs/` na raiz (o npm
   workspaces instala as dependências na raiz).
 - Plano e decisões: `docs/saas-multi-tenant.md`.
@@ -94,6 +99,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Tamanhos em rem**: a barra de acessibilidade aumenta a fonte até 200%.
   Elemento com fundo próprio (faixa, cartão colorido, aviso fixo) leva a classe
   `a11y-hc-fundo`, senão fica transparente no alto contraste.
+- **Página inicial por blocos:** `app/[host]/page.tsx` monta a página publicada do
+  órgão (tabela `pagina`) ou a padrão do template, com `PaginaDeBlocos`
+  (`templates/camara/v1/blocos/`). Bloco novo: tipo e esquema em `BLOCOS_CAMARA_V1`
+  (`@portal/blocos`), componente no template e o caso no `PaginaDeBlocos`. Cada bloco
+  busca os próprios dados, monta os `id` dos títulos com o `id` do bloco e devolve
+  `null` quando não tem o que mostrar.
 - **Página nova entra no menu ou nas páginas institucionais** (`menu.ts`), que
   alimentam o cabeçalho, o rodapé, o mapa do site e a busca (`palavrasChave`).
 - **Datas:** instante (`DateTime`) no fuso do órgão (`fusoDaUf`, `lib/agenda.ts`);
@@ -185,6 +196,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
   portal_owner` nas tabelas, `REVOKE ... FROM PUBLIC` e `EXECUTE` só para os papéis da
   aplicação; devolve só contagens. Contar dias no fuso do órgão: passe o `fusoDaUf` e
   use `(coluna AT TIME ZONE 'UTC' AT TIME ZONE fuso)::date`, nunca `coluna::date`.
+- **Páginas (`pagina`):** a vitrine lê só as colunas publicadas (o `rascunho` fica fora
+  da permissão dela); o painel grava rascunho e publicação e não apaga. A implantação
+  copia a página inicial do template (`paginaInicialDaImplantacao`).
 - **`obterPrismaPlataforma()` (ignora o RLS) só em código do Super Admin.** Nunca
   em `apps/site`.
 - **Tabelas do Better Auth:** regere com `npm run auth:schema` depois de mudar

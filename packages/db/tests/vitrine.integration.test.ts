@@ -24,6 +24,8 @@ import {
   obterPrisma,
   obterPrismaPlataforma,
   obterVereador,
+  PAGINA_INICIAL,
+  paginaPublicada,
   termosDeBusca,
 } from '../src';
 import { URLS_TESTE } from './ambiente';
@@ -84,6 +86,9 @@ describe('papel da vitrine', () => {
     expect(await obterDocumento(V, 'lei', 2026, 1)).not.toBeNull();
     expect(await listarTransparencia(V)).toHaveLength(1);
     expect((await obterArquivo(V, 'chave-da-vitrine'))?.tipo).toBe('image/jpeg');
+    // A página inicial copiada na implantação; o rascunho não faz parte do que a vitrine lê.
+    expect(await paginaPublicada(V, PAGINA_INICIAL)).toMatchObject({ template: 'camara', templateVersao: 1 });
+    await expect(comOrgao(V, (tx) => tx.pagina.findFirst({ select: { rascunho: true } }))).rejects.toThrow(/permission denied/i);
 
     const resultados = await buscar(V, termosDeBusca('orcamento'));
     expect(resultados.noticias?.total).toBe(1);

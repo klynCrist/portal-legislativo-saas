@@ -242,6 +242,7 @@ export {
   type SituacaoNaCaixa,
 } from './ouvidoria-do-painel';
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
+export { PAGINA_INICIAL, paginaInicialDaImplantacao, paginaPublicada } from './paginas';
 export { criarPapeis, type SenhasDosPapeis } from './papeis';
 export {
   DECISAO_DA_SOLICITACAO,

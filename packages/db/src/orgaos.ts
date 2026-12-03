@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient, StatusContrato } from './generated/prisma/client';
+import { paginaInicialDaImplantacao } from './paginas';
 
 export interface DadosDoOrgao {
   id?: string;
@@ -14,9 +15,10 @@ export interface DadosDoOrgao {
 }
 
 /**
- * Implanta um órgão: organização, configuração, contrato e domínios, numa
- * transação. Exige o cliente do Super Admin (`obterPrismaPlataforma`), porque o
- * papel da aplicação não cria órgãos.
+ * Implanta um órgão: organização, configuração, contrato, domínios e a página inicial
+ * do template (copiada: dali em diante ela é do órgão), numa transação. Exige o
+ * cliente do Super Admin (`obterPrismaPlataforma`), porque o papel da aplicação não
+ * cria órgãos.
  */
 export async function implantarOrgao(plataforma: PrismaClient, dados: DadosDoOrgao): Promise<string> {
   const id = dados.id ?? randomUUID();
@@ -40,6 +42,8 @@ export async function implantarOrgao(plataforma: PrismaClient, dados: DadosDoOrg
     ...(dados.hosts ?? []).map((host, indice) =>
       plataforma.dominio.create({ data: { orgaoId: id, host, canonico: indice === 0 } }),
     ),
+    // O template e a versão são os padrões do `orgao_config` (camara, 1).
+    plataforma.pagina.create({ data: paginaInicialDaImplantacao(id, 'camara', 1) }),
   ]);
 
   return id;

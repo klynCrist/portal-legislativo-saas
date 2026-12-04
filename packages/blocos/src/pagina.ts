@@ -4,11 +4,11 @@ import type { DadosDaPagina } from './tipos';
 /** Bloco pronto para desenhar: tipo conhecido e propriedades conferidas (com os padrões). */
 export type BlocoDaPagina = { [T in TipoDeBloco]: { id: string; tipo: T; props: PropsDoBloco<T> } }[TipoDeBloco];
 
-function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+export function ehObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
-function ehTipoDeBloco(tipo: unknown): tipo is TipoDeBloco {
+export function ehTipoDeBloco(tipo: unknown): tipo is TipoDeBloco {
   return typeof tipo === 'string' && Object.hasOwn(BLOCOS_CAMARA_V1, tipo);
 }
 

@@ -101,3 +101,16 @@ export function podeAtenderEsic(papel: string): boolean {
 export function podeAtenderLgpd(papel: string): boolean {
   return papel === 'owner' || papel === 'admin';
 }
+
+/** Construtor da página inicial: toda a equipe do órgão monta e salva o rascunho. */
+export function podeEditarPagina(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin' || papel === 'member';
+}
+
+/**
+ * Publicar a página inicial (a vitrine muda na hora) é para responsável e
+ * administradores, que entram com verificação em duas etapas (decisão da Fase 6b).
+ */
+export function podePublicarPagina(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin';
+}

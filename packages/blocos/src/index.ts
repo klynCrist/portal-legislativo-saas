@@ -3,9 +3,19 @@ export {
   BLOCOS_CAMARA_V1,
   enderecoDoBloco,
   ICONES_DO_ACESSO,
+  LIMITES_CAMARA_V1,
+  NOMES_DOS_ICONES,
   PAGINA_INICIAL_CAMARA_V1,
   type PropsDoBloco,
   type TipoDeBloco,
 } from './camara-v1';
+export {
+  MAXIMO_DE_BLOCOS,
+  normalizarPagina,
+  type ProblemaDaPagina,
+  problemasDaPagina,
+  propsPadraoDoBloco,
+  TAMANHO_MAXIMO_DA_PAGINA,
+} from './conferencia';
 export { type BlocoDaPagina, blocosDaPaginaInicial, lerPagina, paginaInicialPadrao } from './pagina';
 export type { BlocoNosDados, DadosDaPagina } from './tipos';

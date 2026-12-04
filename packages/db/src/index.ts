@@ -243,6 +243,20 @@ export {
 } from './ouvidoria-do-painel';
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
 export { PAGINA_INICIAL, paginaInicialDaImplantacao, paginaPublicada } from './paginas';
+export {
+  type ConflitoDeRascunho,
+  descartarRascunhoDaPagina,
+  listarVersoesDaPagina,
+  type PaginaNoConstrutor,
+  paginaNoConstrutor,
+  publicarPagina,
+  type ResultadoDaPublicacao,
+  type ResultadoDoRascunho,
+  restaurarVersaoDaPagina,
+  salvarRascunhoDaPagina,
+  VERSOES_LISTADAS,
+  type VersaoDaPagina,
+} from './paginas-do-painel';
 export { criarPapeis, type SenhasDosPapeis } from './papeis';
 export {
   DECISAO_DA_SOLICITACAO,

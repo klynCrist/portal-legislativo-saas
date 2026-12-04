@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { decidirRota } from '@/lib/roteamento';
+import { cabecalhosDeMoldura, decidirRota } from '@/lib/roteamento';
 
 export function proxy(request: NextRequest) {
   const painelUrl = process.env.PAINEL_URL ?? 'http://localhost:3000';
@@ -11,7 +11,11 @@ export function proxy(request: NextRequest) {
     case 'reescrever': {
       const url = request.nextUrl.clone();
       url.pathname = decisao.caminho;
-      return NextResponse.rewrite(url);
+      const resposta = NextResponse.rewrite(url);
+      for (const [nome, valor] of Object.entries(cabecalhosDeMoldura(request.nextUrl.pathname, painelUrl))) {
+        resposta.headers.set(nome, valor);
+      }
+      return resposta;
     }
     case 'rejeitar':
       return new NextResponse('Domínio inválido', { status: 400 });

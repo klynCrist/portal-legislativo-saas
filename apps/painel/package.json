@@ -10,8 +10,10 @@
   "dependencies": {
     "@portal/arquivos": "*",
     "@portal/auth": "*",
+    "@portal/blocos": "*",
     "@portal/db": "*",
     "@portal/ui": "*",
+    "@puckeditor/core": "0.24.2",
     "next": "^16.2.9",
     "nodemailer": "^10.5.0",
     "qrcode.react": "^4.2.0",

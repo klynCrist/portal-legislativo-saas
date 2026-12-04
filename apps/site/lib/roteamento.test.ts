@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decidirRota, normalizarHost } from './roteamento';
+import { cabecalhosDeMoldura, decidirRota, normalizarHost, origemDoPainel } from './roteamento';
 
 const PAINEL = 'http://localhost:3000';
 
@@ -61,5 +61,29 @@ describe('decidirRota', () => {
 
   it('rejeita requisição sem host válido', () => {
     expect(decidirRota(null, '/noticias', PAINEL)).toEqual({ tipo: 'rejeitar' });
+  });
+});
+
+describe('moldura (iframe)', () => {
+  it('a vitrine não aparece dentro de outros sites', () => {
+    expect(cabecalhosDeMoldura('/ouvidoria', PAINEL)).toEqual({
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'X-Frame-Options': 'DENY',
+    });
+    expect(cabecalhosDeMoldura('/', PAINEL)['X-Frame-Options']).toBe('DENY');
+  });
+
+  it('a prévia do construtor aceita só a moldura do painel', () => {
+    expect(cabecalhosDeMoldura('/previa', 'https://app.exemplo.test/login')).toEqual({
+      'Content-Security-Policy': 'frame-ancestors https://app.exemplo.test',
+    });
+    expect(cabecalhosDeMoldura('/Previa/', PAINEL)['Content-Security-Policy']).toBe('frame-ancestors http://localhost:3000');
+    // Página parecida não ganha a exceção.
+    expect(cabecalhosDeMoldura('/previa/outra', PAINEL)['X-Frame-Options']).toBe('DENY');
+  });
+
+  it('sem um PAINEL_URL válido, nem a prévia aceita moldura', () => {
+    expect(origemDoPainel('não é endereço')).toBeNull();
+    expect(cabecalhosDeMoldura('/previa', 'não é endereço')['X-Frame-Options']).toBe('DENY');
   });
 });

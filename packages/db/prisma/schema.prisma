@@ -119,6 +119,7 @@ model Organization {
   avisos             AvisoEmail[]
   solicitacoes       SolicitacaoDoTitular[]
   paginas            Pagina[]
+  versoesDePaginas   PaginaVersao[]
 
   @@unique([slug])
   @@map("organization")
@@ -833,13 +834,35 @@ model Pagina {
   /// Blocos em edição no painel, ainda não publicados.
   rascunho       Json?
   rascunhoEm     DateTime? @map("rascunho_em")
+  /// Nome de quem salvou o rascunho por último ("salvo por", no construtor).
+  rascunhoPor    String?   @map("rascunho_por")
   criadaEm       DateTime  @default(now()) @map("criada_em")
   atualizadaEm   DateTime  @updatedAt @map("atualizada_em")
 
-  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  orgao   Organization   @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  versoes PaginaVersao[]
 
   @@unique([orgaoId, slug])
   @@map("pagina")
+}
+
+/// Cada publicação de uma página (Fase 6b): o construtor lista e restaura como rascunho.
+model PaginaVersao {
+  id           String   @id @default(cuid())
+  orgaoId      String   @map("orgao_id")
+  paginaId     String   @map("pagina_id")
+  /// Os blocos publicados, já conferidos (`DadosDaPagina`).
+  dados        Json
+  publicadaEm  DateTime @default(now()) @map("publicada_em")
+  /// Nome gravado junto, como na auditoria: a lista continua legível se a conta sair.
+  publicadaPor String   @map("publicada_por")
+  usuarioId    String?  @map("usuario_id")
+
+  orgao  Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  pagina Pagina       @relation(fields: [paginaId], references: [id], onDelete: Cascade)
+
+  @@index([paginaId, publicadaEm(sort: Desc)])
+  @@map("pagina_versao")
 }
 
 // =============================================================================

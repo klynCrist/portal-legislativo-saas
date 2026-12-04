@@ -46,3 +46,27 @@ export function decidirRota(
 
   return { tipo: 'reescrever', caminho: pathname === '/' ? `/${host}` : `/${host}${pathname}` };
 }
+
+/** Prévia do construtor: a única página da vitrine que aparece numa moldura (a do painel). */
+export const CAMINHO_DA_PREVIA = '/previa';
+
+/** Origem (protocolo, host e porta) do painel, ou `null` se `PAINEL_URL` não for um endereço. */
+export function origemDoPainel(painelUrl: string): string | null {
+  try {
+    return new URL(painelUrl).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Quem pode exibir a página dentro de uma moldura (iframe). A vitrine não aparece dentro
+ * de outros sites, o que impede, por exemplo, um botão falso por cima do formulário da
+ * Ouvidoria; só a prévia do construtor aceita moldura, e só a do painel.
+ */
+export function cabecalhosDeMoldura(pathname: string, painelUrl: string): Record<string, string> {
+  const caminho = pathname.toLowerCase().replace(/\/+$/, '');
+  const painel = origemDoPainel(painelUrl);
+  if (caminho === CAMINHO_DA_PREVIA && painel) return { 'Content-Security-Policy': `frame-ancestors ${painel}` };
+  return { 'Content-Security-Policy': "frame-ancestors 'none'", 'X-Frame-Options': 'DENY' };
+}

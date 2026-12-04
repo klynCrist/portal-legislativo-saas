@@ -20,6 +20,20 @@ const nextConfig: NextConfig = {
     // O proxy guarda o corpo da requisição em memória; acima do limite, ele seria cortado.
     proxyClientMaxBodySize: LIMITE_DO_ENVIO,
   },
+  // O painel nunca aparece dentro de outro site: um botão falso por cima de "Publicar" ou
+  // "Excluir" (clickjacking) não tem onde ficar. A prévia do construtor é o contrário: a
+  // vitrine dentro do painel, e quem libera é a vitrine (proxy dela).
+  async headers() {
+    return [
+      {
+        source: '/:caminho*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

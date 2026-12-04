@@ -51,6 +51,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - O proxy do painel importa só `@portal/auth/cookies`, nunca o pacote inteiro.
 - **Histórico (auditoria) do órgão:** só responsável e administradores
   (`podeVerHistorico`), com a checagem também no `generateMetadata`.
+- **Construtor da página inicial:** toda a equipe edita o rascunho (`podeEditarPagina`);
+  só responsável e administradores publicam (`podePublicarPagina`), conferido também na
+  action `publicar`.
 - **Ouvidoria, e-SIC e LGPD no painel:** só responsável e administradores
   (`podeAtenderOuvidoria`, `podeAtenderEsic`, `podeAtenderLgpd`), na página, no
   `generateMetadata` e em toda action (manifestação, pedido e solicitação têm dados
@@ -88,6 +91,18 @@ This version has breaking changes — APIs, conventions, and file structure may 
   excluir, `ConfirmarExclusao` (aceita `campos` ocultos e o texto do botão em
   `confirmacao`).
 
+- **Construtor (`app/(construtor)/pagina-inicial`):** Puck (`@puckeditor/core`, versão
+  fixa) com `no-external.css` (o CSS padrão busca fonte num CDN) e os textos em
+  `DICIONARIO_DO_CONSTRUTOR`. As substituições do Puck (`overrides`) são criadas uma vez
+  só: ele refaz a prévia quando o objeto muda; o que muda vai por contexto. O rascunho
+  guarda o que a pessoa montou (`paraRascunho`); a conferência é ao publicar
+  (`problemasDaPagina` e `normalizarPagina`, de `@portal/blocos`). Campo novo de bloco:
+  esquema e `conferir` em `BLOCOS_CAMARA_V1` e o campo em `lib/construtor/config.tsx` (o
+  teste confere que batem).
+- **Moldura:** o painel nunca aparece dentro de outro site (`next.config`,
+  `frame-ancestors 'none'`). Na vitrine, o proxy faz o mesmo, menos em `/previa`, que
+  aceita só o painel.
+
 ## Vitrine e template (`apps/site`)
 
 - **A casca é código do template**, em `apps/site/templates/<template>/v<n>/`, igual
@@ -105,6 +120,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
   (`@portal/blocos`), componente no template e o caso no `PaginaDeBlocos`. Cada bloco
   busca os próprios dados, monta os `id` dos títulos com o `id` do bloco e devolve
   `null` quando não tem o que mostrar.
+- **Prévia do construtor (`app/[host]/previa`):** recebe o rascunho por `postMessage` (só
+  da origem de `PAINEL_URL`) e desenha com `PaginaDeBlocos` (`previa`) por uma Server
+  Action que devolve JSX; nada é gravado e a vitrine continua sem ler o rascunho no banco.
+  Fica fora do menu, do mapa do site e da busca (`noindex`).
 - **Página nova entra no menu ou nas páginas institucionais** (`menu.ts`), que
   alimentam o cabeçalho, o rodapé, o mapa do site e a busca (`palavrasChave`).
 - **Datas:** instante (`DateTime`) no fuso do órgão (`fusoDaUf`, `lib/agenda.ts`);
@@ -197,7 +216,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
   aplicação; devolve só contagens. Contar dias no fuso do órgão: passe o `fusoDaUf` e
   use `(coluna AT TIME ZONE 'UTC' AT TIME ZONE fuso)::date`, nunca `coluna::date`.
 - **Páginas (`pagina`):** a vitrine lê só as colunas publicadas (o `rascunho` fica fora
-  da permissão dela); o painel grava rascunho e publicação e não apaga. A implantação
+  da permissão dela); o painel grava rascunho e publicação e não apaga. O rascunho é
+  gravado com conferência do instante (`salvarRascunhoDaPagina`, `esperado`): quem
+  salvou depois não perde o trabalho. Cada publicação grava uma `pagina_versao` (o
+  painel só lê e insere). A implantação
   copia a página inicial do template (`paginaInicialDaImplantacao`).
 - **`obterPrismaPlataforma()` (ignora o RLS) só em código do Super Admin.** Nunca
   em `apps/site`.

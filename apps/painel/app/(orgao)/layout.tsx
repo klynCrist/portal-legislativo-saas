@@ -9,6 +9,7 @@ import {
   podeAtenderLgpd,
   podeAtenderOuvidoria,
   podeEditarDadosDoOrgao,
+  podeEditarPagina,
   podeVerHistorico,
 } from '@/lib/orgao';
 import { ehSuperAdmin, exigirOrgaoAtivo } from '@/lib/sessao';
@@ -23,6 +24,8 @@ export default async function LayoutDoOrgao({ children }: Readonly<{ children: R
   ]);
   const secoes = [
     { href: '/', rotulo: 'Início' },
+    // O construtor abre em tela cheia, fora desta navegação (volta pelo botão "Painel").
+    ...(podeEditarPagina(papel) ? [{ href: '/pagina-inicial', rotulo: 'Página inicial' }] : []),
     { href: '/noticias', rotulo: 'Notícias' },
     { href: '/agenda', rotulo: 'Agenda' },
     { href: '/documentos', rotulo: 'Documentos' },

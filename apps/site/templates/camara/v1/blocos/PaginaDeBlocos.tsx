@@ -1,4 +1,5 @@
-import type { BlocoDaPagina } from '@portal/blocos';
+import { BLOCOS_CAMARA_V1, type BlocoDaPagina } from '@portal/blocos';
+import { Fragment } from 'react';
 import type { OrgaoDaVitrine } from '@/lib/orgao';
 import { Abertura } from './Abertura';
 import { AcessoRapido } from './AcessoRapido';
@@ -34,15 +35,29 @@ function Bloco({ bloco, orgao, classe }: { bloco: BlocoDaPagina; orgao: OrgaoDaV
 /**
  * Página montada com blocos (Template Câmara v1). Sem a abertura, que traz o nome do
  * órgão no `h1`, a página ganha um `h1` só para o leitor de tela: toda página tem um.
+ *
+ * Na prévia do construtor (`previa`), cada bloco vai dentro de um marcador que a moldura
+ * usa para o clique escolher o bloco; o bloco que não tem o que mostrar agora fica vazio,
+ * e a prévia mostra no lugar o aviso de `data-vazio`.
  */
-export function PaginaDeBlocos({ blocos, orgao }: { blocos: BlocoDaPagina[]; orgao: OrgaoDaVitrine }) {
+export function PaginaDeBlocos({ blocos, orgao, previa = false }: { blocos: BlocoDaPagina[]; orgao: OrgaoDaVitrine; previa?: boolean }) {
   const temAbertura = blocos.some((bloco) => bloco.tipo === 'Abertura');
   return (
     <>
       {temAbertura ? null : <h1 className="sr-only">{orgao.nomeOficial}</h1>}
-      {blocos.map((bloco, indice) => (
-        <Bloco key={bloco.id} bloco={bloco} orgao={orgao} classe={margem(blocos[indice - 1])} />
-      ))}
+      {blocos.map((bloco, indice) => {
+        const desenho = <Bloco bloco={bloco} orgao={orgao} classe={margem(blocos[indice - 1])} />;
+        if (!previa) return <Fragment key={bloco.id}>{desenho}</Fragment>;
+        return (
+          <div
+            key={bloco.id}
+            data-bloco={bloco.id}
+            data-vazio={`${BLOCOS_CAMARA_V1[bloco.tipo].rotulo}: nada para mostrar agora. Na vitrine, este bloco só aparece quando tiver conteúdo.`}
+          >
+            {desenho}
+          </div>
+        );
+      })}
     </>
   );
 }

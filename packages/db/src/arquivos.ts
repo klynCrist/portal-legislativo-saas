@@ -83,3 +83,53 @@ export function separarArquivo<T extends ColunasDoArquivoEnviado>(linha: T): Omi
       : null;
   return { ...resto, arquivo };
 }
+
+/**
+ * As imagens do órgão pelas chaves (blocos da página: capa do vídeo, destaques). Só
+ * imagens; chave de outro órgão (o RLS esconde) ou que não é imagem fica de fora. A
+ * vitrine usa para desenhar; o painel, para conferir antes de publicar.
+ */
+export async function imagensPorChave(orgaoId: string, chaves: string[]): Promise<Map<string, ResumoDaImagem>> {
+  const unicas = [...new Set(chaves)].slice(0, 200);
+  if (unicas.length === 0) return new Map();
+  const imagens = await comOrgao(orgaoId, (tx) =>
+    tx.arquivo.findMany({ where: { chave: { in: unicas }, tipo: { startsWith: 'image/' } }, select: RESUMO_DA_IMAGEM }),
+  );
+  return new Map(imagens.map((imagem) => [imagem.chave, imagem]));
+}
+
+export const IMAGENS_POR_PAGINA = 24;
+
+export interface ImagemDaBiblioteca extends ResumoDaImagem {
+  nomeOriginal: string;
+  criadoEm: Date;
+}
+
+/**
+ * Biblioteca de imagens do órgão para o construtor (as enviadas pelo painel em qualquer
+ * tela), da mais recente para a mais antiga, com busca pelo nome do arquivo.
+ */
+export async function bibliotecaDeImagens(
+  orgaoId: string,
+  { busca = '', pagina = 1 }: { busca?: string; pagina?: number } = {},
+): Promise<{ itens: ImagemDaBiblioteca[]; total: number; porPagina: number }> {
+  const paginaAtual = Math.max(1, Math.floor(pagina) || 1);
+  const termo = busca.trim().slice(0, 100);
+  const where: Prisma.ArquivoWhereInput = {
+    tipo: { startsWith: 'image/' },
+    ...(termo ? { nomeOriginal: { contains: termo, mode: 'insensitive' } } : {}),
+  };
+  return comOrgao(orgaoId, async (tx) => {
+    const [total, itens] = await Promise.all([
+      tx.arquivo.count({ where }),
+      tx.arquivo.findMany({
+        where,
+        orderBy: { criadoEm: 'desc' },
+        skip: (paginaAtual - 1) * IMAGENS_POR_PAGINA,
+        take: IMAGENS_POR_PAGINA,
+        select: { ...RESUMO_DA_IMAGEM, nomeOriginal: true, criadoEm: true },
+      }),
+    ]);
+    return { itens, total, porPagina: IMAGENS_POR_PAGINA };
+  });
+}

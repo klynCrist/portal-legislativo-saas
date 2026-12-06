@@ -92,7 +92,9 @@ npm run dev
   página inicial com os blocos do template e vê a prévia na própria vitrine (a vitrine
   precisa estar rodando, com `URL_DA_VITRINE` no `.env` do painel e `PAINEL_URL` no da
   vitrine). O rascunho é salvo sozinho; publicar é com a conta de administradora
-  (`npm run auth:admin`), que também vê e restaura as versões publicadas.
+  (`npm run auth:admin`), que também vê e restaura as versões publicadas. Os blocos incluem
+  vídeo do YouTube (carrega só depois do clique), mapa do Google Maps (pelo endereço, também só depois do clique) e
+  destaques com imagem, enviada ali mesmo ou escolhida entre as já enviadas.
 - **Ouvidoria:** na vitrine, <http://camara-teste.localhost:3001/ouvidoria> recebe a
   manifestação e mostra o protocolo e a chave de consulta (uma vez só); a consulta fica
   em `/ouvidoria/consulta`. No painel, responsável e administradores atendem em

@@ -5,11 +5,15 @@ import type { DadosDaPagina, ProblemaDaPagina } from '@portal/blocos';
 import { type Data, type Overrides, Puck } from '@puckeditor/core';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type ConfigDoConstrutor, configDoConstrutor, DICIONARIO_DO_CONSTRUTOR, LARGURAS_DA_PREVIA } from '@/lib/construtor/config';
+import { CampoDaImagem } from '@/lib/construtor/CampoDaImagem';
+import { type ConfigDoConstrutor, criarConfigDoConstrutor, DICIONARIO_DO_CONSTRUTOR, LARGURAS_DA_PREVIA } from '@/lib/construtor/config';
 import { assinaturaDoRascunho, paraRascunho } from '@/lib/construtor/dados';
 import { type ConflitoNoConstrutor, descartarRascunho, publicar, restaurarVersao, salvarRascunho } from './acoes';
 import { type Construtor as ApiDoConstrutor, ContextoDoConstrutor, type SituacaoDoRascunho, type VersaoNaTela } from './contexto';
 import { BarraDoBloco, CabecalhoDoConstrutor, ListaParaIncluir, MolduraDaPrevia } from './PartesDoConstrutor';
+
+/** Uma configuração só, criada com o campo de imagem de verdade (com envio e biblioteca). */
+const configDoConstrutor = criarConfigDoConstrutor(CampoDaImagem);
 
 /** Pausa na edição antes de salvar o rascunho. */
 const ESPERA_PARA_SALVAR = 1200;

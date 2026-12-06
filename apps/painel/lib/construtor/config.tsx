@@ -1,8 +1,11 @@
 /**
- * Configuração do Puck para o Template Câmara v1 (Fase 6b): os blocos de
+ * Configuração do Puck para o Template Câmara v1 (Fases 6b e 6c): os blocos de
  * `@portal/blocos`, com os campos de cada um em português, e os textos da interface do
  * Puck traduzidos. O construtor não desenha os blocos (a prévia é a própria vitrine,
  * numa moldura), então cada bloco tem um desenho vazio.
+ *
+ * O campo de imagem (que envia e escolhe da biblioteca, com Server Actions) chega de
+ * fora: assim esta configuração não puxa código de servidor e os testes a carregam.
  */
 import {
   BLOCOS_CAMARA_V1,
@@ -14,6 +17,7 @@ import {
   type TipoDeBloco,
 } from '@portal/blocos';
 import type { Config, Dictionary, Viewports } from '@puckeditor/core';
+import type { ComponentType } from 'react';
 
 type PropsDosBlocos = { [T in TipoDeBloco]: PropsDoBloco<T> };
 export type ConfigDoConstrutor = Config<{ components: PropsDosBlocos; root: { titulo: string } }>;
@@ -38,7 +42,27 @@ const titulo = (maximo: number, opcional = false) => ({
 /** O desenho fica na vitrine: aqui, nada. */
 const semDesenho = () => <></>;
 
-export const configDoConstrutor: ConfigDoConstrutor = {
+/** O que o campo de imagem recebe (o componente de verdade fica em `CampoDaImagem.tsx`). */
+export interface PropsDoCampoDeImagemNaConfig {
+  id: string;
+  rotulo: string;
+  valor: string;
+  aoMudar: (chave: string) => void;
+  somenteLeitura?: boolean;
+}
+
+const DESTAQUE_NOVO = { imagem: '', descricao: '', titulo: 'Novo destaque', texto: '', href: '' };
+
+export function criarConfigDoConstrutor(CampoDaImagem: ComponentType<PropsDoCampoDeImagemNaConfig>): ConfigDoConstrutor {
+  const imagem = (rotulo: string) => ({
+    type: 'custom' as const,
+    label: rotulo,
+    render: ({ id, value, onChange, readOnly }: { id: string; value: string; onChange: (valor: string) => void; readOnly?: boolean }) => (
+      <CampoDaImagem id={id} rotulo={rotulo} valor={value ?? ''} aoMudar={onChange} somenteLeitura={readOnly} />
+    ),
+  });
+
+  return {
   // A raiz não tem campos: o título da página é fixo e não aparece na vitrine.
   root: { defaultProps: { titulo: 'Página inicial' } },
   components: {
@@ -103,6 +127,59 @@ export const configDoConstrutor: ConfigDoConstrutor = {
       defaultProps: propsPadraoDoBloco('MesaDiretora'),
       render: semDesenho,
     },
+    Destaques: {
+      label: BLOCOS_CAMARA_V1.Destaques.rotulo,
+      fields: {
+        titulo: titulo(L.titulo),
+        itens: {
+          type: 'array',
+          label: `Destaques (até ${L.itensDosDestaques})`,
+          max: L.itensDosDestaques,
+          min: 1,
+          arrayFields: {
+            imagem: imagem('Imagem'),
+            descricao: { type: 'text', label: `Descrição da imagem para quem não enxerga (eMAG), até ${L.descricaoDaImagem} caracteres` },
+            titulo: { type: 'text', label: `Título, até ${L.titulo} caracteres` },
+            texto: { type: 'textarea', label: `Texto (opcional), até ${L.textoCurto} caracteres` },
+            href: { type: 'text', label: 'Link (opcional): página do portal (como /agenda) ou endereço https completo' },
+          },
+          defaultItemProps: DESTAQUE_NOVO,
+          getItemSummary: (item, indice = 0) => item.titulo || `Destaque ${indice + 1}`,
+        },
+      },
+      defaultProps: { ...propsPadraoDoBloco('Destaques'), itens: [DESTAQUE_NOVO] },
+      render: semDesenho,
+    },
+    Video: {
+      label: BLOCOS_CAMARA_V1.Video.rotulo,
+      fields: {
+        // O título também nomeia o vídeo para o leitor de tela: melhor o nome da sessão que "Vídeo".
+        titulo: { type: 'text', label: `Título (ex.: Sessão ordinária de 2 de dezembro), até ${L.titulo} caracteres` },
+        url: { type: 'text', label: 'Endereço do vídeo no YouTube (como https://www.youtube.com/watch?v=…)' },
+        texto: { type: 'textarea', label: `Texto sobre o vídeo (opcional), até ${L.textoCurto} caracteres` },
+        capa: imagem('Capa (opcional): aparece antes do clique; sem ela, um cartão com o título'),
+        descricaoDaCapa: { type: 'text', label: `Descrição da capa para quem não enxerga (se houver capa), até ${L.descricaoDaImagem} caracteres` },
+      },
+      defaultProps: propsPadraoDoBloco('Video'),
+      render: semDesenho,
+    },
+    Mapa: {
+      label: BLOCOS_CAMARA_V1.Mapa.rotulo,
+      fields: {
+        titulo: titulo(L.titulo),
+        endereco: {
+          type: 'text',
+          label: `Endereço que o mapa procura e mostra (vazio: o dos dados do órgão), até ${L.enderecoPostal} caracteres`,
+        },
+        coordenadas: {
+          type: 'text',
+          label:
+            'Coordenadas (opcional): latitude e longitude, como -15.6467, -56.1326, para marcar o ponto exato em vez de procurar o endereço (no Google Maps, clique com o botão direito no prédio e copie)',
+        },
+      },
+      defaultProps: propsPadraoDoBloco('Mapa'),
+      render: semDesenho,
+    },
     Texto: {
       label: BLOCOS_CAMARA_V1.Texto.rotulo,
       fields: {
@@ -113,7 +190,8 @@ export const configDoConstrutor: ConfigDoConstrutor = {
       render: semDesenho,
     },
   },
-};
+  };
+}
 
 /** Larguras da prévia. */
 export const LARGURAS_DA_PREVIA: Viewports = [

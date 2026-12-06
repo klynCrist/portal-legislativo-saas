@@ -6,6 +6,7 @@
  */
 import type { NomeDoIcone } from '@portal/ui';
 import { z } from 'zod';
+import { dentroDoBrasil, ehChaveDeArquivo, idDoYoutube, lerCoordenadas } from './midia';
 import type { DadosDaPagina } from './tipos';
 
 /** Ícones que o acesso rápido oferece (os mesmos desenhos da casca). */
@@ -53,6 +54,14 @@ export const LIMITES_CAMARA_V1 = {
   descricao: 120,
   itensDoAcesso: 8,
   quantidade: { minimo: 1, maximo: 6 },
+  /** Descrição de imagem para quem não enxerga (eMAG). */
+  descricaoDaImagem: 200,
+  /** Texto de apoio do vídeo e dos destaques. */
+  textoCurto: 300,
+  itensDosDestaques: 4,
+  /** Endereço do vídeo e do link. */
+  endereco: 300,
+  enderecoPostal: 200,
 } as const;
 
 const L = LIMITES_CAMARA_V1;
@@ -133,6 +142,61 @@ function conferirItensDoAcesso(props: Props): string[] {
   return problemas;
 }
 
+/** Imagem opcional com a descrição obrigatória quando há imagem (eMAG). */
+function conferirImagemOpcional(props: Props, campo: string, campoDaDescricao: string, nome: string): string[] {
+  const chave = props[campo];
+  if (!chave) return [];
+  if (!ehChaveDeArquivo(chave)) return [`escolha ${nome} de novo.`];
+  const descricao = textoDe(props, campoDaDescricao);
+  if (!descricao) return [`descreva ${nome} para quem não enxerga (eMAG).`];
+  if (descricao.length > L.descricaoDaImagem) return [`a descrição d${nome} passa de ${L.descricaoDaImagem} caracteres.`];
+  return [];
+}
+
+function conferirDestaques(props: Props): string[] {
+  const itens = Array.isArray(props.itens) ? props.itens : [];
+  if (itens.length === 0) return ['inclua pelo menos um destaque.'];
+  const problemas = itens.length > L.itensDosDestaques ? [`no máximo ${L.itensDosDestaques} destaques.`] : [];
+  itens.forEach((item, indice) => {
+    const destaque = item && typeof item === 'object' ? (item as Props) : {};
+    const posicao = `destaque ${indice + 1}`;
+    if (!ehChaveDeArquivo(destaque.imagem)) problemas.push(`${posicao}: escolha a imagem.`);
+    const descricao = textoDe(destaque, 'descricao');
+    if (!descricao) problemas.push(`${posicao}: descreva a imagem para quem não enxerga (eMAG).`);
+    else if (descricao.length > L.descricaoDaImagem) problemas.push(`${posicao}: a descrição da imagem passa de ${L.descricaoDaImagem} caracteres.`);
+    const titulo = textoDe(destaque, 'titulo');
+    if (!titulo) problemas.push(`${posicao}: falta o título.`);
+    else if (titulo.length > L.titulo) problemas.push(`${posicao}: o título passa de ${L.titulo} caracteres.`);
+    if (textoDe(destaque, 'texto').length > L.textoCurto) problemas.push(`${posicao}: o texto passa de ${L.textoCurto} caracteres.`);
+    const href = textoDe(destaque, 'href');
+    if (href && !enderecoDoBloco(href)) {
+      problemas.push(`${posicao}: o link precisa ser uma página do portal (como /agenda) ou um endereço https completo.`);
+    }
+  });
+  return problemas;
+}
+
+/** Chave de imagem: o que não é chave de arquivo vira "sem imagem". */
+const chaveDeImagem = z
+  .string()
+  .trim()
+  .catch('')
+  .default('')
+  .transform((valor) => (ehChaveDeArquivo(valor) ? valor : ''));
+
+const itemDosDestaques = z.object({
+  imagem: z.string().trim().refine(ehChaveDeArquivo),
+  descricao: z.string().trim().min(1).max(L.descricaoDaImagem),
+  titulo: z.string().trim().min(1).max(L.titulo),
+  texto: z.string().trim().max(L.textoCurto).catch('').default(''),
+  href: z
+    .string()
+    .trim()
+    .catch('')
+    .default('')
+    .transform((valor) => (valor && enderecoDoBloco(valor) ? valor : '')),
+});
+
 export const ACESSO_RAPIDO_PADRAO: z.input<typeof itemDoAcesso>[] = [
   { href: '/documentos', rotulo: 'Documentos legislativos', descricao: 'Leis, resoluções, projetos e requerimentos.', icone: 'documento' },
   { href: '/transparencia', rotulo: 'Transparência', descricao: 'Receitas, despesas, licitações e pessoal.', icone: 'grafico' },
@@ -190,6 +254,64 @@ export const BLOCOS_CAMARA_V1 = {
     descricao: 'Os membros da Mesa e, ao lado, os contatos de atendimento.',
     esquema: z.object({ titulo: texto(L.titulo, 'Mesa Diretora'), comAtendimento: simOuNao(true) }),
     conferir: (props: Props): string[] => conferirTitulo(props, L.titulo, true),
+  },
+  Destaques: {
+    rotulo: 'Destaques',
+    descricao: 'De 1 a 4 cartões com imagem, título e link, lado a lado.',
+    esquema: z.object({
+      titulo: texto(L.titulo, 'Destaques'),
+      // Destaque com defeito (sem imagem, sem descrição) sai; sem nenhum, o bloco não aparece.
+      itens: z
+        .array(z.unknown())
+        .catch([])
+        .default([])
+        .transform((itens) => itens.flatMap((item) => itemDosDestaques.safeParse(item).data ?? []).slice(0, L.itensDosDestaques)),
+    }),
+    conferir: (props: Props): string[] => [...conferirTitulo(props, L.titulo, true), ...conferirDestaques(props)],
+  },
+  Video: {
+    rotulo: 'Vídeo',
+    descricao: 'Um vídeo do YouTube, que só carrega quando o cidadão clica para assistir.',
+    esquema: z.object({
+      titulo: texto(L.titulo, 'Vídeo em destaque'),
+      url: texto(L.endereco),
+      texto: texto(L.textoCurto),
+      /** Imagem da biblioteca mostrada antes do clique; vazia, um cartão com o título. */
+      capa: chaveDeImagem,
+      descricaoDaCapa: texto(L.descricaoDaImagem),
+    }),
+    conferir: (props: Props): string[] => [
+      ...conferirTitulo(props, L.titulo, true),
+      ...(idDoYoutube(textoDe(props, 'url')) ? [] : ['o endereço precisa ser de um vídeo do YouTube (como https://www.youtube.com/watch?v=…).']),
+      ...(textoDe(props, 'texto').length > L.textoCurto ? [`o texto passa de ${L.textoCurto} caracteres.`] : []),
+      ...conferirImagemOpcional(props, 'capa', 'descricaoDaCapa', 'a capa'),
+    ],
+  },
+  Mapa: {
+    rotulo: 'Mapa',
+    descricao: 'A Câmara no Google Maps, com o endereço e como chegar (o mapa carrega quando o cidadão clica).',
+    esquema: z.object({
+      titulo: texto(L.titulo, 'Como chegar'),
+      /** Vazio: o endereço cadastrado nos dados do órgão. O mapa procura este endereço. */
+      endereco: texto(L.enderecoPostal),
+      /** Opcional, "-15.6467, -56.1326": marca o ponto exato em vez de procurar o endereço. */
+      coordenadas: texto(60),
+    }),
+    conferir: (props: Props): string[] => {
+      const digitadas = textoDe(props, 'coordenadas');
+      const coordenadas = digitadas ? lerCoordenadas(digitadas) : null;
+      return [
+        ...conferirTitulo(props, L.titulo, true),
+        ...(!digitadas
+          ? []
+          : !coordenadas
+            ? ['as coordenadas não foram entendidas: use latitude e longitude (como -15.6467, -56.1326) ou deixe vazio para o mapa procurar o endereço.']
+            : dentroDoBrasil(coordenadas)
+              ? []
+              : ['as coordenadas ficam fora do Brasil: confira se a latitude (o primeiro número) e a longitude não estão trocadas.']),
+        ...(textoDe(props, 'endereco').length > L.enderecoPostal ? [`o endereço passa de ${L.enderecoPostal} caracteres.`] : []),
+      ];
+    },
   },
   Texto: {
     rotulo: 'Texto',

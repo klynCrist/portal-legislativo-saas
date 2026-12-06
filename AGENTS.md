@@ -99,6 +99,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   (`problemasDaPagina` e `normalizarPagina`, de `@portal/blocos`). Campo novo de bloco:
   esquema e `conferir` em `BLOCOS_CAMARA_V1` e o campo em `lib/construtor/config.tsx` (o
   teste confere que batem).
+- **Imagem em bloco** (destaques, capa do vídeo): o bloco guarda a chave do arquivo e a
+  descrição fica ao lado (obrigatória, eMAG). O campo é o `CampoDaImagem`, que chega à
+  configuração por `criarConfigDoConstrutor` (assim os testes carregam a configuração sem as
+  Server Actions). Ao publicar, `imagensDaPagina` + `imagensPorChave` conferem que a imagem
+  existe e é do órgão. Limpeza de arquivo sem uso precisa olhar as chaves dentro de `pagina`.
 - **Moldura:** o painel nunca aparece dentro de outro site (`next.config`,
   `frame-ancestors 'none'`). Na vitrine, o proxy faz o mesmo, menos em `/previa`, que
   aceita só o painel.
@@ -124,6 +129,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
   da origem de `PAINEL_URL`) e desenha com `PaginaDeBlocos` (`previa`) por uma Server
   Action que devolve JSX; nada é gravado e a vitrine continua sem ler o rascunho no banco.
   Fica fora do menu, do mapa do site e da busca (`noindex`).
+- **Terceiros na vitrine:** nada carrega de fora antes de o cidadão pedir. Vídeo do YouTube
+  só depois do clique (`PlayerDoVideo`, moldura do `youtube-nocookie.com`); o mapa do Google
+  também (`MapaDoGoogle`). Serviço novo de fora entra do mesmo jeito e na página de
+  privacidade. Link para fora leva o ícone e "(site externo)".
 - **Página nova entra no menu ou nas páginas institucionais** (`menu.ts`), que
   alimentam o cabeçalho, o rodapé, o mapa do site e a busca (`palavrasChave`).
 - **Datas:** instante (`DateTime`) no fuso do órgão (`fusoDaUf`, `lib/agenda.ts`);

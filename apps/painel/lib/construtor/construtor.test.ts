@@ -1,9 +1,11 @@
 import { BLOCOS_CAMARA_V1, PAGINA_INICIAL_CAMARA_V1, type TipoDeBloco } from '@portal/blocos';
 import { describe, expect, it } from 'vitest';
-import { configDoConstrutor, DICIONARIO_DO_CONSTRUTOR } from './config';
+import { criarConfigDoConstrutor, DICIONARIO_DO_CONSTRUTOR } from './config';
 import { assinaturaDoRascunho, dadosParaOConstrutor, paraRascunho } from './dados';
 
 const TIPOS = Object.keys(BLOCOS_CAMARA_V1) as TipoDeBloco[];
+// O campo de imagem de verdade usa Server Actions; aqui basta um desenho vazio.
+const configDoConstrutor = criarConfigDoConstrutor(() => null);
 
 describe('configuração do construtor', () => {
   it('oferece exatamente os blocos do template, cada um com um campo por propriedade', () => {

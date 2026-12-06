@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   type AutorDaAlteracao,
   atualizarNoticia,
+  bibliotecaDeImagens,
+  imagensPorChave,
   comOrgao,
   criarNoticia,
   type DadosDaNoticia,
@@ -131,5 +133,23 @@ describe('imagem da notícia', () => {
     expect((await obterNoticiaPublicada(A, 'com-imagem'))?.imagemArquivo).toBeNull();
     const registro = await comOrgao(A, (tx) => tx.auditoria.findFirst({ where: { acao: 'noticia.alterada' } }));
     expect(registro?.antes).toMatchObject({ imagemArquivoId: fotoDeA, imagemDescricao: 'Plenário lotado durante a sessão' });
+  });
+});
+
+describe('imagens dos blocos (Fase 6c)', () => {
+  it('pelas chaves, só imagens do próprio órgão', async () => {
+    const achadas = await imagensPorChave(A, ['foto-de-a', 'foto-de-b', 'pdf-de-a', 'nao-existe', 'foto-de-a']);
+    expect([...achadas.keys()]).toEqual(['foto-de-a']);
+    expect(achadas.get('foto-de-a')).toEqual({ chave: 'foto-de-a', nome: 'foto.jpg', largura: 2000, altura: 1000, variantes: [480, 960, 1600] });
+    expect((await imagensPorChave(A, [])).size).toBe(0);
+  });
+
+  it('a biblioteca do construtor lista só as imagens do órgão, com busca pelo nome', async () => {
+    const { itens, total } = await bibliotecaDeImagens(A);
+    expect(total).toBe(1);
+    expect(itens.map((imagem) => imagem.chave)).toEqual(['foto-de-a']);
+    expect((await bibliotecaDeImagens(A, { busca: 'FOTO' })).total).toBe(1);
+    expect((await bibliotecaDeImagens(A, { busca: 'sessão solene' })).total).toBe(0);
+    expect((await bibliotecaDeImagens(B)).itens.map((imagem) => imagem.chave)).toEqual(['foto-de-b']);
   });
 });

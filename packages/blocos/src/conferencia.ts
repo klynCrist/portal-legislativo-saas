@@ -4,6 +4,7 @@
  * publicação só passa sem problemas, e o que vai para a vitrine é a página normalizada.
  */
 import { BLOCOS_CAMARA_V1, type PropsDoBloco, type TipoDeBloco } from './camara-v1';
+import { ehChaveDeArquivo } from './midia';
 import { ehObjeto, ehTipoDeBloco, lerPagina } from './pagina';
 import type { DadosDaPagina } from './tipos';
 
@@ -77,6 +78,37 @@ export function normalizarPagina(dados: unknown): DadosDaPagina {
       return { type: bloco.tipo, props: { ...bloco.props, id } };
     }),
   };
+}
+
+/** Uma imagem que a página usa, com o lugar dela (para a mensagem, se ela não existir mais). */
+export interface ImagemNaPagina {
+  blocoId: string | null;
+  bloco: string;
+  /** "a capa", "destaque 2". */
+  onde: string;
+  chave: string;
+}
+
+/**
+ * As imagens da biblioteca que a página usa (capa do vídeo, imagens dos destaques). A
+ * publicação confere no banco que cada uma existe, é imagem e é do órgão.
+ */
+export function imagensDaPagina(dados: unknown): ImagemNaPagina[] {
+  const conteudo = ehObjeto(dados) && Array.isArray(dados.content) ? dados.content : [];
+  const imagens: ImagemNaPagina[] = [];
+  for (const bloco of conteudo) {
+    if (!ehObjeto(bloco) || !ehObjeto(bloco.props) || !ehTipoDeBloco(bloco.type)) continue;
+    const { props } = bloco;
+    const blocoId = typeof props.id === 'string' ? props.id : null;
+    const nome = BLOCOS_CAMARA_V1[bloco.type].rotulo;
+    if (bloco.type === 'Video' && ehChaveDeArquivo(props.capa)) imagens.push({ blocoId, bloco: nome, onde: 'a capa', chave: props.capa });
+    if (bloco.type === 'Destaques' && Array.isArray(props.itens)) {
+      props.itens.forEach((item, indice) => {
+        if (ehObjeto(item) && ehChaveDeArquivo(item.imagem)) imagens.push({ blocoId, bloco: nome, onde: `destaque ${indice + 1}`, chave: item.imagem });
+      });
+    }
+  }
+  return imagens;
 }
 
 /** Propriedades de um bloco recém-incluído no construtor: os padrões do esquema. */

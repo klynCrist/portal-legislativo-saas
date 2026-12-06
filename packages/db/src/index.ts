@@ -46,7 +46,11 @@ export {
   solicitacaoDoAviso,
 } from './avisos';
 export {
+  bibliotecaDeImagens,
   type DadosDoArquivo,
+  IMAGENS_POR_PAGINA,
+  type ImagemDaBiblioteca,
+  imagensPorChave,
   obterArquivo,
   type ResumoDaImagem,
   type ResumoDoArquivo,

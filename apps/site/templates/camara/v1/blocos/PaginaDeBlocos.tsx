@@ -4,9 +4,12 @@ import type { OrgaoDaVitrine } from '@/lib/orgao';
 import { Abertura } from './Abertura';
 import { AcessoRapido } from './AcessoRapido';
 import { Agenda } from './Agenda';
+import { Destaques } from './Destaques';
+import { Mapa } from './Mapa';
 import { MesaDiretora } from './MesaDiretora';
 import { Texto } from './Texto';
 import { UltimasNoticias } from './UltimasNoticias';
+import { Video } from './Video';
 
 /** Margem de cima de cada bloco: depois da abertura (que vai de ponta a ponta), um pouco menos. */
 function margem(anterior: BlocoDaPagina | undefined): string {
@@ -27,6 +30,12 @@ function Bloco({ bloco, orgao, classe }: { bloco: BlocoDaPagina; orgao: OrgaoDaV
       return <Agenda {...base} props={bloco.props} />;
     case 'MesaDiretora':
       return <MesaDiretora {...base} props={bloco.props} />;
+    case 'Destaques':
+      return <Destaques {...base} props={bloco.props} />;
+    case 'Video':
+      return <Video {...base} props={bloco.props} />;
+    case 'Mapa':
+      return <Mapa {...base} props={bloco.props} />;
     case 'Texto':
       return <Texto {...base} props={bloco.props} />;
   }

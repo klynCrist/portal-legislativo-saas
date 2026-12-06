@@ -41,6 +41,10 @@ export default async function Privacidade({ params }: PaginaProps) {
               O tradutor VLibras é carregado do serviço oficial do governo federal (vlibras.gov.br) e segue a política de privacidade
               desse serviço.
             </li>
+            <li>
+              Vídeos do YouTube e o mapa do Google Maps só são carregados quando você clica para assistir ou para mostrar o mapa.
+              A partir daí, o YouTube e o Google podem registrar o acesso, conforme a política de privacidade desses serviços.
+            </li>
           </ul>
         </section>
 

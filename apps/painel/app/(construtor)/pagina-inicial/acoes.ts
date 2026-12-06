@@ -1,9 +1,16 @@
 'use server';
 
-import { normalizarPagina, type ProblemaDaPagina, problemasDaPagina, TAMANHO_MAXIMO_DA_PAGINA } from '@portal/blocos';
+import {
+  imagensDaPagina,
+  normalizarPagina,
+  type ProblemaDaPagina,
+  problemasDaPagina,
+  TAMANHO_MAXIMO_DA_PAGINA,
+} from '@portal/blocos';
 import {
   type ConflitoDeRascunho,
   descartarRascunhoDaPagina,
+  imagensPorChave,
   PAGINA_INICIAL,
   publicarPagina,
   restaurarVersaoDaPagina,
@@ -43,6 +50,23 @@ function instante(valor: unknown): Date | null {
   return Number.isNaN(data.getTime()) ? null : data;
 }
 
+/**
+ * Imagens da página que não estão na biblioteca do órgão (apagadas, de outro órgão ou que
+ * não são imagem): a chave guardada no bloco não é conferida pelo banco, então a
+ * publicação confere aqui, dentro do órgão.
+ */
+async function imagensQueFaltam(orgaoId: string, dados: unknown): Promise<ProblemaDaPagina[]> {
+  const usadas = imagensDaPagina(dados);
+  if (usadas.length === 0) return [];
+  const existentes = await imagensPorChave(
+    orgaoId,
+    usadas.map((imagem) => imagem.chave),
+  );
+  return usadas
+    .filter((imagem) => !existentes.has(imagem.chave))
+    .map(({ blocoId, bloco, onde }) => ({ blocoId, bloco, mensagem: `${onde}: a imagem não está mais na biblioteca; escolha outra.` }));
+}
+
 function conflito(resultado: ConflitoDeRascunho): ConflitoNoConstrutor {
   return {
     ok: false,
@@ -78,7 +102,7 @@ export async function publicar(dados: unknown, esperado: string | null): Promise
   if (!podePublicarPagina(papel)) return { ok: false, erro: 'sem-permissao' };
 
   const rascunho = paraRascunho(dados);
-  const problemas = problemasDaPagina(rascunho);
+  const problemas = [...problemasDaPagina(rascunho), ...(await imagensQueFaltam(orgaoId, rascunho))];
   if (problemas.length > 0) return { ok: false, erro: 'problemas', problemas };
 
   const resultado = await publicarPagina(orgaoId, PAGINA_INICIAL, await autorDaRequisicao(sessao), normalizarPagina(rascunho), instante(esperado));

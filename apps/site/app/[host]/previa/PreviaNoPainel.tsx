@@ -14,6 +14,7 @@ type MensagemDoPainel = { tipo: 'dados'; dados: unknown; selecionado: string | n
 const ESTILOS_DA_PREVIA = `
 [aria-label="Aviso de cookies"], [vw] { display: none !important; }
 [data-bloco] { cursor: pointer; scroll-margin: 7rem; }
+[data-bloco] iframe { pointer-events: none; }
 [data-bloco]:hover { outline: 2px dashed color-mix(in srgb, var(--cor-primaria) 55%, transparent); outline-offset: 0.5rem; }
 [data-bloco][data-selecionado] { outline: 3px solid var(--cor-primaria); outline-offset: 0.5rem; }
 [data-bloco]:empty { margin-top: 4rem; padding: 1.25rem 1.5rem; border: 2px dashed #d6d3d1; border-radius: 1rem; color: #57534e; }

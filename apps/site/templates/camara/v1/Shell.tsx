@@ -1,4 +1,4 @@
-import { escurecerAteContraste } from '@portal/ui';
+import { primariaForte } from '@portal/ui';
 import type { CSSProperties, ReactNode } from 'react';
 import type { OrgaoDaVitrine } from '@/lib/orgao';
 import { Atalhos } from './Atalhos';
@@ -11,9 +11,6 @@ import { Navegacao } from './Navegacao';
 import { Rodape } from './Rodape';
 import { VLibras } from './VLibras';
 
-/** Fundo das faixas claras do template (`--color-papel` no globals.css). */
-const PAPEL = '#fafaf9';
-
 /**
  * Casca do Template Câmara v1: atalhos, barra de acessibilidade, cabeçalho, menu,
  * rodapé, VLibras e aviso de cookies. É código, igual para todos os órgãos deste
@@ -25,7 +22,7 @@ export function Shell({ orgao, children }: { orgao: OrgaoDaVitrine; children: Re
     '--cor-primaria-texto': orgao.tema.textoSobrePrimaria,
     // Texto e links na cor do órgão também aparecem sobre o "papel" das faixas claras:
     // se preciso, escurece mais um pouco para manter 4,5:1 nos dois fundos.
-    '--cor-primaria-forte': escurecerAteContraste(orgao.tema.primariaParaTexto, PAPEL),
+    '--cor-primaria-forte': primariaForte(orgao.tema),
     '--cor-destaque': orgao.tema.destaque,
     '--cor-destaque-texto': orgao.tema.textoSobreDestaque,
   } as CSSProperties;

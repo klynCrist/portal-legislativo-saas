@@ -1,4 +1,13 @@
-import { comOrgao, encontrarOrgaoIdPorHost, MODULOS_NATIVOS, type ModulosDoOrgao, modulosDoContrato } from '@portal/db';
+import { enderecoDoArquivo } from '@portal/arquivos';
+import {
+  comOrgao,
+  encontrarOrgaoIdPorHost,
+  MODULOS_NATIVOS,
+  type ModulosDoOrgao,
+  modulosDoContrato,
+  RESUMO_DA_IMAGEM,
+  type ResumoDaImagem,
+} from '@portal/db';
 import { type TemaAcessivel, temaAcessivel } from '@portal/ui';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -29,13 +38,18 @@ export interface OrgaoDaVitrine {
   modulos: ModulosDoOrgao;
 }
 
+/** O brasão aparece pequeno (cabeçalho, rodapé): a versão de 480 px, quando existe, basta. */
+function enderecoDoBrasao(imagem: ResumoDaImagem): string {
+  return enderecoDoArquivo(imagem, imagem.variantes.includes(480) ? 480 : undefined);
+}
+
 /** Órgão dono do host. Memorizado por requisição: layout e página consultam uma vez só. */
 export const resolverOrgao = cache(async (host: string): Promise<OrgaoDaVitrine | null> => {
   const orgaoId = await encontrarOrgaoIdPorHost(host, process.env.DOMINIO_VITRINES);
   if (!orgaoId) return null;
 
   const [config, contrato] = await comOrgao(orgaoId, async (tx) => [
-    await tx.orgaoConfig.findUnique({ where: { orgaoId } }),
+    await tx.orgaoConfig.findUnique({ where: { orgaoId }, include: { brasaoArquivo: { select: RESUMO_DA_IMAGEM } } }),
     await tx.contrato.findFirst({
       orderBy: { criadoEm: 'desc' },
       select: { ouvidoria: true, ouvidoriaLink: true, esic: true, esicLink: true },
@@ -49,7 +63,8 @@ export const resolverOrgao = cache(async (host: string): Promise<OrgaoDaVitrine 
     cnpj: config.cnpj,
     municipio: config.municipio,
     uf: config.uf,
-    brasaoUrl: config.brasaoUrl,
+    // O brasão enviado pelo Super Admin vale mais que o endereço externo do conteúdo migrado.
+    brasaoUrl: config.brasaoArquivo ? enderecoDoBrasao(config.brasaoArquivo) : config.brasaoUrl,
     email: config.email,
     telefone: config.telefone,
     endereco: config.endereco,

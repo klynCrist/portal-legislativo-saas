@@ -63,6 +63,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
   `generateMetadata` e na action. No banco, o `portal_app` só tem UPDATE nessas
   colunas de `orgao_config`: coluna nova editável pelo painel precisa de
   `GRANT UPDATE (coluna)`. Identidade e tema ficam com o Super Admin.
+- **Identidade e tema** (Super Admin, `alterarIdentidade`): o brasão enviado
+  (`brasao_arquivo_id`) vale mais que o `brasaoUrl` cadastrado antes, e
+  `atualizarIdentidadeDoOrgao` confere que é imagem do mesmo órgão e registra no
+  histórico. O endereço do brasão sai sempre da vitrine, também no painel
+  (`enderecoDoBrasaoNoPainel`). As razões de contraste da tela vêm de `resumoDoTema`, com as
+  mesmas funções da vitrine (`temaAcessivel`, `primariaForte`).
 - **Contas de teste do painel:** `npm run auth:membro` (membro da Câmara de Teste, sem
   2FA) e `npm run auth:admin` (administradora, para as telas de responsável e
   administradores; o primeiro login pede o 2FA, e rodar de novo desliga o 2FA dela).
@@ -98,7 +104,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
   guarda o que a pessoa montou (`paraRascunho`); a conferência é ao publicar
   (`problemasDaPagina` e `normalizarPagina`, de `@portal/blocos`). Campo novo de bloco:
   esquema e `conferir` em `BLOCOS_CAMARA_V1` e o campo em `lib/construtor/config.tsx` (o
-  teste confere que batem).
+  teste confere que batem). A lista "Blocos da página" é a `ListaDosBlocos`, no lugar do
+  `outline` do Puck: escolher, subir e descer por botão, sem precisar arrastar. Botão que
+  não pode agir na ponta da lista leva `aria-disabled` (com `disabled`, o foco se perde), e
+  a posição nova é anunciada numa região `aria-live`.
 - **Imagem em bloco** (destaques, capa do vídeo): o bloco guarda a chave do arquivo e a
   descrição fica ao lado (obrigatória, eMAG). O campo é o `CampoDaImagem`, que chega à
   configuração por `criarConfigDoConstrutor` (assim os testes carregam a configuração sem as
@@ -151,6 +160,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Layout que aguenta fonte em 200%:** os breakpoints não acompanham a fonte da
   barra de acessibilidade. Para colunas lado a lado, prefira `flex-wrap` com
   `basis` em rem (ex.: agenda, cartão de evento) a `grid-cols` por breakpoint.
+- **Teste de acessibilidade (axe, no CI):** `npm run test:acessibilidade` sobe um banco com
+  o seed e a vitrine já construída (rode `npm run build -w @portal/site` antes) e confere
+  com o axe (WCAG 2.2, A e AA) as páginas de `testes/acessibilidade/vitrine.spec.ts`. Página
+  nova da vitrine entra nessa lista.
+- **Nome acessível contém o texto que aparece** (WCAG 2.5.3): link ou botão com texto não
+  leva `aria-label` que troque esse texto; o que falta ao nome vai em `sr-only` (ex.:
+  botões de fonte, nome do órgão no cabeçalho).
 
 ## Arquivos (`packages/arquivos`)
 
@@ -177,6 +193,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Dados de órgão só dentro de `comOrgao(orgaoId, tx => ...)`.** A transação fixa
   `app.orgao_id` e o RLS do Postgres esconde as linhas dos outros órgãos; fora
   dela, as tabelas com órgão aparecem vazias para o papel da aplicação.
+- **Transação é uma conexão só:** o `cliente.ts` (`PrismaPgEmSequencia`) põe em fila as
+  consultas de cada transação (o Prisma busca as relações de um `include` em paralelo, e o
+  pg 9 recusa consulta simultânea na mesma conexão). Dentro de `comOrgao`, `Promise.all`
+  não ganha tempo: escreva as consultas em sequência.
 - **Papéis:** `portal_app` (painel), `portal_vitrine` (vitrine, só leitura),
   `portal_plataforma` (Super Admin, ignora o RLS) e `portal_owner` (migrations).
   Papel novo vai em `criarPapeis` (`papeis.ts`), que roda antes das migrations.

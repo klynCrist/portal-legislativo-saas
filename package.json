@@ -10,7 +10,7 @@
     "dev:painel": "npm run dev -w @portal/painel",
     "dev:site": "npm run dev -w @portal/site",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p testes",
     "lint": "biome lint .",
     "test": "vitest run",
     "test:integration": "vitest run -c vitest.integration.config.mts",
@@ -22,10 +22,13 @@
     "auth:superadmin": "npm run superadmin -w @portal/auth",
     "auth:membro": "npm run membro -w @portal/auth",
     "auth:admin": "npm run admin -w @portal/auth",
-    "postinstall": "npm run generate -w @portal/db"
+    "postinstall": "npm run generate -w @portal/db",
+    "test:acessibilidade": "tsx testes/acessibilidade/rodar.mts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@biomejs/biome": "^2.5.0",
+    "@playwright/test": "1.65.2",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",

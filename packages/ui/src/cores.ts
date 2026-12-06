@@ -88,3 +88,15 @@ export function temaAcessivel(primaria?: string | null, destaque?: string | null
     textoSobreDestaque: corDeTextoPara(realce),
   };
 }
+
+/** Fundo das faixas claras da vitrine (`--color-papel` no globals.css do template). */
+export const PAPEL = '#fafaf9';
+
+/**
+ * A primária dos textos e links que aparecem tanto no branco quanto no papel das faixas
+ * claras: escurece mais um pouco, se preciso, para manter 4,5:1 nos dois fundos. A vitrine
+ * usa no tema (`--cor-primaria-forte`) e o Super Admin, na prévia das cores.
+ */
+export function primariaForte(tema: TemaAcessivel): string {
+  return escurecerAteContraste(tema.primariaParaTexto, PAPEL);
+}

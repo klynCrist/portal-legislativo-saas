@@ -13,16 +13,18 @@ export function Cabecalho({ orgao }: { orgao: OrgaoDaVitrine }) {
         <Link
           href="/"
           className="group flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl"
-          aria-label={`${orgao.nomeOficial}: página inicial`}
         >
           <Brasao nome={orgao.nomeOficial} url={orgao.brasaoUrl} />
           <span className="min-w-0 grow basis-48">
             <span className="block font-serif text-xl leading-tight font-semibold tracking-[-0.01em] text-tinta decoration-1 underline-offset-4 group-hover:underline sm:text-2xl">
               {orgao.nomeOficial}
-            </span>
+            </span>{' '}
             <span className="mt-1 block text-sm text-tinta-fraca">
               Poder Legislativo · {orgao.municipio}/{orgao.uf}
             </span>
+            {/* O nome do link é o texto que aparece mais este aviso. Um aria-label trocaria esse
+                texto e atrapalharia quem usa o computador pela voz (WCAG 2.5.3). */}
+            <span className="sr-only"> (página inicial)</span>
           </span>
         </Link>
 

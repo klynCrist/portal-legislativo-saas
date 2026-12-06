@@ -119,17 +119,16 @@ export async function bibliotecaDeImagens(
     tipo: { startsWith: 'image/' },
     ...(termo ? { nomeOriginal: { contains: termo, mode: 'insensitive' } } : {}),
   };
+  // Em sequência: a transação é uma conexão só (ver `cliente.ts`).
   return comOrgao(orgaoId, async (tx) => {
-    const [total, itens] = await Promise.all([
-      tx.arquivo.count({ where }),
-      tx.arquivo.findMany({
-        where,
-        orderBy: { criadoEm: 'desc' },
-        skip: (paginaAtual - 1) * IMAGENS_POR_PAGINA,
-        take: IMAGENS_POR_PAGINA,
-        select: { ...RESUMO_DA_IMAGEM, nomeOriginal: true, criadoEm: true },
-      }),
-    ]);
+    const total = await tx.arquivo.count({ where });
+    const itens = await tx.arquivo.findMany({
+      where,
+      orderBy: { criadoEm: 'desc' },
+      skip: (paginaAtual - 1) * IMAGENS_POR_PAGINA,
+      take: IMAGENS_POR_PAGINA,
+      select: { ...RESUMO_DA_IMAGEM, nomeOriginal: true, criadoEm: true },
+    });
     return { itens, total, porPagina: IMAGENS_POR_PAGINA };
   });
 }

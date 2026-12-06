@@ -16,3 +16,7 @@ next-env.d.ts
 
 *.log
 .DS_Store
+
+# Playwright (testes de acessibilidade)
+test-results/
+playwright-report/

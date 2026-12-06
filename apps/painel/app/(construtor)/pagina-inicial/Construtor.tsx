@@ -10,7 +10,7 @@ import { type ConfigDoConstrutor, criarConfigDoConstrutor, DICIONARIO_DO_CONSTRU
 import { assinaturaDoRascunho, paraRascunho } from '@/lib/construtor/dados';
 import { type ConflitoNoConstrutor, descartarRascunho, publicar, restaurarVersao, salvarRascunho } from './acoes';
 import { type Construtor as ApiDoConstrutor, ContextoDoConstrutor, type SituacaoDoRascunho, type VersaoNaTela } from './contexto';
-import { BarraDoBloco, CabecalhoDoConstrutor, ListaParaIncluir, MolduraDaPrevia } from './PartesDoConstrutor';
+import { BarraDoBloco, CabecalhoDoConstrutor, ListaDosBlocos, ListaParaIncluir, MolduraDaPrevia } from './PartesDoConstrutor';
 
 /** Uma configuração só, criada com o campo de imagem de verdade (com envio e biblioteca). */
 const configDoConstrutor = criarConfigDoConstrutor(CampoDaImagem);
@@ -40,9 +40,12 @@ interface ConstrutorProps {
  */
 export function Construtor(props: ConstrutorProps) {
   const router = useRouter();
-  const [situacao, setSituacao] = useState<SituacaoDoRascunho>(
-    props.rascunho ? { tipo: 'salvo', em: props.rascunho.em, por: props.rascunho.por } : { tipo: 'sem-alteracoes' },
-  );
+  const situacaoInicial: SituacaoDoRascunho = props.rascunho
+    ? { tipo: 'salvo', em: props.rascunho.em, por: props.rascunho.por }
+    : { tipo: 'sem-alteracoes' };
+  const [situacao, setSituacao] = useState<SituacaoDoRascunho>(situacaoInicial);
+  /** O que o cabeçalho diz do que já está salvo: volta quando a pessoa desfaz a alteração. */
+  const situacaoSalva = useRef<SituacaoDoRascunho>(situacaoInicial);
   const [temRascunho, setTemRascunho] = useState(props.rascunho !== null);
   const [publicando, setPublicando] = useState(false);
   const [problemas, setProblemas] = useState<ProblemaDaPagina[]>([]);
@@ -106,7 +109,8 @@ export function Construtor(props: ConstrutorProps) {
           travado.current = false;
           setConflito(null);
           setTemRascunho(true);
-          setSituacao({ tipo: 'salvo', em: resposta.rascunhoEm, por: null });
+          situacaoSalva.current = { tipo: 'salvo', em: resposta.rascunhoEm, por: null };
+          setSituacao(situacaoSalva.current);
           return true;
         }
         if (resposta.erro === 'conflito') {
@@ -140,7 +144,15 @@ export function Construtor(props: ConstrutorProps) {
   const aoMudar = useCallback(
     (dados: Data) => {
       dadosAtuais.current = dados;
-      if (assinaturaDoRascunho(dados) === assinaturaSalva.current) return;
+      if (assinaturaDoRascunho(dados) === assinaturaSalva.current) {
+        // Voltou ao que já está salvo (ex.: desceu e subiu o bloco): nada a gravar.
+        if (espera.current) {
+          clearTimeout(espera.current);
+          espera.current = null;
+        }
+        if (!travado.current && !gravacao.current) setSituacao(situacaoSalva.current);
+        return;
+      }
       setSituacao({ tipo: 'alterado' });
       if (travado.current) return;
       if (espera.current) clearTimeout(espera.current);
@@ -255,6 +267,7 @@ export function Construtor(props: ConstrutorProps) {
       header: () => <CabecalhoDoConstrutor />,
       preview: () => <MolduraDaPrevia />,
       components: () => <ListaParaIncluir />,
+      outline: () => <ListaDosBlocos />,
       fields: ({ children, itemSelector }) => <BarraDoBloco itemSelector={itemSelector}>{children}</BarraDoBloco>,
     }),
     [],

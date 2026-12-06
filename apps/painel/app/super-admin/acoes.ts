@@ -1,12 +1,22 @@
 'use server';
 
-import { criarConvite, implantarOrgao, modulosDoContrato, obterPrismaPlataforma, paraJson, registrarAuditoria } from '@portal/db';
+import {
+  atualizarIdentidadeDoOrgao,
+  criarConvite,
+  implantarOrgao,
+  modulosDoContrato,
+  obterPrismaPlataforma,
+  paraJson,
+  registrarAuditoria,
+} from '@portal/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { guardarArquivo } from '@/lib/arquivos';
 import { autorDaRequisicao } from '@/lib/autor';
 import { STATUS_CONTRATO } from '@/lib/contrato';
 import { type EstadoFormulario, primeiroErroPorCampo } from '@/lib/formulario';
+import { lerCores } from '@/lib/identidade';
 import { descreverModulo, lerModulos } from '@/lib/modulos';
 import { exigirSuperAdmin } from '@/lib/sessao';
 import { normalizarCnpj, slugValido, UFS } from '@/lib/validacao';
@@ -166,4 +176,47 @@ export async function novoConvite(_anterior: EstadoFormulario, formData: FormDat
   });
   revalidatePath(`/super-admin/orgaos/${orgaoId}`);
   return { mensagem: 'Convite criado. Copie o link na lista e envie para a pessoa.' };
+}
+
+/**
+ * Identidade e tema (Fase 6d): cores primária e de destaque e o brasão. O brasão passa
+ * pelo mesmo processamento das outras imagens (tipo pelo conteúdo, sem metadados, SVG
+ * recusado) e fica guardado como arquivo do órgão; o enviado antes continua guardado.
+ */
+export async function alterarIdentidade(_anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  const sessao = await exigirSuperAdmin();
+  const orgaoId = String(formData.get('orgaoId') ?? '');
+  const cores = lerCores(formData);
+  if (!cores.ok) return { erros: cores.erros, valores: cores.valores };
+  const valores = { corPrimaria: cores.corPrimaria, corDestaque: cores.corDestaque };
+
+  const plataforma = obterPrismaPlataforma();
+  const atual = await plataforma.orgaoConfig.findUnique({ where: { orgaoId }, select: { brasaoArquivoId: true } });
+  if (!atual) return { erros: { geral: 'Órgão não encontrado.' }, valores };
+
+  let brasaoArquivoId = formData.get('removerBrasao') === 'on' ? null : atual.brasaoArquivoId;
+  const enviado = formData.get('brasao');
+  if (enviado instanceof File && enviado.size > 0) {
+    const envio = await guardarArquivo(orgaoId, sessao.user.id, enviado, 'imagem');
+    if (!envio.ok) return { erros: { brasao: envio.mensagem }, valores };
+    brasaoArquivoId = envio.id;
+  }
+
+  const resultado = await atualizarIdentidadeDoOrgao(plataforma, orgaoId, await autorDaRequisicao(sessao), {
+    corPrimaria: cores.corPrimaria,
+    corDestaque: cores.corDestaque,
+    brasaoArquivoId,
+  });
+  switch (resultado) {
+    case 'nao-encontrado':
+      return { erros: { geral: 'Órgão não encontrado.' }, valores };
+    case 'brasao-invalido':
+      return { erros: { brasao: 'O brasão precisa ser uma imagem deste órgão. Envie de novo.' }, valores };
+    case 'sem-alteracao':
+      return { mensagem: 'A identidade já estava assim.', valores };
+    case 'alterada':
+      revalidatePath(`/super-admin/orgaos/${orgaoId}`);
+      revalidatePath('/super-admin');
+      return { mensagem: 'Identidade salva. A vitrine e o painel do órgão já mostram a mudança.', valores };
+  }
 }

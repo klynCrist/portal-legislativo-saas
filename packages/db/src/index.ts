@@ -52,6 +52,7 @@ export {
   type ImagemDaBiblioteca,
   imagensPorChave,
   obterArquivo,
+  RESUMO_DA_IMAGEM,
   type ResumoDaImagem,
   type ResumoDoArquivo,
   registrarArquivo,
@@ -246,6 +247,7 @@ export {
   type SituacaoNaCaixa,
 } from './ouvidoria-do-painel';
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
+export { atualizarIdentidadeDoOrgao, type IdentidadeDoOrgao, type ResultadoDaIdentidade } from './identidade';
 export { PAGINA_INICIAL, paginaInicialDaImplantacao, paginaPublicada } from './paginas';
 export {
   type ConflitoDeRascunho,

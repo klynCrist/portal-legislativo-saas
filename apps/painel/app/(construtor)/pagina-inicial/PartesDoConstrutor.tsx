@@ -480,3 +480,88 @@ export function CabecalhoDoConstrutor() {
     </header>
   );
 }
+
+// --- Lista dos blocos ---------------------------------------------------------------
+
+// aria-disabled no lugar de disabled: o botão continua focável, e o foco do teclado não se
+// perde quando o bloco chega ao topo ou ao fim da lista.
+const BOTAO_DE_ICONE =
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-tinta-suave transition-colors hover:bg-papel hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-tinta-suave';
+
+/**
+ * "Blocos da página", no lugar da lista do Puck (que tem botões sem nome para o leitor de
+ * tela): cada bloco na ordem da página, com o título dele, o botão que escolhe o bloco e
+ * os de subir e descer, todos com nome. A ordem muda pelos botões, que funcionam pelo
+ * teclado (sem precisar arrastar); o foco acompanha o bloco e o leitor de tela ouve a
+ * posição nova.
+ */
+export function ListaDosBlocos() {
+  const conteudo = usePuck((s) => s.appState.data.content);
+  const escolhido = usePuck((s) => s.appState.ui.itemSelector);
+  const dispatch = usePuck((s) => s.dispatch);
+  const [anuncio, setAnuncio] = useState('');
+
+  if (conteudo.length === 0) {
+    return <p className="p-4 text-sm text-tinta-suave">A página está sem blocos. Inclua um pela aba “Incluir”.</p>;
+  }
+
+  function escolher(indice: number) {
+    dispatch({ type: 'setUi', ui: { itemSelector: { index: indice, zone: ZONA_DA_PAGINA } } });
+  }
+
+  function mover(de: number, para: number) {
+    const bloco = conteudo[de];
+    if (!bloco || para < 0 || para >= conteudo.length) return;
+    dispatch({ type: 'reorder', sourceIndex: de, destinationIndex: para, destinationZone: ZONA_DA_PAGINA });
+    dispatch({ type: 'setUi', ui: { itemSelector: { index: para, zone: ZONA_DA_PAGINA } } });
+    setAnuncio(`${nomeDoBloco(bloco.type)} agora é o bloco ${para + 1} de ${conteudo.length}.`);
+  }
+
+  return (
+    <>
+      <p aria-live="polite" className="sr-only">
+        {anuncio}
+      </p>
+      <ol aria-label="Blocos da página, na ordem em que aparecem" className="space-y-1 p-3">
+        {conteudo.map((bloco, indice) => {
+          const atual = escolhido !== null && (escolhido.zone ?? ZONA_DA_PAGINA) === ZONA_DA_PAGINA && escolhido.index === indice;
+          const nome = nomeDoBloco(bloco.type);
+          const titulo = 'titulo' in bloco.props && typeof bloco.props.titulo === 'string' ? bloco.props.titulo.trim() : '';
+          return (
+            <li key={bloco.props.id} className={`flex items-center gap-0.5 rounded-xl pr-1 ${atual ? 'bg-marca-suave ring-1 ring-marca ring-inset' : ''}`}>
+              <button
+                type="button"
+                aria-current={atual ? 'true' : undefined}
+                onClick={() => escolher(indice)}
+                className="min-w-0 grow rounded-xl px-3 py-2 text-left transition-colors hover:bg-papel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca"
+              >
+                <span className="block text-sm font-semibold text-tinta">
+                  {indice + 1}. {nome}
+                </span>
+                {titulo && titulo !== nome ? <span className="block truncate text-xs text-tinta-suave">{titulo}</span> : null}
+              </button>
+              <button
+                type="button"
+                className={BOTAO_DE_ICONE}
+                aria-disabled={indice === 0 || undefined}
+                onClick={() => mover(indice, indice - 1)}
+                aria-label={`Subir o bloco ${indice + 1}, ${nome}`}
+              >
+                <Icone nome="seta-direita" className="size-4 -rotate-90" />
+              </button>
+              <button
+                type="button"
+                className={BOTAO_DE_ICONE}
+                aria-disabled={indice === conteudo.length - 1 || undefined}
+                onClick={() => mover(indice, indice + 1)}
+                aria-label={`Descer o bloco ${indice + 1}, ${nome}`}
+              >
+                <Icone nome="seta-direita" className="size-4 rotate-90" />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}

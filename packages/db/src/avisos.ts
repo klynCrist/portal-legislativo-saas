@@ -244,26 +244,26 @@ export interface ItemDoAlerta {
  */
 export async function itensDoAlertaDePrazos(orgaoId: string, hoje: Date): Promise<ItemDoAlerta[]> {
   const limite = somarDias(hoje, DIAS_DE_ALERTA);
-  const [manifestacoes, pedidos, recursos, solicitacoes] = await comOrgao(orgaoId, (tx) =>
-    Promise.all([
-      tx.manifestacao.findMany({
-        where: { situacao: { in: SITUACOES_EM_ABERTO }, prazo: { lte: limite } },
-        select: { id: true, ano: true, numero: true, prazo: true, responsavelNome: true },
-      }),
-      tx.pedidoDeInformacao.findMany({
-        where: { situacao: { in: SITUACOES_DO_PEDIDO_EM_ABERTO }, prazo: { lte: limite } },
-        select: { id: true, ano: true, numero: true, prazo: true, responsavelNome: true },
-      }),
-      tx.recursoDeInformacao.findMany({
-        where: { respondidoEm: null, prazo: { lte: limite } },
-        select: { prazo: true, pedido: { select: { id: true, ano: true, numero: true, responsavelNome: true } } },
-      }),
-      tx.solicitacaoDoTitular.findMany({
-        where: { situacao: { in: SITUACOES_DA_SOLICITACAO_EM_ABERTO }, prazo: { lte: limite } },
-        select: { id: true, ano: true, numero: true, prazo: true, responsavelNome: true },
-      }),
-    ]),
-  );
+  // Em sequência: a transação é uma conexão só (ver `cliente.ts`).
+  const { manifestacoes, pedidos, recursos, solicitacoes } = await comOrgao(orgaoId, async (tx) => {
+    const manifestacoes = await tx.manifestacao.findMany({
+      where: { situacao: { in: SITUACOES_EM_ABERTO }, prazo: { lte: limite } },
+      select: { id: true, ano: true, numero: true, prazo: true, responsavelNome: true },
+    });
+    const pedidos = await tx.pedidoDeInformacao.findMany({
+      where: { situacao: { in: SITUACOES_DO_PEDIDO_EM_ABERTO }, prazo: { lte: limite } },
+      select: { id: true, ano: true, numero: true, prazo: true, responsavelNome: true },
+    });
+    const recursos = await tx.recursoDeInformacao.findMany({
+      where: { respondidoEm: null, prazo: { lte: limite } },
+      select: { prazo: true, pedido: { select: { id: true, ano: true, numero: true, responsavelNome: true } } },
+    });
+    const solicitacoes = await tx.solicitacaoDoTitular.findMany({
+      where: { situacao: { in: SITUACOES_DA_SOLICITACAO_EM_ABERTO }, prazo: { lte: limite } },
+      select: { id: true, ano: true, numero: true, prazo: true, responsavelNome: true },
+    });
+    return { manifestacoes, pedidos, recursos, solicitacoes };
+  });
   return [
     ...manifestacoes.map((m) => ({
       modulo: 'ouvidoria' as const,

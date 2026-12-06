@@ -1,3 +1,4 @@
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   comOrgao,
@@ -122,5 +123,42 @@ describe('vereadores, mesa e comissões', () => {
     expect(await listarVereadores(D)).toEqual([]);
     expect(await obterMesaDiretora(D)).toEqual([]);
     expect(await listarComissoes(D)).toEqual([]);
+  });
+});
+
+/** Maior número de consultas abertas ao mesmo tempo numa mesma conexão do pg enquanto `fn` roda. */
+async function maiorSimultaneidade(fn: () => Promise<unknown>): Promise<number> {
+  const prototipo = pg.Client.prototype as unknown as { query: (...args: unknown[]) => unknown };
+  const original = prototipo.query;
+  const abertas = new Map<object, number>();
+  let maior = 0;
+  prototipo.query = function (this: object, ...args: unknown[]) {
+    const resultado = original.apply(this, args);
+    if (typeof (resultado as PromiseLike<unknown> | undefined)?.then === 'function') {
+      const agora = (abertas.get(this) ?? 0) + 1;
+      abertas.set(this, agora);
+      maior = Math.max(maior, agora);
+      const fechar = () => abertas.set(this, (abertas.get(this) ?? 1) - 1);
+      (resultado as PromiseLike<unknown>).then(fechar, fechar);
+    }
+    return resultado;
+  };
+  try {
+    await fn();
+  } finally {
+    prototipo.query = original;
+  }
+  return maior;
+}
+
+describe('consultas na transação do órgão', () => {
+  it('vão ao banco uma de cada vez, também as relações que o Prisma busca em paralelo (o pg@9 recusa)', async () => {
+    // Foto, cargo na mesa e comissões: três relações, cada uma numa consulta da mesma conexão.
+    expect(await maiorSimultaneidade(() => obterVereador(C, 'ana'))).toBe(1);
+    expect(
+      await maiorSimultaneidade(() =>
+        comOrgao(C, (tx) => Promise.all([tx.vereador.count(), tx.comissao.count(), tx.noticia.count()])),
+      ),
+    ).toBe(1);
   });
 });

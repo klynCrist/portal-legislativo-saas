@@ -1,4 +1,4 @@
-import { modulosDoContrato, obterPrismaPlataforma } from '@portal/db';
+import { modulosDoContrato, obterPrismaPlataforma, RESUMO_DA_IMAGEM } from '@portal/db';
 import { Icone } from '@portal/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -6,11 +6,12 @@ import { BotaoDeCopiar } from '@/components/super-admin/BotaoDeCopiar';
 import { Cartao, Iniciais, SeloDoContrato, TituloDaPagina } from '@/components/super-admin/pagina';
 import { DIAS_DE_AVISO, diaDaSuspensao } from '@/lib/contrato';
 import { linkDoConvite } from '@/lib/convites';
+import { CORES_PADRAO } from '@/lib/identidade';
 import { OPCOES_DO_MODO, ROTULOS_DOS_MODULOS } from '@/lib/modulos';
-import { rotuloDoPapel } from '@/lib/orgao';
+import { enderecoDoBrasaoNoPainel, rotuloDoPapel } from '@/lib/orgao';
 import { enderecoNaVitrine } from '@/lib/requisicao';
 import { exigirSuperAdmin } from '@/lib/sessao';
-import { FormularioContrato, FormularioConvite, FormularioModulos } from './Formularios';
+import { FormularioContrato, FormularioConvite, FormularioIdentidade, FormularioModulos } from './Formularios';
 
 interface PaginaProps {
   params: Promise<{ id: string }>;
@@ -23,7 +24,7 @@ async function buscarOrgao(id: string) {
   return obterPrismaPlataforma().organization.findUnique({
     where: { id },
     include: {
-      config: true,
+      config: { include: { brasaoArquivo: { select: RESUMO_DA_IMAGEM } } },
       contratos: { orderBy: { criadoEm: 'desc' }, take: 1 },
       dominios: { orderBy: { criadoEm: 'asc' } },
       members: { include: { user: { select: { name: true, email: true } } }, orderBy: { createdAt: 'asc' } },
@@ -46,6 +47,7 @@ export default async function DetalheDoOrgao({ params }: PaginaProps) {
   const contrato = orgao.contratos[0];
   const agora = new Date();
   const vitrine = enderecoNaVitrine(orgao.slug);
+  const brasao = orgao.config ? enderecoDoBrasaoNoPainel(orgao.slug, orgao.config) : null;
   const diaDeSuspensao = contrato?.suspensoEm ? Math.min(diaDaSuspensao(contrato.suspensoEm, agora), DIAS_DE_AVISO) : null;
 
   return (
@@ -54,9 +56,9 @@ export default async function DetalheDoOrgao({ params }: PaginaProps) {
         titulo={orgao.name}
         trilha={[{ href: '/super-admin', rotulo: 'Órgãos' }]}
         midia={
-          orgao.config?.brasaoUrl ? (
+          brasao ? (
             // biome-ignore lint/performance/noImgElement: URL cadastrada no Super Admin, de qualquer host.
-            <img src={orgao.config.brasaoUrl} alt="" width={64} height={64} className="size-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-linha" />
+            <img src={brasao} alt="" width={64} height={64} className="size-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-linha" />
           ) : (
             <Iniciais nome={orgao.name} tamanho="grande" />
           )
@@ -121,6 +123,23 @@ export default async function DetalheDoOrgao({ params }: PaginaProps) {
               <p className="text-tinta-suave">Órgão sem contrato.</p>
             )}
           </Cartao>
+
+          {orgao.config ? (
+            <Cartao id="titulo-identidade" titulo="Identidade e tema" icone="escudo">
+              <p className="-mt-1 mb-5 max-w-prose text-sm text-tinta-suave">
+                O brasão e as cores aparecem no cabeçalho e no rodapé da vitrine e no topo do painel do órgão. O portal
+                garante o contraste a partir das cores escolhidas.
+              </p>
+              <FormularioIdentidade
+                orgaoId={orgao.id}
+                nomeOficial={orgao.config.nomeOficial}
+                corPrimaria={orgao.config.corPrimaria ?? CORES_PADRAO.primaria}
+                corDestaque={orgao.config.corDestaque ?? CORES_PADRAO.destaque}
+                brasao={brasao}
+                temBrasaoEnviado={orgao.config.brasaoArquivoId !== null}
+              />
+            </Cartao>
+          ) : null}
 
           {contrato ? (
             <Cartao id="titulo-modulos" titulo="Ouvidoria e e-SIC" icone="balao">

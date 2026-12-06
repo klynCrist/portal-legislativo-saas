@@ -1,6 +1,18 @@
 import 'server-only';
-import { comOrgao, encontrarOrgaoIdPorHost, type ModuloDoOrgao, modulosDoOrgao, type NomeDoModulo, obterPrisma, temRegistrosNoPortal } from '@portal/db';
+import { enderecoDoArquivo } from '@portal/arquivos';
+import {
+  comOrgao,
+  encontrarOrgaoIdPorHost,
+  type ModuloDoOrgao,
+  modulosDoOrgao,
+  type NomeDoModulo,
+  obterPrisma,
+  RESUMO_DA_IMAGEM,
+  type ResumoDaImagem,
+  temRegistrosNoPortal,
+} from '@portal/db';
 import { cache } from 'react';
+import { enderecoNaVitrine } from './requisicao';
 
 /** O que o painel mostra do órgão no topo (white-label), mais o que as telas precisam. */
 export interface MarcaDoOrgao {
@@ -13,17 +25,41 @@ export interface MarcaDoOrgao {
   uf: string;
 }
 
+/**
+ * Endereço do brasão para o painel. O enviado pelo Super Admin é público e já está na
+ * vitrine (que serve os arquivos sem sessão): o painel aponta para lá, e assim o brasão
+ * aparece também onde não há sessão (convite, login) e para o Super Admin, que não é
+ * membro do órgão. Sem ele, o endereço externo do conteúdo migrado.
+ */
+export function enderecoDoBrasaoNoPainel(
+  slug: string,
+  config: { brasaoUrl: string | null; brasaoArquivo: ResumoDaImagem | null },
+): string | null {
+  if (config.brasaoArquivo) {
+    const largura = config.brasaoArquivo.variantes.includes(480) ? 480 : undefined;
+    return enderecoNaVitrine(slug, enderecoDoArquivo(config.brasaoArquivo, largura)) ?? config.brasaoUrl;
+  }
+  return config.brasaoUrl;
+}
+
 export const obterMarcaDoOrgao = cache(async (orgaoId: string): Promise<MarcaDoOrgao | null> => {
   const [config, organizacao] = await Promise.all([
     comOrgao(orgaoId, (tx) =>
       tx.orgaoConfig.findUnique({
         where: { orgaoId },
-        select: { nomeOficial: true, brasaoUrl: true, uf: true },
+        select: { nomeOficial: true, brasaoUrl: true, uf: true, brasaoArquivo: { select: RESUMO_DA_IMAGEM } },
       }),
     ),
     obterPrisma().organization.findUnique({ where: { id: orgaoId }, select: { slug: true } }),
   ]);
-  return config && organizacao ? { id: orgaoId, ...config, slug: organizacao.slug } : null;
+  if (!config || !organizacao) return null;
+  return {
+    id: orgaoId,
+    nomeOficial: config.nomeOficial,
+    uf: config.uf,
+    slug: organizacao.slug,
+    brasaoUrl: enderecoDoBrasaoNoPainel(organizacao.slug, config),
+  };
 });
 
 export interface ModuloNoPainel extends ModuloDoOrgao {

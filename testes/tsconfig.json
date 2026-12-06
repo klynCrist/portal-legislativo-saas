@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "tsBuildInfoFile": "../.tmp/testes.tsbuildinfo"
+  },
+  "include": ["**/*.ts", "**/*.mts", "../playwright.config.ts"]
+}

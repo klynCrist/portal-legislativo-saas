@@ -36,6 +36,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Só o Chromium sem janela (o teste não abre o navegador completo), com as bibliotecas do sistema.
+      - name: Navegador do Playwright
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # A vitrine construída acima, contra um banco embutido com o seed, passa pelo axe (WCAG 2.2 A e AA).
+      - name: Testes de acessibilidade (axe)
+        run: npm run test:acessibilidade
+
   docker:
     needs: verificar
     runs-on: ubuntu-latest

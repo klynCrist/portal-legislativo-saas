@@ -115,6 +115,9 @@ npm run dev
   `.eml` em `.emails/`, na raiz do projeto, para abrir no programa de e-mail.
 - **Ouvidoria e e-SIC em outro sistema:** no Super Admin, na página do órgão, o cartão
   "Ouvidoria e e-SIC" troca cada módulo para um link externo (ex.: Fala.BR).
+- **Identidade e tema:** no Super Admin, na página do órgão, o cartão "Identidade e tema"
+  envia o brasão e troca as cores primária e de destaque, com a prévia e as razões de
+  contraste ao lado.
 - **Verificação em duas etapas:** é obrigatória para o super admin e para os
   administradores de órgão. No primeiro login, o painel pede para ativar: leia o
   QR code com um aplicativo autenticador (Google Authenticator, Microsoft
@@ -137,6 +140,7 @@ npm run dev
 | `npm run lint` | Biome (só lint) |
 | `npm test` | Testes de unidade (Vitest) |
 | `npm run test:integration` | Testes com PostgreSQL real e descartável (RLS, isolamento entre órgãos) |
+| `npm run test:acessibilidade` | Axe (WCAG 2.2, A e AA) nas páginas da vitrine, com banco descartável e o seed. Antes: `npm run build -w @portal/site` e, na primeira vez, `npx playwright install chromium` |
 | `npm run db:local` | PostgreSQL embutido de desenvolvimento (porta 54329) |
 | `npm run db:migrate` | Aplica as migrations |
 | `npm run db:seed` | Cria as duas Câmaras de teste (pode repetir) |

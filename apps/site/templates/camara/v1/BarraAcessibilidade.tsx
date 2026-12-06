@@ -17,15 +17,20 @@ export function BarraAcessibilidade() {
       className="sobre-primaria a11y-hc-fundo nao-imprimir bg-primaria text-sm text-primaria-texto"
     >
       <div className="container-portal flex flex-wrap items-center justify-end gap-x-1 gap-y-0.5 py-1">
+        {/* "A−", "A" e "A+" são símbolos, como ícones: o nome do botão vem do texto escondido.
+            Um aria-label tiraria do nome o texto que aparece (WCAG 2.5.3, rótulo no nome). */}
         <fieldset aria-label="Tamanho da fonte" className="flex items-center">
-          <button type="button" className={BOTAO} onClick={p.diminuirFonte} disabled={p.noMinimo} aria-label="Diminuir o tamanho da fonte">
+          <button type="button" className={BOTAO} onClick={p.diminuirFonte} disabled={p.noMinimo}>
             <span aria-hidden="true">A−</span>
+            <span className="sr-only">Diminuir o tamanho da fonte</span>
           </button>
-          <button type="button" className={BOTAO} onClick={p.fontePadrao} aria-label="Tamanho padrão da fonte">
+          <button type="button" className={BOTAO} onClick={p.fontePadrao}>
             <span aria-hidden="true">A</span>
+            <span className="sr-only">Tamanho padrão da fonte</span>
           </button>
-          <button type="button" className={BOTAO} onClick={p.aumentarFonte} disabled={p.noMaximo} aria-label="Aumentar o tamanho da fonte">
+          <button type="button" className={BOTAO} onClick={p.aumentarFonte} disabled={p.noMaximo}>
             <span aria-hidden="true">A+</span>
+            <span className="sr-only">Aumentar o tamanho da fonte</span>
           </button>
         </fieldset>
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-current opacity-40" />

@@ -195,7 +195,10 @@ model OrgaoConfig {
   municipio          String
   template           String   @default("camara")
   templateVersao     Int      @default(1) @map("template_versao")
+  /// Endereço externo do brasão (conteúdo migrado); o enviado pelo Super Admin vale mais.
   brasaoUrl          String?  @map("brasao_url")
+  /// Brasão enviado pelo Super Admin (Fase 6d).
+  brasaoArquivoId    String?  @map("brasao_arquivo_id")
   /// Cores do tema (hex). A vitrine garante o contraste AA a partir delas.
   corPrimaria        String?  @map("cor_primaria")
   corDestaque        String?  @map("cor_destaque")
@@ -215,8 +218,11 @@ model OrgaoConfig {
   criadoEm           DateTime @default(now()) @map("criado_em")
   atualizadoEm       DateTime @updatedAt @map("atualizado_em")
 
-  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  orgao         Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  /// Arquivo em uso como brasão não é apagado.
+  brasaoArquivo Arquivo?     @relation("BrasaoDoOrgao", fields: [brasaoArquivoId], references: [id], onDelete: NoAction)
 
+  @@index([brasaoArquivoId])
   @@map("orgao_config")
 }
 
@@ -988,6 +994,7 @@ model Arquivo {
   pedidos            PedidoDeInformacao[]
   recursos           RecursoDeInformacao[]
   solicitacoes       SolicitacaoDoTitular[]
+  brasoes            OrgaoConfig[]          @relation("BrasaoDoOrgao")
 
   @@index([orgaoId, criadoEm])
   @@map("arquivo")

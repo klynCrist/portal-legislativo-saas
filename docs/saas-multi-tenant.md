@@ -3,7 +3,8 @@
 > Status: **Fases 0 a 5 implementadas; Fase 6 em andamento** (6a feita: página
 > inicial montada por blocos, copiada na implantação; 6b feita: construtor no painel, com a
 > prévia na própria vitrine, rascunho, publicação e versões; 6c feita: blocos de vídeo, mapa e
-> destaques com imagem. Fase 4: papel só de leitura para a vitrine,
+> destaques com imagem; 6d feita: identidade e tema no Super Admin, lista dos blocos
+> acessível no construtor e axe no CI. Fase 4: papel só de leitura para a vitrine,
 > auditoria e notícias no painel; mídia; agenda, documentos e transparência com PDF;
 > vereadores, Mesa Diretora, comissões e dados do órgão. Fase 5: Ouvidoria e e-SIC
 > nativos, com recurso e relatório público; avisos por e-mail, alerta de prazos e
@@ -380,7 +381,8 @@ Outros pacotes surgem quando houver código de fato compartilhado.
   `--cor-primaria-forte`, `--cor-destaque`...) e o Tailwind 4 gera as utilities a
   partir delas. `temaAcessivel` (`packages/ui`) escolhe o texto branco ou preto
   sobre cada cor e escurece a primária para links sobre branco, sempre com
-  **contraste mínimo de 4,5:1**; o painel vai validar com a mesma função ao salvar.
+  **contraste mínimo de 4,5:1**; a tela "Identidade e tema" do Super Admin mostra as razões
+  calculadas pela mesma função (6d).
 - **Preferências de leitura:** fonte de 87,5% a 200% e alto contraste (preto,
   amarelo e ciano), guardados no navegador e aplicados por um script no `<head>`
   antes da primeira pintura. Atalhos do eMAG: 1 (conteúdo), 2 (menu), 4 (rodapé);
@@ -439,8 +441,38 @@ Outros pacotes surgem quando houver código de fato compartilhado.
   - A imagem fica no bloco pela chave do arquivo; ao publicar, o painel confere no banco que
     cada uma existe, é imagem e é do órgão (`imagensDaPagina` e `imagensPorChave`). A
     limpeza de arquivos sem uso (Fase 7) precisa olhar também as chaves dentro das páginas.
-- **Garantias no conteúdo:** texto rico sanitizado, imagem sem texto alternativo
-  não publica, testes automáticos (axe) por template no CI.
+- *Feito na 6d (garantias):*
+  - **Decisões do usuário:** a tela de identidade e tema do Super Admin entra na 6d; o texto
+    rico sanitizado vira uma etapa própria, a 6e.
+  - **Identidade e tema (Super Admin):** brasão enviado pela tela (mesmo processamento das
+    outras imagens; a vitrine usa a versão de 480 px), no lugar do endereço cadastrado antes,
+    que continua valendo enquanto não houver envio; cores primária e de destaque com prévia
+    ao vivo e as razões de contraste (texto sobre a primária, links na cor forte sobre o
+    fundo claro e sobre o branco, texto sobre o destaque), calculadas por `temaAcessivel`, a
+    mesma da vitrine. Como o texto sai preto ou branco e a primária escurece para os links,
+    toda cor passa de 4,5:1; os números ficam à vista. Salvar confere que o brasão é imagem
+    do próprio órgão e registra a alteração no histórico (`orgao.identidade_alterada`). O
+    painel do órgão continua sem permissão nessas colunas.
+  - **Construtor:** a lista "Blocos da página" virou uma lista numerada com botões de
+    escolher, subir e descer em cada bloco, que funcionam no teclado e no leitor de tela, sem
+    precisar arrastar (WCAG 2.2, 2.5.7). O foco acompanha o bloco que mudou de lugar, e o
+    leitor de tela ouve a posição nova. Corrigido também: desfazer uma alteração (voltar ao
+    que já estava salvo) deixava o aviso "Alterações ainda não salvas" no cabeçalho.
+  - **Axe no CI:** `npm run test:acessibilidade` sobe um banco descartável com o seed e a
+    vitrine já construída, e confere com o axe (WCAG 2.2, níveis A e AA) as páginas do
+    Template Câmara v1: as 21 páginas fixas (com a de "não encontrada"), uma notícia, um
+    vereador e um documento, e 5 páginas com alto contraste e fonte em 200%. O teste pediu
+    uma correção: os botões de fonte e o link do nome do órgão no cabeçalho trocaram o
+    `aria-label` por texto escondido, para o nome acessível conter o texto que aparece
+    (WCAG 2.5.3).
+  - **Banco:** o teste da vitrine mostrou o aviso do pg sobre consulta simultânea na mesma
+    conexão (o pg 9 recusa). Vinha do Prisma, que busca as relações de um `include` em
+    paralelo dentro da transação do órgão. Agora as consultas de cada transação vão ao
+    banco uma de cada vez (`PrismaPgEmSequencia`, em `cliente.ts`), com um teste de
+    integração que confere.
+- **Garantias no conteúdo:** imagem sem texto alternativo não publica (6c), contraste do
+  tema à vista no Super Admin e testes automáticos (axe) do template no CI (6d); texto rico
+  sanitizado na 6e.
 
 ## 8. Autenticação (Better Auth, só no painel)
 
@@ -564,7 +596,7 @@ referência (10 models, dados fictícios), não a fonte do SaaS.
 | 3. Vitrine *(feito)* | **3a (feita):** casca do Template Câmara v1 (atalhos, barra de acessibilidade, cabeçalho, rodapé, VLibras, aviso de cookies), tema por órgão com contraste garantido, páginas início, sobre, acessibilidade, privacidade e mapa do site. **3b (feita):** notícias (lista paginada e página da notícia; rascunho e agendada não aparecem), vereadores, mesa diretora (cargos em texto livre, cada regimento tem a sua composição) e comissões, com dados de exemplo no seed. **3c (feita):** agenda (calendário do mês no fuso do órgão, eventos de vários dias, transmissão), documentos legislativos (tipos de cada Câmara, filtros por tipo, ano e número ou palavra, endereço permanente `/documentos/{tipo}/{ano}/{numero}`), transparência (links e arquivos por seção, com formato e tamanho) e busca sem acentos em todo o conteúdo público (atalho 3 do eMAG no cabeçalho). Links e arquivos do seed apontam para endereços `.test` fictícios até a mídia da Fase 4 | Duas vitrines lado a lado, cada uma com identidade própria |
 | 4. Conteúdo no painel *(feito)* | **4a (feita):** papel `portal_vitrine` só de leitura, auditoria (na mesma transação da alteração, só inserção, com IP; inclui as ações do Super Admin) e tela de histórico para responsável e administradores; menu do Painel do Órgão; notícias (rascunho, publicação, agendamento, arquivo, exclusão com a notícia guardada no histórico) e categorias; `npm run auth:membro` cria uma conta de teste. **4b (feita):** pacote `@portal/arquivos` (armazenamento em disco atrás de uma interface, pronta para S3/R2; tipo conferido pelo conteúdo; SVG recusado), tabela `arquivo` com RLS (o painel só insere e lê, a vitrine só lê), imagens recodificadas com o `sharp` sem metadados (tira a localização de GPS das fotos) e com versões WebP de 480, 960 e 1600 px para o `srcset`, foto da notícia com descrição obrigatória e crédito, prévia no painel por rota com sessão e arquivos na vitrine em `/arquivos/{chave}/{nome}` (chave aleatória de 128 bits, cache imutável). Arquivo sem uso fica guardado por enquanto: a limpeza periódica entra na Fase 7. **4c (feita):** agenda (eventos com início e término no fuso do órgão, tipo com sugestões, transmissão só em https, lista de próximos e passados), documentos legislativos (número e ano únicos por tipo, ementa, data, situação e autoria; texto integral em PDF enviado ou link externo, com o formato e o tamanho do conteúdo migrado mantidos enquanto o link não muda) e seus tipos (renomear não muda o endereço permanente; tipo com documentos não é excluído), transparência (seções, referência, data, ordem; PDF ou link) e resumo de tudo na página inicial do painel. PDF de até 20 MB, conferido pelo conteúdo; arquivo em uso não pode ser apagado (chave estrangeira sem ação). Publicar e tirar do ar ficam no histórico. **4d (feita):** vereadores (foto enviada no lugar da foto do conteúdo migrado, decorativa porque o nome aparece ao lado; biografia e contato do gabinete; em exercício ou fora do mandato), Mesa Diretora (cargo em texto livre, um por vereador, só em exercício), comissões (membros com função, na ordem presidente, vice, relator e membros; renomear não muda o identificador) e dados do órgão (contatos, atendimento, redes oficiais conferidas pelo domínio de cada rede, texto "Sobre" e encarregado de dados) só para responsável e administradores. No banco, o painel só altera essas colunas de `orgao_config` (permissão por coluna): identidade e tema ficam com o Super Admin. Texto das notícias em parágrafos, como em VG; editor rico com HTML sanitizado fica para depois. Sem cache na vitrine por enquanto (§3.5) | Publicação no painel aparece na vitrine |
 | 5. Ouvidoria e e-SIC *(feito)* | **5a (feita):** Ouvidoria nativa: formulário e consulta por protocolo e chave na vitrine, caixa de entrada e atendimento no painel (análise, prorrogação, resposta e arquivamento), prazos da Lei 13.460 e histórico (§6). **5b (feita):** e-SIC nativo (LAI): pedido identificado e sem motivo, 20 dias mais 10, resposta com a decisão e PDF, recurso em 10 dias decidido em 5 e relatório público por ano (§6). **5c (feita):** avisos por e-mail ao cidadão (com a chave na confirmação) e a quem atende, alerta diário de prazos e módulos por contrato (no portal ou em outro sistema, como o Fala.BR), com a fila no banco e o envio no painel (§6). **5d (feita):** solicitações do titular (LGPD, art. 18): pedido identificado com o direito do art. 18, protocolo e chave, resposta em 15 dias com a decisão e PDF, aviso ao encarregado, e `npm run auth:admin` para testar as telas de administrador (§6). | Ciclo completo: cidadão envia, servidor responde no prazo |
-| 6. Construtor e templates *(em andamento)* | **6a (feita):** `packages/blocos` (blocos do Câmara v1 com propriedades conferidas e padrões, página inicial padrão), tabela `pagina` (publicado e rascunho; a vitrine só lê o publicado), página inicial copiada na implantação e home da vitrine montada pelos blocos (§7). **6b (feita):** construtor no painel (Puck restrito aos blocos aprovados), prévia na própria vitrine, rascunho salvo sozinho, publicação por responsável e administradores e versões (§7). **6c (feita):** blocos de vídeo (YouTube só depois do clique, capa opcional), mapa (Google Maps, também só depois do clique) e destaques com imagem (biblioteca de imagens no construtor), §7. **6d:** texto rico sanitizado, imagem sem descrição não publica, contraste do tema validado e axe no CI. | Uma Câmara monta a home sem tocar em código |
+| 6. Construtor e templates *(em andamento)* | **6a (feita):** `packages/blocos` (blocos do Câmara v1 com propriedades conferidas e padrões, página inicial padrão), tabela `pagina` (publicado e rascunho; a vitrine só lê o publicado), página inicial copiada na implantação e home da vitrine montada pelos blocos (§7). **6b (feita):** construtor no painel (Puck restrito aos blocos aprovados), prévia na própria vitrine, rascunho salvo sozinho, publicação por responsável e administradores e versões (§7). **6c (feita):** blocos de vídeo (YouTube só depois do clique, capa opcional), mapa (Google Maps, também só depois do clique) e destaques com imagem (biblioteca de imagens no construtor), §7. **6d (feita):** identidade e tema no Super Admin (brasão enviado, cores com o contraste à vista), lista dos blocos acessível no construtor e axe no CI (§7). **6e:** texto rico sanitizado nas notícias. | Uma Câmara monta a home sem tocar em código |
 | 7. Domínios e operação | Domínios da plataforma e das vitrines registrados, domínio próprio com TLS, Turnstile multi-domínio, suspensão de contrato (30 dias, avisos a cada 10 dias com registro), kit de migração, `exportar-orgao`, Sentry, runbook | **Câmara piloto no ar** |
 
 Depois do piloto: SAPL (sessões, pautas, matérias, votações e normas), adapters

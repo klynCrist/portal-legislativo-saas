@@ -2,6 +2,7 @@ import type { DadosDoVereador, SituacaoDoVereador } from '@portal/db';
 import { gerarSlug, SLUG_DE_CONTEUDO } from '@portal/ui';
 import { z } from 'zod';
 import { primeiroErroPorCampo, valoresDoFormulario } from './formulario';
+import { campoDeTextoRico } from './texto-rico';
 import { emailValido, telefoneValido } from './validacao';
 
 export const CAMPOS_DO_VEREADOR = ['nome', 'slug', 'partido', 'biografia', 'email', 'telefone', 'gabinete', 'ativo', 'ordem'] as const;
@@ -32,7 +33,7 @@ const esquema = z.object({
       error: 'Use só letras minúsculas sem acento, números e hífen (ex.: maria-silva).',
     }),
   partido: z.string().trim().max(40, { error: 'O partido pode ter até 40 caracteres.' }),
-  biografia: z.string().trim().max(10_000, { error: 'A biografia pode ter até 10 mil caracteres.' }),
+  biografia: campoDeTextoRico({ maximo: 10_000, nome: 'A biografia' }),
   email: z
     .string()
     .trim()

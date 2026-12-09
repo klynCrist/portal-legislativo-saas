@@ -36,6 +36,12 @@ async function consultar<T>(tx: TransacaoDoOrgao, consulta: Prisma.Sql): Promise
   return { total: linhas[0]?.total ?? 0, itens: linhas.map(({ total, ...item }) => item as T) };
 }
 
+/**
+ * O texto da notícia sem as marcações: o painel grava HTML (texto rico), e a busca não pode
+ * achar "strong" ou "href". Voltam a ser texto só os sinais que o HTML canônico escapa.
+ */
+const CONTEUDO_SEM_MARCACAO = Prisma.sql`replace(replace(replace(regexp_replace(conteudo, '<[^>]*>', ' ', 'g'), '&lt;', '<'), '&gt;', '>'), '&amp;', '&')`;
+
 function paginacao(limite: number, deslocamento: number) {
   return Prisma.sql`LIMIT ${limite} OFFSET ${deslocamento}`;
 }
@@ -66,7 +72,7 @@ export async function buscar(
               SELECT titulo, slug, resumo, publicada_em AS "publicadaEm", (count(*) OVER ())::int AS total
               FROM noticia
               WHERE status = 'PUBLICADA' AND publicada_em <= (now() AT TIME ZONE 'UTC')
-                AND ${contemOsTermos(Prisma.sql`concat_ws(' ', titulo, resumo, conteudo)`, termos)}
+                AND ${contemOsTermos(Prisma.sql`concat_ws(' ', titulo, resumo, ${CONTEUDO_SEM_MARCACAO})`, termos)}
               ORDER BY publicada_em DESC ${pagina}`,
           );
           break;

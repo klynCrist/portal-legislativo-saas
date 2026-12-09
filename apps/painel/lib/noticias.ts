@@ -2,6 +2,7 @@ import type { DadosDaNoticia, SituacaoDaNoticia } from '@portal/db';
 import { gerarSlug, instanteNoFuso, SLUG_DE_CONTEUDO } from '@portal/ui';
 import { z } from 'zod';
 import { primeiroErroPorCampo, valoresDoFormulario } from './formulario';
+import { campoDeTextoRico } from './texto-rico';
 
 export const CAMPOS_DA_NOTICIA = [
   'titulo',
@@ -38,7 +39,7 @@ const esquema = z.object({
       error: 'Use só letras minúsculas sem acento, números e hífen (ex.: sessao-aprova-orcamento).',
     }),
   resumo: z.string().trim().max(300, { error: 'O resumo pode ter até 300 caracteres.' }),
-  conteudo: z.string().trim().min(1, { error: 'Escreva o texto da notícia.' }).max(50_000, { error: 'O texto passou do limite de 50 mil caracteres.' }),
+  conteudo: campoDeTextoRico({ maximo: 50_000, nome: 'O texto', obrigatorio: 'Escreva o texto da notícia.' }),
   autor: z.string().trim().max(120, { error: 'A assinatura pode ter até 120 caracteres.' }),
   categoriaId: z.string().trim(),
   status: z.enum(['RASCUNHO', 'PUBLICADA', 'ARQUIVADA'], { error: 'Escolha a situação.' }),

@@ -1,8 +1,9 @@
+import { lerTextoRico } from '@portal/ui/texto-rico';
 import type { Metadata } from 'next';
 import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { CartaoAtendimento } from '@/components/CartaoAtendimento';
+import { TextoRico } from '@/components/TextoRico';
 import { exigirOrgao } from '@/lib/orgao';
-import { paragrafos } from '@/lib/texto';
 
 export const metadata: Metadata = { title: 'A Câmara' };
 
@@ -12,20 +13,18 @@ interface PaginaProps {
 
 export default async function Sobre({ params }: PaginaProps) {
   const orgao = await exigirOrgao(params);
-  const texto = paragrafos(orgao.textoSobre);
+  const texto = lerTextoRico(orgao.textoSobre);
 
   return (
     <>
       <CabecalhoDaPagina titulo="A Câmara" />
       <div className="flex flex-wrap items-start gap-x-12 gap-y-10">
         <div className="min-w-0 grow-[2] basis-[28rem]">
-          <div className="max-w-3xl space-y-5 text-lg leading-relaxed text-tinta">
-            {texto.length > 0 ? (
-              texto.map((paragrafo) => <p key={paragrafo}>{paragrafo}</p>)
-            ) : (
-              <p className="text-tinta-suave">As informações institucionais da Câmara serão publicadas em breve.</p>
-            )}
-          </div>
+          {texto.length > 0 ? (
+            <TextoRico blocos={texto} className="max-w-3xl text-lg leading-relaxed text-tinta" />
+          ) : (
+            <p className="max-w-3xl text-lg text-tinta-suave">As informações institucionais da Câmara serão publicadas em breve.</p>
+          )}
 
           <section aria-labelledby="titulo-dados" className="mt-12 max-w-3xl">
             <h2 id="titulo-dados" className="font-serif text-2xl font-semibold text-tinta">

@@ -2,12 +2,18 @@
   "name": "@portal/ui",
   "private": true,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./texto-do-editor": "./src/texto-do-editor.ts",
+    "./texto-rico": "./src/texto-rico.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "react": "^19"
+  },
+  "dependencies": {
+    "domhandler": "6.0.1",
+    "htmlparser2": "12.0.0"
   }
 }

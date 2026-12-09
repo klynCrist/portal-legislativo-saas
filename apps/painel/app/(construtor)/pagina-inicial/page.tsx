@@ -28,7 +28,9 @@ export default async function PaginaInicial() {
   return (
     <Construtor
       // Publicar, descartar ou restaurar muda o que o construtor abre: ele recomeça com os dados novos.
-      key={`${pagina.publicadaEm?.getTime() ?? 0}-${pagina.rascunhoEm?.getTime() ?? 0}`}
+      // A data de atualização entra porque o rascunho criado e descartado na mesma visita
+      // deixaria as outras duas iguais às de antes, e a tela não recomeçaria.
+      key={`${pagina.publicadaEm?.getTime() ?? 0}-${pagina.rascunhoEm?.getTime() ?? 0}-${pagina.atualizadaEm?.getTime() ?? 0}`}
       dadosIniciais={dadosParaOConstrutor(pagina)}
       rascunho={pagina.rascunhoEm ? { em: pagina.rascunhoEm.toISOString(), por: pagina.rascunhoPor } : null}
       publicadaEm={pagina.publicadaEm?.toISOString() ?? null}

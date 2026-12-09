@@ -1,9 +1,9 @@
 import { listarProximosEventos } from '@portal/db';
+import { primeiroParagrafo } from '@portal/ui/texto-rico';
 import Link from 'next/link';
 import { Icone } from '@/components/Icone';
 import { chaveDoDia, inicioDoDia } from '@/lib/agenda';
 import { fusoDaUf } from '@/lib/datas';
-import { paragrafos } from '@/lib/texto';
 import { ListaDeEventos } from './ListaDeEventos';
 import type { PropsDoComponente } from './tipos';
 
@@ -12,7 +12,7 @@ export async function Abertura({ orgao, id, props }: PropsDoComponente<'Abertura
   const fuso = fusoDaUf(orgao.uf);
   // Desde o começo de hoje: a sessão que começou às 9h continua na lista durante o dia.
   const eventos = props.mostrarAgenda ? await listarProximosEventos(orgao.id, inicioDoDia(chaveDoDia(new Date(), fuso), fuso), 3) : [];
-  const resumo = props.resumo || paragrafos(orgao.textoSobre)[0];
+  const resumo = props.resumo || primeiroParagrafo(orgao.textoSobre);
 
   return (
     <section aria-labelledby={`titulo-${id}`} className="sangria sobre-primaria a11y-hc-fundo bg-primaria text-primaria-texto">

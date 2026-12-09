@@ -4,7 +4,7 @@
  * (nome oficial, CNPJ, brasão, cores) ficam com o Super Admin: o papel do painel só
  * tem permissão de alterar estas colunas (migration `cadastros_vereadores_mesa_comissoes`).
  */
-import { type AutorDaAlteracao, diferencas, registrarAuditoria } from './auditoria';
+import { type AutorDaAlteracao, diferencas, registrarAuditoria, textoRicoLimpo } from './auditoria';
 import { Prisma } from './generated/prisma/client';
 import type { Resultado } from './gravacao';
 import { comOrgao } from './orgao';
@@ -83,13 +83,18 @@ export async function obterDadosDoOrgao(orgaoId: string) {
 export async function atualizarDadosDoOrgao(
   orgaoId: string,
   autor: AutorDaAlteracao,
-  dados: DadosDeContatoDoOrgao,
+  entrada: DadosDeContatoDoOrgao,
 ): Promise<Resultado<'nao-encontrado'>> {
+  // O "Sobre" é texto rico: grava o HTML limpo (o painel já manda limpo; o banco garante).
+  const dados = { ...entrada, textoSobre: textoRicoLimpo(entrada.textoSobre) };
   return comOrgao(orgaoId, async (tx): Promise<Resultado<'nao-encontrado'>> => {
     const atual = await tx.orgaoConfig.findUnique({ where: { orgaoId }, select: CAMPOS_DE_CONTATO });
     if (!atual) return { ok: false, erro: 'nao-encontrado' };
     const redes = redesEmOrdem(dados.redes);
-    const mudancas = diferencas({ ...atual, redes: redesEmOrdem(atual.redes) }, { ...dados, redes });
+    const mudancas = diferencas(
+      { ...atual, redes: redesEmOrdem(atual.redes), textoSobre: textoRicoLimpo(atual.textoSobre) },
+      { ...dados, redes },
+    );
     if (!mudancas) return { ok: true, id: orgaoId };
 
     // Coluna JSON vazia é o NULL do banco (`DbNull`), não o valor JSON `null`.

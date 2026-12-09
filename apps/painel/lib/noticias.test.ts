@@ -6,7 +6,7 @@ const AGORA = new Date('2026-11-21T12:00:00Z');
 
 function formulario(campos: Record<string, string>): FormData {
   const dados = new FormData();
-  const padrao = { titulo: 'Sessão aprova o orçamento', conteudo: 'Texto.', status: 'RASCUNHO' };
+  const padrao = { titulo: 'Sessão aprova o orçamento', conteudo: '<p>Texto.</p>', status: 'RASCUNHO' };
   for (const [campo, valor] of Object.entries({ ...padrao, ...campos })) dados.set(campo, valor);
   return dados;
 }
@@ -20,7 +20,7 @@ describe('formulário de notícia', () => {
         titulo: 'Sessão aprova o orçamento',
         slug: 'sessao-aprova-o-orcamento',
         resumo: null,
-        conteudo: 'Texto.',
+        conteudo: '<p>Texto.</p>',
         autor: null,
         categoriaId: null,
         status: 'RASCUNHO',
@@ -30,6 +30,21 @@ describe('formulário de notícia', () => {
         creditoImagem: null,
       },
     });
+  });
+
+  it('grava o texto rico limpo e recusa o texto vazio ou grande demais', () => {
+    const sujo = lerFormularioDeNoticia(
+      formulario({ conteudo: '<p onclick="x()">Oi <script>alert(1)</script><strong>mundo</strong></p><p></p>' }),
+      CUIABA,
+      AGORA,
+    );
+    expect(sujo.ok && sujo.dados.conteudo).toBe('<p>Oi <strong>mundo</strong></p>');
+
+    const vazio = lerFormularioDeNoticia(formulario({ conteudo: '<p></p><p><br></p>' }), CUIABA, AGORA);
+    expect(!vazio.ok && vazio.erros.conteudo).toBe('Escreva o texto da notícia.');
+
+    const grande = lerFormularioDeNoticia(formulario({ conteudo: `<p>${'a'.repeat(50_001)}</p>` }), CUIABA, AGORA);
+    expect(!grande.ok && grande.erros.conteudo).toBe('O texto passou do limite de 50.000 caracteres.');
   });
 
   it('com imagem, exige a descrição e guarda descrição e crédito', () => {

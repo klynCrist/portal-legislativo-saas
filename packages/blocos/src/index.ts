@@ -1,6 +1,7 @@
 export {
   ACESSO_RAPIDO_PADRAO,
   BLOCOS_CAMARA_V1,
+  camposDeTextoRico,
   enderecoDoBloco,
   ICONES_DO_ACESSO,
   LIMITES_CAMARA_V1,

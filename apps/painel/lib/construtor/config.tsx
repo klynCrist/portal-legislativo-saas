@@ -51,14 +51,33 @@ export interface PropsDoCampoDeImagemNaConfig {
   somenteLeitura?: boolean;
 }
 
+/** O que o campo de texto rico recebe (o editor de verdade fica em `components/EditorDeTextoRico.tsx`). */
+export interface PropsDoCampoDeTextoRicoNaConfig {
+  id: string;
+  rotulo: string;
+  valor: string;
+  aoMudar: (html: string) => void;
+  somenteLeitura?: boolean;
+}
+
 const DESTAQUE_NOVO = { imagem: '', descricao: '', titulo: 'Novo destaque', texto: '', href: '' };
 
-export function criarConfigDoConstrutor(CampoDaImagem: ComponentType<PropsDoCampoDeImagemNaConfig>): ConfigDoConstrutor {
+export function criarConfigDoConstrutor(
+  CampoDaImagem: ComponentType<PropsDoCampoDeImagemNaConfig>,
+  CampoDeTextoRico: ComponentType<PropsDoCampoDeTextoRicoNaConfig>,
+): ConfigDoConstrutor {
   const imagem = (rotulo: string) => ({
     type: 'custom' as const,
     label: rotulo,
     render: ({ id, value, onChange, readOnly }: { id: string; value: string; onChange: (valor: string) => void; readOnly?: boolean }) => (
       <CampoDaImagem id={id} rotulo={rotulo} valor={value ?? ''} aoMudar={onChange} somenteLeitura={readOnly} />
+    ),
+  });
+  const textoRico = (rotulo: string) => ({
+    type: 'custom' as const,
+    label: rotulo,
+    render: ({ id, value, onChange, readOnly }: { id: string; value: string; onChange: (valor: string) => void; readOnly?: boolean }) => (
+      <CampoDeTextoRico id={id} rotulo={rotulo} valor={value ?? ''} aoMudar={onChange} somenteLeitura={readOnly} />
     ),
   });
 
@@ -184,7 +203,7 @@ export function criarConfigDoConstrutor(CampoDaImagem: ComponentType<PropsDoCamp
       label: BLOCOS_CAMARA_V1.Texto.rotulo,
       fields: {
         titulo: titulo(L.tituloDoTexto, true),
-        texto: { type: 'textarea', label: `Texto, até ${L.texto} caracteres (uma linha em branco separa os parágrafos)` },
+        texto: textoRico(`Texto, até ${L.texto} caracteres`),
       },
       defaultProps: propsPadraoDoBloco('Texto'),
       render: semDesenho,

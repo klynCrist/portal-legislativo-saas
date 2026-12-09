@@ -184,3 +184,34 @@ describe('auditoria', () => {
     expect(deQ.itens.map((r) => r.acao)).toEqual(['noticia.criada', 'categoria_noticia.criada']);
   });
 });
+
+describe('texto rico das notícias', () => {
+  it('grava o HTML limpo, venha de onde vier', async () => {
+    const criada = await criarNoticia(
+      P,
+      AUTOR,
+      noticia({ slug: 'texto-rico-sujo', conteudo: '<p onclick="roubar()">Oi <script>alert(1)</script><strong>mundo</strong></p><iframe src="https://golpe.test"></iframe>' }),
+    );
+    if (!criada.ok) throw new Error('não criou');
+    expect((await obterNoticiaDoPainel(P, criada.id))?.conteudo).toBe('<p>Oi <strong>mundo</strong></p>');
+  });
+
+  it('a notícia de antes do editor, aberta e salva sem mudança, não suja o histórico', async () => {
+    // Gravada como era antes da 6e: parágrafos separados por linha em branco.
+    const antiga = await comOrgao(P, (tx) =>
+      tx.noticia.create({ data: { orgaoId: P, ...noticia({ slug: 'antes-do-editor' }) }, select: { id: true } }),
+    );
+    const total = (await listarHistorico(P, 1, 1)).total;
+    // O editor abre o texto em parágrafos e manda o HTML de volta.
+    const doEditor = noticia({ slug: 'antes-do-editor', conteudo: '<p>Primeiro parágrafo.</p><p>Segundo parágrafo.</p>' });
+    expect(await atualizarNoticia(P, AUTOR, antiga.id, doEditor)).toEqual({ ok: true, id: antiga.id });
+    expect((await listarHistorico(P, 1, 1)).total).toBe(total);
+
+    // Mudou o título: o histórico registra só o título, não a troca de formato do texto.
+    await atualizarNoticia(P, AUTOR, antiga.id, { ...doEditor, titulo: 'Título novo da notícia' });
+    const registro = await comOrgao(P, (tx) =>
+      tx.auditoria.findFirst({ where: { entidadeId: antiga.id }, orderBy: { criadoEm: 'desc' }, select: { depois: true } }),
+    );
+    expect(Object.keys((registro?.depois as Record<string, unknown> | null) ?? {})).toEqual(['titulo']);
+  });
+});

@@ -1,13 +1,15 @@
 import { obterVereador } from '@portal/db';
+import { lerTextoRico } from '@portal/ui/texto-rico';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { FotoOuIniciais } from '@/components/FotoOuIniciais';
 import { Icone } from '@/components/Icone';
+import { TextoRico } from '@/components/TextoRico';
 import { exigirOrgao, resolverOrgao } from '@/lib/orgao';
 import { FUNCAO_NA_COMISSAO } from '@/lib/rotulos';
-import { digitosDoTelefone, paragrafos } from '@/lib/texto';
+import { digitosDoTelefone } from '@/lib/texto';
 
 interface PaginaProps {
   params: Promise<{ host: string; slug: string }>;
@@ -26,7 +28,7 @@ export default async function PaginaDoVereador({ params }: PaginaProps) {
   const orgao = await exigirOrgao(params);
   const vereador = await obterVereador(orgao.id, (await params).slug);
   if (!vereador) notFound();
-  const biografia = paragrafos(vereador.biografia);
+  const biografia = lerTextoRico(vereador.biografia);
   const temContato = vereador.email || vereador.telefone || vereador.gabinete;
 
   return (
@@ -57,11 +59,7 @@ export default async function PaginaDoVereador({ params }: PaginaProps) {
               <h2 id="titulo-biografia" className="font-serif text-2xl font-semibold text-tinta">
                 Biografia
               </h2>
-              <div className="mt-4 max-w-3xl space-y-4 text-lg leading-relaxed text-tinta">
-                {biografia.map((paragrafo) => (
-                  <p key={paragrafo}>{paragrafo}</p>
-                ))}
-              </div>
+              <TextoRico blocos={biografia} nivel={3} className="mt-4 max-w-3xl text-lg leading-relaxed text-tinta" />
             </section>
           ) : null}
           {vereador.comissoes.length > 0 ? (

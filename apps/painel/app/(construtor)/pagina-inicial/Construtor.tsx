@@ -5,6 +5,7 @@ import type { DadosDaPagina, ProblemaDaPagina } from '@portal/blocos';
 import { type Data, type Overrides, Puck } from '@puckeditor/core';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { EditorDeTextoRico } from '@/components/EditorDeTextoRico';
 import { CampoDaImagem } from '@/lib/construtor/CampoDaImagem';
 import { type ConfigDoConstrutor, criarConfigDoConstrutor, DICIONARIO_DO_CONSTRUTOR, LARGURAS_DA_PREVIA } from '@/lib/construtor/config';
 import { assinaturaDoRascunho, paraRascunho } from '@/lib/construtor/dados';
@@ -13,7 +14,7 @@ import { type Construtor as ApiDoConstrutor, ContextoDoConstrutor, type Situacao
 import { BarraDoBloco, CabecalhoDoConstrutor, ListaDosBlocos, ListaParaIncluir, MolduraDaPrevia } from './PartesDoConstrutor';
 
 /** Uma configuração só, criada com o campo de imagem de verdade (com envio e biblioteca). */
-const configDoConstrutor = criarConfigDoConstrutor(CampoDaImagem);
+const configDoConstrutor = criarConfigDoConstrutor(CampoDaImagem, EditorDeTextoRico);
 
 /** Pausa na edição antes de salvar o rascunho. */
 const ESPERA_PARA_SALVAR = 1200;

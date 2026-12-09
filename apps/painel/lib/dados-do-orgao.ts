@@ -1,6 +1,7 @@
 import { type DadosDeContatoDoOrgao, REDES_OFICIAIS, type RedeOficial, type RedesDoOrgao } from '@portal/db';
 import { z } from 'zod';
 import { primeiroErroPorCampo, valoresDoFormulario } from './formulario';
+import { campoDeTextoRico } from './texto-rico';
 import { emailValido, enderecoWebValido, telefoneValido } from './validacao';
 
 export const CAMPOS_DO_ORGAO = [
@@ -60,7 +61,7 @@ const esquema = z.object({
   endereco: textoOpcional(300, 'O endereço'),
   horarioAtendimento: textoOpcional(200, 'O horário'),
   sessoesOrdinarias: textoOpcional(200, 'O texto das sessões'),
-  textoSobre: textoOpcional(10_000, 'O texto'),
+  textoSobre: campoDeTextoRico({ maximo: 10_000, nome: 'O texto' }),
   facebook: campoDeRede('facebook'),
   instagram: campoDeRede('instagram'),
   youtube: campoDeRede('youtube'),

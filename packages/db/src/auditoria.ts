@@ -1,3 +1,4 @@
+import { limparTextoRico } from '@portal/ui/texto-rico';
 import type { Prisma, PrismaClient } from './generated/prisma/client';
 import { comOrgao, type TransacaoDoOrgao } from './orgao';
 
@@ -54,6 +55,16 @@ export function paraJson(valor: unknown): Prisma.InputJsonValue {
 }
 
 /** Só os campos que mudaram, antes e depois; `null` se nada mudou. */
+/**
+ * Texto rico (notícia, "Sobre", biografia) como é gravado: o HTML limpo, só com o que a
+ * vitrine desenha, venha de onde vier. O texto de antes do editor (parágrafos simples)
+ * passa pela mesma limpeza na comparação: abrir e salvar sem mudar nada não vira
+ * alteração no histórico. Vazio é nulo.
+ */
+export function textoRicoLimpo(valor: string | null): string | null {
+  return valor === null ? null : limparTextoRico(valor) || null;
+}
+
 export function diferencas(
   antes: Record<string, unknown>,
   depois: Record<string, unknown>,

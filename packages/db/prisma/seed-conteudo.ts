@@ -45,6 +45,8 @@ interface NoticiaDeExemplo {
   categoria: 'Institucional' | 'Sessões';
   resumo: string;
   paragrafos: string[];
+  /** Texto rico (HTML do editor do painel), no lugar dos parágrafos. */
+  html?: string;
   /** Dias atrás; negativo = agendada para o futuro. */
   diasAtras?: number;
   rascunho?: boolean;
@@ -121,7 +123,7 @@ export async function semearConteudo(plataforma: PrismaClient, orgaoId: string, 
     const dados = {
       titulo: noticia.titulo,
       resumo: noticia.resumo,
-      conteudo: noticia.paragrafos.join('\n\n'),
+      conteudo: noticia.html ?? noticia.paragrafos.join('\n\n'),
       autor: 'Assessoria de Comunicação',
       status: noticia.rascunho ? ('RASCUNHO' as const) : ('PUBLICADA' as const),
       publicadaEm: noticia.rascunho ? null : new Date(agora - (noticia.diasAtras ?? 0) * DIA),
@@ -286,6 +288,23 @@ const COMISSOES_PADRAO = [
   { nome: 'Finanças e Orçamento', descricao: 'Acompanha o orçamento e as contas do município.' },
   { nome: 'Educação, Saúde e Assistência Social', descricao: 'Trata das políticas sociais do município.' },
 ];
+
+/** Notícia com formatação (Fase 6e): subtítulos, listas, citação e links, para ver e testar o texto rico. */
+const NOTICIA_COM_FORMATACAO: NoticiaDeExemplo = {
+  titulo: 'Como acompanhar as sessões da Câmara',
+  categoria: 'Institucional',
+  diasAtras: 0,
+  resumo: 'As sessões são abertas ao público, transmitidas pela internet e ficam registradas depois.',
+  paragrafos: [],
+  html:
+    '<p>As sessões ordinárias da Câmara são <strong>abertas ao público</strong> e transmitidas ao vivo pela internet.</p>' +
+    '<h2>Onde assistir</h2>' +
+    '<ul><li><p>No plenário, às terças-feiras, às 9h.</p></li><li><p>Ao vivo pela internet: o endereço da transmissão fica na <a href="/agenda">agenda</a>.</p></li></ul>' +
+    '<h3>Depois da sessão</h3>' +
+    '<ol><li><p>A pauta e as atas ficam em <a href="/documentos">documentos</a>.</p></li><li><p>As votações aparecem nas notícias da semana.</p></li></ol>' +
+    '<blockquote><p><em>O plenário é a casa do cidadão: participe.</em></p></blockquote>' +
+    '<p>Para conhecer o processo legislativo, veja o <a href="https://legislativo.exemplo.test/processo">guia do processo legislativo</a>.</p>',
+};
 
 function noticiasDe(municipio: string): NoticiaDeExemplo[] {
   return [
@@ -489,7 +508,7 @@ export const CONTEUDO_TESTE: ConteudoDeExemplo = {
       { vereador: (i * 3 + 2) % 9, funcao: 'MEMBRO' as const },
     ],
   })),
-  noticias: noticiasDe('Teste'),
+  noticias: [NOTICIA_COM_FORMATACAO, ...noticiasDe('Teste')],
   sessoes: { diaDaSemana: 2, hora: 9 },
   eventos: eventosDe('Teste'),
   tiposDeDocumento: [

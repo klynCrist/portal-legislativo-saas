@@ -19,6 +19,7 @@ import {
 import { revalidatePath } from 'next/cache';
 import { autorDaRequisicao } from '@/lib/autor';
 import { paraRascunho } from '@/lib/construtor/dados';
+import { limparTextosRicos } from '@/lib/construtor/texto-rico';
 import { podeEditarPagina, podePublicarPagina } from '@/lib/orgao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 
@@ -105,7 +106,7 @@ export async function publicar(dados: unknown, esperado: string | null): Promise
   const problemas = [...problemasDaPagina(rascunho), ...(await imagensQueFaltam(orgaoId, rascunho))];
   if (problemas.length > 0) return { ok: false, erro: 'problemas', problemas };
 
-  const resultado = await publicarPagina(orgaoId, PAGINA_INICIAL, await autorDaRequisicao(sessao), normalizarPagina(rascunho), instante(esperado));
+  const resultado = await publicarPagina(orgaoId, PAGINA_INICIAL, await autorDaRequisicao(sessao), limparTextosRicos(normalizarPagina(rascunho)), instante(esperado));
   if (!resultado.ok) return resultado.erro === 'conflito' ? conflito(resultado) : { ok: false, erro: 'nao-encontrado' };
   revalidatePath(CAMINHO);
   return { ok: true, publicadaEm: resultado.publicadaEm.toISOString() };

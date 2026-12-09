@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import { AreaDeTexto, Aviso, Botao, Campo, GrupoDeOpcoes } from '@/components/ui';
+import { EditorDeTextoRico } from '@/components/EditorDeTextoRico';
+import { Aviso, Botao, Campo, GrupoDeOpcoes } from '@/components/ui';
 import type { EstadoFormulario } from '@/lib/formulario';
 import { salvarVereador } from './acoes';
 
@@ -133,14 +134,12 @@ export function FormularioVereador({ vereador, mensagemInicial }: FormularioVere
         />
       </fieldset>
 
-      <AreaDeTexto
+      <EditorDeTextoRico
         rotulo="Biografia (opcional)"
         name="biografia"
-        rows={8}
-        maxLength={10000}
-        defaultValue={valor('biografia')}
+        valorInicial={valor('biografia')}
         erro={erros.biografia}
-        ajuda="Separe os parágrafos com uma linha em branco."
+        ajuda="Até 10 mil caracteres. No portal, os subtítulos ficam dentro da seção “Biografia”. Os botões acima do texto dão negrito, itálico, subtítulos, listas, citação e link. Ao colar do Word ou de um site, fica só essa formatação."
       />
 
       <fieldset className="space-y-4 rounded-lg border border-linha p-4">

@@ -27,3 +27,5 @@ export { ipDaRequisicao } from './requisicao';
 export { SkipLink } from './SkipLink';
 export { gerarSlug, SLUG_DE_CONTEUDO } from './slugs';
 export { Icone, type NomeDoIcone } from './Icone';
+export { ehLinkExterno, enderecoDigitado, enderecoDoLink } from './links';
+export { htmlParaOEditor, PARECE_HTML, textoSemMarcacao } from './texto-do-editor';

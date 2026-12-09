@@ -5,9 +5,9 @@ import { notFound } from 'next/navigation';
 import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
 import { Icone } from '@/components/Icone';
 import { ImagemDoArquivo } from '@/components/ImagemDoArquivo';
+import { TextoRico } from '@/components/TextoRico';
 import { dataPorExtenso } from '@/lib/datas';
 import { exigirOrgao, resolverOrgao } from '@/lib/orgao';
-import { paragrafos } from '@/lib/texto';
 
 interface PaginaProps {
   params: Promise<{ host: string; slug: string }>;
@@ -78,11 +78,7 @@ export default async function PaginaDaNoticia({ params }: PaginaProps) {
         ) : null}
 
         {/* Texto de leitura: corpo maior, entrelinha folgada e linhas de até ~70 caracteres. */}
-        <div className="space-y-5 text-lg leading-[1.75] text-tinta">
-          {paragrafos(noticia.conteudo).map((paragrafo) => (
-            <p key={paragrafo}>{paragrafo}</p>
-          ))}
-        </div>
+        <TextoRico valor={noticia.conteudo} className="text-lg leading-[1.75] text-tinta" />
 
         <p className="nao-imprimir mt-12 border-t border-linha pt-6">
           <Link href="/noticias" className="link inline-flex items-center gap-1.5 font-semibold">

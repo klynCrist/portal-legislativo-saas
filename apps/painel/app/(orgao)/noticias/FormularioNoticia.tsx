@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { EditorDeTextoRico } from '@/components/EditorDeTextoRico';
 import { AreaDeTexto, Aviso, Botao, Campo, GrupoDeOpcoes, Selecao } from '@/components/ui';
 import type { EstadoFormulario } from '@/lib/formulario';
 import { salvarNoticia } from './acoes';
@@ -69,15 +70,7 @@ export function FormularioNoticia({ noticia, categorias, mensagemInicial }: Form
         erro={erros.resumo}
         ajuda="Aparece na lista de notícias e na busca. Até 300 caracteres."
       />
-      <AreaDeTexto
-        rotulo="Texto"
-        name="conteudo"
-        rows={14}
-        defaultValue={valor('conteudo')}
-        erro={erros.conteudo}
-        required
-        ajuda="Separe os parágrafos com uma linha em branco."
-      />
+      <EditorDeTextoRico rotulo="Texto" name="conteudo" valorInicial={valor('conteudo')} erro={erros.conteudo} ajuda="Os botões acima do texto dão negrito, itálico, subtítulos, listas, citação e link. Ao colar do Word ou de um site, fica só essa formatação." />
 
       <fieldset className="space-y-4 rounded-lg border border-linha p-4">
         <legend className="px-1 text-sm font-medium text-tinta">Imagem (opcional)</legend>

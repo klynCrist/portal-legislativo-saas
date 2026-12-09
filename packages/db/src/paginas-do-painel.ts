@@ -34,6 +34,8 @@ export interface PaginaNoConstrutor {
   rascunho: unknown;
   rascunhoEm: Date | null;
   rascunhoPor: string | null;
+  /** Muda a cada gravação: o construtor recomeça quando volta do servidor com outra. */
+  atualizadaEm: Date | null;
 }
 
 export async function paginaNoConstrutor(orgaoId: string, slug: string): Promise<PaginaNoConstrutor | null> {
@@ -48,6 +50,7 @@ export async function paginaNoConstrutor(orgaoId: string, slug: string): Promise
         rascunho: true,
         rascunhoEm: true,
         rascunhoPor: true,
+        atualizadaEm: true,
       },
     });
     if (pagina) return pagina;
@@ -62,6 +65,7 @@ export async function paginaNoConstrutor(orgaoId: string, slug: string): Promise
       rascunho: null,
       rascunhoEm: null,
       rascunhoPor: null,
+      atualizadaEm: null,
     };
   });
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import { AreaDeTexto, Aviso, Botao, Campo } from '@/components/ui';
+import { EditorDeTextoRico } from '@/components/EditorDeTextoRico';
+import { Aviso, Botao, Campo } from '@/components/ui';
 import type { EstadoFormulario } from '@/lib/formulario';
 import { salvarDadosDoOrgao } from './acoes';
 
@@ -94,14 +95,12 @@ export function FormularioDadosDoOrgao({ dados, redes }: FormularioDadosDoOrgaoP
         ))}
       </fieldset>
 
-      <AreaDeTexto
+      <EditorDeTextoRico
         rotulo="Texto da página “Sobre”"
         name="textoSobre"
-        rows={8}
-        maxLength={10000}
-        defaultValue={valor('textoSobre')}
+        valorInicial={valor('textoSobre')}
         erro={erros.textoSobre}
-        ajuda="Apresentação da Câmara. O primeiro parágrafo também aparece na página inicial do portal. Separe os parágrafos com uma linha em branco."
+        ajuda="Apresentação da Câmara, até 10 mil caracteres. O primeiro parágrafo também aparece na página inicial do portal. Os botões acima do texto dão negrito, itálico, subtítulos, listas, citação e link. Ao colar do Word ou de um site, fica só essa formatação."
       />
 
       <fieldset className={GRUPO}>

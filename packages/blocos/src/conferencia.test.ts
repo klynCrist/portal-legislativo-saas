@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACESSO_RAPIDO_PADRAO, PAGINA_INICIAL_CAMARA_V1 } from './camara-v1';
+import { ACESSO_RAPIDO_PADRAO, camposDeTextoRico, LIMITES_CAMARA_V1, PAGINA_INICIAL_CAMARA_V1 } from './camara-v1';
 import { normalizarPagina, problemasDaPagina, propsPadraoDoBloco, TAMANHO_MAXIMO_DA_PAGINA } from './conferencia';
 
 const pagina = (...content: unknown[]) => ({ root: { props: { titulo: 'Página inicial' } }, content });
@@ -58,6 +58,27 @@ describe('conferência antes de publicar', () => {
     const itens = Array.from({ length: 9 }, (_, n) => ({ rotulo: `Atalho ${n}`, href: '/agenda', icone: 'documento' }));
     const demais = problemasDaPagina(pagina({ type: 'AcessoRapido', props: { id: 'a', titulo: 'Acesso', itens } }));
     expect(demais.map((p) => p.mensagem)).toEqual(['no máximo 8 atalhos.']);
+  });
+});
+
+describe('bloco Texto em texto rico', () => {
+  it('confere o texto sem a formatação: vazio e limite', () => {
+    const vazio = problemasDaPagina(pagina({ type: 'Texto', props: { id: 't', titulo: '', texto: '<p></p><p><br></p>' } }));
+    expect(vazio.map((p) => p.mensagem)).toEqual(['o texto está vazio. Escreva o texto ou remova o bloco.']);
+
+    // A formatação não conta: 4 mil letras com muito negrito passam.
+    const formatado = `<p>${'<strong>abcd</strong>'.repeat(1000)}</p>`;
+    expect(problemasDaPagina(pagina({ type: 'Texto', props: { id: 't', titulo: '', texto: formatado } }))).toEqual([]);
+
+    const grande = `<p>${'a'.repeat(LIMITES_CAMARA_V1.texto + 1)}</p>`;
+    expect(problemasDaPagina(pagina({ type: 'Texto', props: { id: 't', titulo: '', texto: grande } })).map((p) => p.mensagem)).toEqual([
+      `o texto passa de ${LIMITES_CAMARA_V1.texto} caracteres.`,
+    ]);
+  });
+
+  it('só o bloco Texto tem propriedade em texto rico', () => {
+    expect(camposDeTextoRico('Texto')).toEqual(['texto']);
+    expect(camposDeTextoRico('Destaques')).toEqual([]);
   });
 });
 

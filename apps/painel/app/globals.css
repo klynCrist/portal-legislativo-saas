@@ -46,6 +46,60 @@
     @apply inline-flex items-center gap-1 rounded text-sm font-semibold text-tinta-suave underline decoration-linha-forte underline-offset-4 hover:text-tinta hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca;
   }
 
+  /* Área do editor de texto rico: os mesmos blocos que a vitrine desenha, em tamanho de formulário. */
+  .editor-texto-rico > * + *,
+  .editor-texto-rico blockquote > * + * {
+    margin-top: 0.85em;
+  }
+
+  .editor-texto-rico :is(h2, h3) {
+    @apply font-titulo font-semibold text-tinta;
+    line-height: 1.25;
+    margin-top: 1.25em;
+  }
+
+  .editor-texto-rico > :first-child {
+    margin-top: 0;
+  }
+
+  .editor-texto-rico h2 {
+    font-size: 1.375em;
+  }
+
+  .editor-texto-rico h3 {
+    font-size: 1.15em;
+  }
+
+  .editor-texto-rico ul {
+    list-style: disc;
+    padding-left: 1.5em;
+  }
+
+  .editor-texto-rico ol {
+    list-style: decimal;
+    padding-left: 1.5em;
+  }
+
+  .editor-texto-rico li + li,
+  .editor-texto-rico li > * + * {
+    margin-top: 0.35em;
+  }
+
+  .editor-texto-rico blockquote {
+    @apply text-tinta-suave;
+    border-left: 0.25rem solid var(--color-linha-forte);
+    padding-left: 1em;
+    font-style: italic;
+  }
+
+  .editor-texto-rico a {
+    @apply text-marca underline underline-offset-2;
+  }
+
+  .editor-texto-rico strong {
+    font-weight: 700;
+  }
+
   .voltar::before {
     content: "";
     width: 1rem;

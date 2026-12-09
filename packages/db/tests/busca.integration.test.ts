@@ -18,7 +18,7 @@ beforeAll(async () => {
   await p.noticia.createMany({
     data: [
       { orgaoId: G, titulo: 'Sessão aprova o orçamento', slug: 'a', conteudo: '.', status: 'PUBLICADA', publicadaEm: new Date(agora - DIA) },
-      { orgaoId: G, titulo: 'Câmara recebe estudantes', slug: 'b', conteudo: 'Visita sobre o ORÇAMENTO.', status: 'PUBLICADA', publicadaEm: new Date(agora - 2 * DIA) },
+      { orgaoId: G, titulo: 'Câmara recebe estudantes', slug: 'b', conteudo: '<p>Visita sobre o <strong>ORÇAMENTO</strong> &amp; a cidade, com <a href="/sobre">a Câmara</a>.</p>', status: 'PUBLICADA', publicadaEm: new Date(agora - 2 * DIA) },
       { orgaoId: G, titulo: 'Orçamento participativo', slug: 'c', conteudo: '.', status: 'PUBLICADA', publicadaEm: new Date(agora - 3 * DIA) },
       { orgaoId: G, titulo: 'Rascunho sobre orçamento', slug: 'd', conteudo: '.', status: 'RASCUNHO' },
       { orgaoId: G, titulo: 'Orçamento (agendada)', slug: 'e', conteudo: '.', status: 'PUBLICADA', publicadaEm: new Date(agora + DIA) },
@@ -98,6 +98,12 @@ describe('busca da vitrine', () => {
     const pagina2 = await buscar(G, termosDeBusca('orçamento'), ['noticias'], 2, 2);
     expect(Object.keys(pagina2)).toEqual(['noticias']);
     expect(pagina2.noticias).toEqual({ total: 3, itens: [expect.objectContaining({ slug: 'c' })] });
+  });
+
+  it('no texto rico da notícia, acha as palavras e não as marcações', async () => {
+    const noticias = async (busca: string) => (await buscar(G, termosDeBusca(busca), ['noticias'])).noticias?.itens.map((n) => n.slug);
+    expect(await noticias('cidade câmara')).toEqual(['b']);
+    for (const marcacao of ['strong', 'href', 'sobre amp']) expect(await noticias(marcacao), marcacao).toEqual([]);
   });
 
   it('busca sem termos não consulta nada', async () => {

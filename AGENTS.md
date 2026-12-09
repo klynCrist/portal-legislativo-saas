@@ -18,7 +18,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - `<plataforma>` e `<vitrines>` são marcadores: nenhum domínio foi registrado
   ainda. Nunca fixe domínio no código; use variáveis de ambiente (ex.: `PAINEL_URL`).
 - `packages/ui`: componentes e funções puras compartilhadas (acessibilidade, tema,
-  fuso, slugs).
+  fuso, slugs). `@portal/ui/texto-rico` (com o htmlparser2) só no servidor;
+  `@portal/ui/texto-do-editor` não tem dependências (navegador e scripts). Fora do Next
+  (seed, scripts com tsx), não importe valores do índice de `@portal/ui`: ele traz
+  componentes React, e o tsx não compila esse JSX.
 - `packages/arquivos`: armazenamento dos arquivos enviados (interface + disco), tipos
   aceitos e endereços. `@portal/arquivos/imagens` (com o `sharp`) só no painel.
 - `packages/blocos`: blocos de cada template (tipo, propriedades conferidas por zod,
@@ -92,6 +95,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Áreas de texto:** leia os campos sempre por `valoresDoFormulario`, que troca o CRLF
   enviado pelo navegador por LF; sem isso, salvar sem mudar nada vira alteração no
   histórico.
+- **Texto rico** (notícia, "Sobre", biografia, bloco Texto): no formulário,
+  `EditorDeTextoRico` (Tiptap, na mesma versão que o Puck traz) com `name`; no construtor,
+  com `valor` e `aoMudar`. Na Server Action, `campoDeTextoRico` (`lib/texto-rico.ts`) grava
+  o HTML limpo e conta o limite e o "vazio" no texto sem formatação. O texto de antes do
+  editor (parágrafos simples) abre já em parágrafos.
 - **Lista com um formulário por linha** (Mesa, membros de comissão): cada linha num
   `<fieldset>` com o nome na legenda e campos com `id` próprio. Para tirar ou
   excluir, `ConfirmarExclusao` (aceita `campos` ocultos e o texto do botão em
@@ -107,7 +115,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
   teste confere que batem). A lista "Blocos da página" é a `ListaDosBlocos`, no lugar do
   `outline` do Puck: escolher, subir e descer por botão, sem precisar arrastar. Botão que
   não pode agir na ponta da lista leva `aria-disabled` (com `disabled`, o foco se perde), e
-  a posição nova é anunciada numa região `aria-live`.
+  a posição nova é anunciada numa região `aria-live`. Propriedade de bloco em texto rico:
+  liste em `textoRico` na definição do bloco (o painel limpa ao publicar,
+  `limparTextosRicos`), confira com `textoSemMarcacao` e use o campo `textoRico` da
+  configuração (`criarConfigDoConstrutor` recebe o editor, como recebe o campo de imagem).
 - **Imagem em bloco** (destaques, capa do vídeo): o bloco guarda a chave do arquivo e a
   descrição fica ao lado (obrigatória, eMAG). O campo é o `CampoDaImagem`, que chega à
   configuração por `criarConfigDoConstrutor` (assim os testes carregam a configuração sem as
@@ -167,6 +178,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Nome acessível contém o texto que aparece** (WCAG 2.5.3): link ou botão com texto não
   leva `aria-label` que troque esse texto; o que falta ao nome vai em `sr-only` (ex.:
   botões de fonte, nome do órgão no cabeçalho).
+- **Texto rico na vitrine:** sempre pelo `TextoRico` (`components/TextoRico.tsx`), que
+  desenha a partir da leitura com a lista do que é permitido; nunca innerHTML. Dentro de
+  uma seção que já tem h2 (biografia, bloco Texto com título), `nivel={3}`. Para saber se
+  há texto antes de desenhar, `lerTextoRico` e passe os `blocos`.
 
 ## Arquivos (`packages/arquivos`)
 
@@ -222,7 +237,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Busca sem acentos:** SQL próprio dentro de `comOrgao`, com `contemOsTermos`
   (função `normalizar_busca` do Postgres) e os termos de `termosDeBusca`; texto do
   usuário só como parâmetro. Comparar datas em UTC (`now() AT TIME ZONE 'UTC'`),
-  que é como o Prisma grava.
+  que é como o Prisma grava. Coluna de texto rico entra sem as marcações (ex.:
+  `CONTEUDO_SEM_MARCACAO` da notícia), senão a busca acha "strong" e "href".
+- **Texto rico no banco:** a gravação limpa de novo com `textoRicoLimpo` (`auditoria.ts`),
+  venha de onde vier, e compara com `textoRicoLimpo(antes)`: o texto de antes do editor
+  (sem marcação) salvo sem mudança não vira alteração no histórico. Nada foi convertido
+  no banco; a leitura aceita os dois formatos.
 - **A vitrine não ganha escrita geral.** Quando o cidadão precisa gravar (modelo:
   migration `ouvidoria`): `GRANT INSERT` só nas colunas do cidadão e INSERT por SQL
   explícito, sem `RETURNING`; leitura por política de RLS que exige a chave de

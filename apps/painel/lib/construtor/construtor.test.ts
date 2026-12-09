@@ -4,8 +4,11 @@ import { criarConfigDoConstrutor, DICIONARIO_DO_CONSTRUTOR } from './config';
 import { assinaturaDoRascunho, dadosParaOConstrutor, paraRascunho } from './dados';
 
 const TIPOS = Object.keys(BLOCOS_CAMARA_V1) as TipoDeBloco[];
-// O campo de imagem de verdade usa Server Actions; aqui basta um desenho vazio.
-const configDoConstrutor = criarConfigDoConstrutor(() => null);
+// O campo de imagem de verdade usa Server Actions, e o de texto rico, o editor; aqui basta um desenho vazio.
+const configDoConstrutor = criarConfigDoConstrutor(
+  () => null,
+  () => null,
+);
 
 describe('configuração do construtor', () => {
   it('oferece exatamente os blocos do template, cada um com um campo por propriedade', () => {

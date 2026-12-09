@@ -4,7 +4,7 @@
  * do mesmo órgão) e registra a auditoria na mesma transação.
  */
 import { arquivoDoOrgao, RESUMO_DA_IMAGEM } from './arquivos';
-import { type AutorDaAlteracao, diferencas, paraJson, registrarAuditoria } from './auditoria';
+import { type AutorDaAlteracao, diferencas, paraJson, registrarAuditoria, textoRicoLimpo } from './auditoria';
 import type { Prisma, StatusNoticia } from './generated/prisma/client';
 import { type Resultado, violouUnicidade } from './gravacao';
 import { comOrgao, type TransacaoDoOrgao } from './orgao';
@@ -73,7 +73,13 @@ function acaoDaMudanca(antes: StatusNoticia | null, depois: DadosDaNoticia): { a
   return { acao: 'noticia.alterada', verbo: 'Alterou a' };
 }
 
-export async function criarNoticia(orgaoId: string, autor: AutorDaAlteracao, dados: DadosDaNoticia): Promise<ResultadoDaGravacao> {
+/** A notícia com o texto rico limpo (o painel já manda limpo; o banco garante). */
+function noticiaLimpa(dados: DadosDaNoticia): DadosDaNoticia {
+  return { ...dados, conteudo: textoRicoLimpo(dados.conteudo) ?? '' };
+}
+
+export async function criarNoticia(orgaoId: string, autor: AutorDaAlteracao, entrada: DadosDaNoticia): Promise<ResultadoDaGravacao> {
+  const dados = noticiaLimpa(entrada);
   try {
     return await comOrgao(orgaoId, async (tx): Promise<ResultadoDaGravacao> => {
       const erroDeReferencia = await conferirReferencias(tx, dados);
@@ -104,8 +110,9 @@ export async function atualizarNoticia(
   orgaoId: string,
   autor: AutorDaAlteracao,
   id: string,
-  dados: DadosDaNoticia,
+  entrada: DadosDaNoticia,
 ): Promise<ResultadoDaGravacao> {
+  const dados = noticiaLimpa(entrada);
   try {
     return await comOrgao(orgaoId, async (tx): Promise<ResultadoDaGravacao> => {
       const atual = await tx.noticia.findFirst({ where: { id }, select: CAMPOS_DA_NOTICIA });
@@ -116,7 +123,7 @@ export async function atualizarNoticia(
         return { ok: false, erro: 'slug-em-uso' };
       }
 
-      const mudancas = diferencas(atual, { ...dados });
+      const mudancas = diferencas({ ...atual, conteudo: textoRicoLimpo(atual.conteudo) ?? '' }, { ...dados });
       if (!mudancas) return { ok: true, id };
 
       await tx.noticia.update({ where: { id }, data: dados });

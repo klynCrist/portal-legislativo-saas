@@ -5,6 +5,7 @@
  * desconhecido é ignorado (a página não quebra).
  */
 import type { NomeDoIcone } from '@portal/ui';
+import { textoSemMarcacao } from '@portal/ui/texto-do-editor';
 import { z } from 'zod';
 import { dentroDoBrasil, ehChaveDeArquivo, idDoYoutube, lerCoordenadas } from './midia';
 import type { DadosDaPagina } from './tipos';
@@ -66,6 +67,11 @@ export const LIMITES_CAMARA_V1 = {
 
 const L = LIMITES_CAMARA_V1;
 const texto = (maximo: number, padrao = '') => z.string().trim().max(maximo).catch(padrao).default(padrao);
+/**
+ * Texto rico (HTML do editor): o limite da propriedade é folgado, porque a formatação
+ * ocupa espaço; o limite do texto em si é conferido ao publicar.
+ */
+const textoRico = (maximo: number) => z.string().trim().max(maximo * 8).catch('').default('');
 const quantidade = (padrao: number) => z.number().int().min(L.quantidade.minimo).max(L.quantidade.maximo).catch(padrao).default(padrao);
 const simOuNao = (padrao: boolean) => z.boolean().catch(padrao).default(padrao);
 
@@ -315,10 +321,12 @@ export const BLOCOS_CAMARA_V1 = {
   },
   Texto: {
     rotulo: 'Texto',
-    descricao: 'Um título e parágrafos de texto (linha em branco separa os parágrafos).',
-    esquema: z.object({ titulo: texto(L.tituloDoTexto), texto: texto(L.texto) }),
+    descricao: 'Um título e um texto com subtítulos, listas, citação e links.',
+    esquema: z.object({ titulo: texto(L.tituloDoTexto), texto: textoRico(L.texto) }),
+    /** Propriedades em texto rico: o painel limpa o HTML ao publicar. */
+    textoRico: ['texto'],
     conferir: (props: Props): string[] => {
-      const corpo = textoDe(props, 'texto');
+      const corpo = textoSemMarcacao(textoDe(props, 'texto'));
       return [
         ...conferirTitulo(props, L.tituloDoTexto, false),
         ...(corpo ? [] : ['o texto está vazio. Escreva o texto ou remova o bloco.']),
@@ -341,3 +349,9 @@ export const PAGINA_INICIAL_CAMARA_V1: DadosDaPagina = {
     { type: 'MesaDiretora', props: { id: 'mesa-diretora', titulo: 'Mesa Diretora', comAtendimento: true } },
   ],
 };
+
+/** As propriedades em texto rico de um bloco (o painel limpa o HTML delas ao publicar). */
+export function camposDeTextoRico(tipo: TipoDeBloco): readonly string[] {
+  const definicao = BLOCOS_CAMARA_V1[tipo];
+  return 'textoRico' in definicao ? definicao.textoRico : [];
+}

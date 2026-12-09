@@ -4,7 +4,7 @@
  * mesmo órgão) e registra a auditoria na mesma transação.
  */
 import { arquivoDoOrgao, RESUMO_DA_IMAGEM } from './arquivos';
-import { type AutorDaAlteracao, diferencas, paraJson, registrarAuditoria } from './auditoria';
+import { type AutorDaAlteracao, diferencas, paraJson, registrarAuditoria, textoRicoLimpo } from './auditoria';
 import type { Prisma } from './generated/prisma/client';
 import { type Resultado, violouUnicidade } from './gravacao';
 import { comOrgao, type TransacaoDoOrgao } from './orgao';
@@ -60,7 +60,13 @@ async function conferirVereador(tx: TransacaoDoOrgao, dados: DadosDoVereador, id
   return repetido ? 'slug-em-uso' : null;
 }
 
-export async function criarVereador(orgaoId: string, autor: AutorDaAlteracao, dados: DadosDoVereador): Promise<Resultado<ErroDoVereador>> {
+/** O vereador com a biografia (texto rico) limpa (o painel já manda limpa; o banco garante). */
+function vereadorLimpo(dados: DadosDoVereador): DadosDoVereador {
+  return { ...dados, biografia: textoRicoLimpo(dados.biografia) };
+}
+
+export async function criarVereador(orgaoId: string, autor: AutorDaAlteracao, entrada: DadosDoVereador): Promise<Resultado<ErroDoVereador>> {
+  const dados = vereadorLimpo(entrada);
   try {
     return await comOrgao(orgaoId, async (tx): Promise<Resultado<ErroDoVereador>> => {
       const erro = await conferirVereador(tx, dados, null);
@@ -86,8 +92,9 @@ export async function atualizarVereador(
   orgaoId: string,
   autor: AutorDaAlteracao,
   id: string,
-  dados: DadosDoVereador,
+  entrada: DadosDoVereador,
 ): Promise<Resultado<ErroDoVereador>> {
+  const dados = vereadorLimpo(entrada);
   try {
     return await comOrgao(orgaoId, async (tx): Promise<Resultado<ErroDoVereador>> => {
       const atual = await tx.vereador.findFirst({ where: { id }, select: CAMPOS_DO_VEREADOR });
@@ -96,7 +103,7 @@ export async function atualizarVereador(
       if (erro) return { ok: false, erro };
 
       // `fotoUrl` ausente não entra na comparação (paraJson descarta o que é undefined).
-      const mudancas = diferencas(atual, { ...dados });
+      const mudancas = diferencas({ ...atual, biografia: textoRicoLimpo(atual.biografia) }, { ...dados });
       if (!mudancas) return { ok: true, id };
 
       await tx.vereador.update({ where: { id }, data: dados });

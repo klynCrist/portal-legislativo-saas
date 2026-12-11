@@ -20,7 +20,9 @@ COPY packages/ui/package.json packages/ui/
 RUN npm ci --ignore-scripts
 
 FROM base AS builder
-COPY --from=deps /repo/node_modules ./node_modules
+# Tudo o que o npm ci instalou, inclusive o node_modules de cada workspace: o lock deixa
+# o better-auth em packages/auth/node_modules, e só a pasta da raiz não basta.
+COPY --from=deps /repo ./
 COPY . .
 RUN npm run db:generate && npm run build -w @portal/site
 

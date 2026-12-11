@@ -41,25 +41,39 @@ interface ClienteGuardado {
   classe: typeof PrismaClient;
 }
 
-const globais = globalThis as unknown as { __portalClientes?: Partial<Record<Variavel, ClienteGuardado>> };
+const globais = globalThis as unknown as {
+  __portalClientesDoPrisma?: Partial<Record<Variavel, ClienteGuardado[]>>;
+};
 
 /**
- * Um cliente por variável, guardado no `globalThis` para sobreviver ao hot reload.
- * Em desenvolvimento, troca o cliente se o `.env` mudou de URL ou se o Prisma foi
- * regerado (classe nova, com os modelos novos); em produção, nada disso muda.
+ * Clientes guardados no `globalThis` (sobrevivem ao hot reload). O Next carrega este módulo
+ * mais de uma vez no mesmo processo (páginas, rotas e Server Actions ficam em camadas
+ * separadas), cada vez com a sua própria classe `PrismaClient`. Trocar de cliente quando a
+ * classe mudava fechava o pool que a outra camada estava usando: com páginas, imagens e a
+ * prévia ao mesmo tempo, saíam "Unable to start a transaction", "Transaction not found" e
+ * "Connection terminated". Em produção, o primeiro cliente serve a todas as camadas. Em
+ * desenvolvimento, cada classe ganha o seu, sem fechar os outros (o Prisma regerado traz
+ * classe nova, com os modelos novos); só a troca de URL no `.env` fecha os antigos.
  */
 function cliente(variavel: Variavel): PrismaClient {
   const url = process.env[variavel];
   if (!url) {
     throw new Error(`${variavel} não definida. Veja packages/db/.env.example.`);
   }
-  globais.__portalClientes ??= {};
-  const guardado = globais.__portalClientes[variavel];
-  if (guardado && guardado.url === url && guardado.classe === PrismaClient) return guardado.cliente;
+  globais.__portalClientesDoPrisma ??= {};
+  const guardados = globais.__portalClientesDoPrisma[variavel] ?? [];
+  const emProducao = process.env.NODE_ENV === 'production';
+  const existente = guardados.find((guardado) => guardado.url === url && (emProducao || guardado.classe === PrismaClient));
+  if (existente) return existente.cliente;
 
-  void guardado?.cliente.$disconnect();
+  for (const antigo of guardados) {
+    if (antigo.url !== url) void antigo.cliente.$disconnect();
+  }
   const novo = new PrismaClient({ adapter: new PrismaPgEmSequencia({ connectionString: url }) });
-  globais.__portalClientes[variavel] = { cliente: novo, url, classe: PrismaClient };
+  globais.__portalClientesDoPrisma[variavel] = [
+    ...guardados.filter((guardado) => guardado.url === url),
+    { cliente: novo, url, classe: PrismaClient },
+  ];
   return novo;
 }
 

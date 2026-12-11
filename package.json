@@ -23,7 +23,8 @@
     "auth:membro": "npm run membro -w @portal/auth",
     "auth:admin": "npm run admin -w @portal/auth",
     "postinstall": "npm run generate -w @portal/db",
-    "test:acessibilidade": "tsx testes/acessibilidade/rodar.mts"
+    "test:acessibilidade": "tsx testes/acessibilidade/rodar.mts",
+    "vm:pacote": "tsx deploy/vm/gerar-pacote.mts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

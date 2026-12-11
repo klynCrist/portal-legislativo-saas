@@ -8,3 +8,11 @@ packages/db/src/generated
 **/.env.*
 !**/.env.example
 *.log
+
+# Nada de dados nem pastas locais no contexto do build
+backups
+.arquivos
+.emails
+.claude
+test-results
+deploy

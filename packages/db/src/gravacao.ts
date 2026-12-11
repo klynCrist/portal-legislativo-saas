@@ -2,8 +2,6 @@
  * Peças comuns às gravações do Painel do Órgão (notícias, agenda, documentos,
  * transparência).
  */
-import { Prisma } from './generated/prisma/client';
-
 /** O id gravado ou o motivo da recusa (a tela mostra a mensagem no campo certo). */
 export type Resultado<Erro extends string> = { ok: true; id: string } | { ok: false; erro: Erro };
 
@@ -12,10 +10,12 @@ export type SituacaoDePublicacao = 'publicado' | 'rascunho';
 
 /**
  * Violação de índice único. A conferência dentro da transação não pega duas pessoas
- * salvando o mesmo endereço (ou número) ao mesmo tempo; o índice pega.
+ * salvando o mesmo endereço (ou número) ao mesmo tempo; o índice pega. Pelo código do
+ * erro, não por `instanceof`: o cliente do Prisma é um só no processo, mas o Next carrega
+ * a classe do erro uma vez por camada (veja `cliente.ts`).
  */
 export function violouUnicidade(erro: unknown): boolean {
-  return erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2002';
+  return typeof erro === 'object' && erro !== null && 'code' in erro && erro.code === 'P2002';
 }
 
 /**

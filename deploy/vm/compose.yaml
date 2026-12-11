@@ -1,0 +1,148 @@
+# Ambiente de teste na VM: banco, painel, vitrine e o túnel da Cloudflare.
+# Nesta pasta, com o .env preenchido:
+#   docker compose build painel && docker compose build site   (um de cada vez: o build do Next usa muita memória)
+#   docker compose up -d
+# Recomeçar do zero (banco e arquivos voltam ao pacote): docker compose down -v
+name: portal
+
+services:
+  db:
+    build: ./banco
+    image: portal-banco:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA:?defina POSTGRES_SENHA no .env}
+      POSTGRES_DB: portal
+      PORTAL_OWNER_SENHA: ${PORTAL_OWNER_SENHA:?defina PORTAL_OWNER_SENHA no .env}
+      PORTAL_APP_SENHA: ${PORTAL_APP_SENHA:?defina PORTAL_APP_SENHA no .env}
+      PORTAL_PLATAFORMA_SENHA: ${PORTAL_PLATAFORMA_SENHA:?defina PORTAL_PLATAFORMA_SENHA no .env}
+      PORTAL_VITRINE_SENHA: ${PORTAL_VITRINE_SENHA:?defina PORTAL_VITRINE_SENHA no .env}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-256MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-1GB}
+      # Consultas lentas no log (docker compose logs db): útil no teste de carga.
+      - -c
+      - log_min_duration_statement=${PG_LOG_LENTAS_MS:-500}
+    volumes:
+      - banco:/var/lib/postgresql/data
+      - ./dados/portal.dump:/restauracao/portal.dump:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d portal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      # A restauração da primeira partida acontece antes de o banco aceitar conexões.
+      start_period: 10m
+
+  # Copia as imagens e PDFs do pacote para o volume (só se ele estiver vazio) e entrega
+  # os volumes ao usuário dos apps (uid 1001, o "nextjs" das imagens).
+  arquivos-iniciais:
+    image: alpine:3
+    restart: "no"
+    volumes:
+      - ./dados/arquivos:/origem:ro
+      - arquivos:/dados/arquivos
+      - emails:/dados/emails
+    command:
+      - sh
+      - -c
+      - 'if [ -z "$$(ls -A /dados/arquivos)" ]; then cp -a /origem/. /dados/arquivos/; fi; chown -R 1001:1001 /dados/arquivos /dados/emails'
+
+  painel:
+    build:
+      context: ../..
+      dockerfile: apps/painel/Dockerfile
+    image: portal-painel:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      arquivos-iniciais:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://portal_app:${PORTAL_APP_SENHA}@db:5432/portal
+      DATABASE_URL_PLATAFORMA: postgresql://portal_plataforma:${PORTAL_PLATAFORMA_SENHA}@db:5432/portal
+      # O mesmo do banco local: o segredo do 2FA de quem já ativou está cifrado com ele.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env}
+      BETTER_AUTH_URL: https://painel.${DOMINIO:?defina DOMINIO no .env}
+      DOMINIO_VITRINES: ${DOMINIO}
+      URL_DA_VITRINE: "https://{slug}.${DOMINIO}"
+      ARQUIVOS_DIR: /dados/arquivos
+      # Sem SMTP, os avisos viram arquivos .eml no volume "emails" (nada sai da VM).
+      ENVIAR_AVISOS: "sim"
+      EMAIL_REMETENTE: avisos@${DOMINIO}
+      EMAILS_DIR: /dados/emails
+    volumes:
+      - arquivos:/dados/arquivos
+      - emails:/dados/emails
+
+  site:
+    build:
+      context: ../..
+      dockerfile: apps/site/Dockerfile
+    image: portal-site:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      arquivos-iniciais:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://portal_vitrine:${PORTAL_VITRINE_SENHA}@db:5432/portal
+      PAINEL_URL: https://painel.${DOMINIO:?defina DOMINIO no .env}
+      DOMINIO_VITRINES: ${DOMINIO}
+      ARQUIVOS_DIR: /dados/arquivos
+    volumes:
+      - arquivos:/dados/arquivos:ro
+
+  # Túnel gerenciado pelo painel da Cloudflare (Zero Trust > Networks > Tunnels):
+  #   painel.<dominio> -> http://painel:3000   e   *.<dominio> -> http://site:3001
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?defina CLOUDFLARE_TUNNEL_TOKEN no .env}
+    depends_on:
+      - painel
+      - site
+
+  # Migrations novas depois de atualizar o código (o dump já traz as de agora). Usa a etapa
+  # "builder" da imagem do painel, que tem o Prisma:  docker compose run --rm migracoes
+  migracoes:
+    build:
+      context: ../..
+      dockerfile: apps/painel/Dockerfile
+      target: builder
+    image: portal-migracoes:local
+    profiles: ["ferramentas"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL_OWNER: postgresql://portal_owner:${PORTAL_OWNER_SENHA}@db:5432/portal
+    command: ["npm", "run", "db:migrate"]
+
+  # Teste de carga (carga/vitrine.js), dentro da rede do compose:
+  #   docker compose run --rm --user "$(id -u):$(id -g)" -e PERFIL=media k6
+  # O relatório em HTML fica em carga/resultados/.
+  k6:
+    image: grafana/k6:latest
+    profiles: ["carga"]
+    volumes:
+      - ./carga:/scripts:ro
+      - ./carga/resultados:/resultados
+    environment:
+      DOMINIO: ${DOMINIO}
+      K6_WEB_DASHBOARD: "true"
+      K6_WEB_DASHBOARD_EXPORT: /resultados/relatorio.html
+    command: ["run", "/scripts/vitrine.js"]
+
+volumes:
+  banco:
+  arquivos:
+  emails:

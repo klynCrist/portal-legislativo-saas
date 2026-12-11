@@ -1,9 +1,19 @@
 import type { Metadata } from 'next';
 import { exigirOrgao } from '@/lib/orgao';
 import { origemDoPainel } from '@/lib/roteamento';
+import { PaginaDeBlocos } from '@/templates/camara/v1/blocos/PaginaDeBlocos';
 import { PreviaNoPainel } from './PreviaNoPainel';
 
 export const metadata: Metadata = { title: 'Pré-visualização', robots: { index: false, follow: false } };
+
+/**
+ * Os blocos chegam pela Server Action `desenharPrevia`, mas o navegador só recebe os
+ * componentes 'use client' (mapa, vídeo, carrossel) que esta página importa. Esta
+ * referência põe os de todos os blocos no manifesto da página; sem ela, a prévia quebra em
+ * produção ("Could not find the module ... in the React Client Manifest"). No
+ * desenvolvimento não aparece: lá tudo é compilado sob demanda.
+ */
+void PaginaDeBlocos;
 
 interface PaginaProps {
   params: Promise<{ host: string }>;

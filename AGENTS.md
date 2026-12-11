@@ -23,12 +23,19 @@ This version has breaking changes — APIs, conventions, and file structure may 
   (seed, scripts com tsx), não importe valores do índice de `@portal/ui`: ele traz
   componentes React, e o tsx não compila esse JSX.
 - `packages/arquivos`: armazenamento dos arquivos enviados (interface + disco), tipos
-  aceitos e endereços. `@portal/arquivos/imagens` (com o `sharp`) só no painel.
+  aceitos e endereços. `@portal/arquivos/imagens` (com o `sharp`) só no painel. O build de
+  produção não leva sozinho as bibliotecas nativas do `sharp`: o `outputFileTracingIncludes`
+  do painel inclui `node_modules/@img/**`.
 - `packages/blocos`: blocos de cada template (tipo, propriedades conferidas por zod,
   padrões) e as páginas padrão, no formato de dados do Puck. Sem React: o desenho fica
   no template da vitrine.
 - **Pacote novo em `packages/`:** acrescente o `COPY packages/<nome>/package.json` nos
   dois Dockerfiles (`apps/*/Dockerfile`), senão o `npm ci` da imagem quebra no CI.
+- **Ambiente de teste na VM** (`deploy/vm/`, passo a passo no `LEIA-ME.md`): compose com
+  banco, painel, vitrine e túnel da Cloudflare; as imagens são montadas na VM. `npm run
+  vm:pacote` gera o pacote com o código de agora, um dump do banco local, os arquivos
+  enviados e o `.env` (dados pessoais e senhas: nunca no Git). Pasta local com dados entra
+  no `.gitignore` e no `.dockerignore`: o build das imagens copia a raiz inteira.
 - A documentação do Next fica em `node_modules/next/dist/docs/` na raiz (o npm
   workspaces instala as dependências na raiz).
 - Plano e decisões: `docs/saas-multi-tenant.md`.
@@ -148,7 +155,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Prévia do construtor (`app/[host]/previa`):** recebe o rascunho por `postMessage` (só
   da origem de `PAINEL_URL`) e desenha com `PaginaDeBlocos` (`previa`) por uma Server
   Action que devolve JSX; nada é gravado e a vitrine continua sem ler o rascunho no banco.
-  Fica fora do menu, do mapa do site e da busca (`noindex`).
+  Fica fora do menu, do mapa do site e da busca (`noindex`). A página referencia o
+  `PaginaDeBlocos` (`void`): sem isso, em produção, os componentes `'use client'` dos blocos
+  (mapa, vídeo, carrossel) não entram no manifesto dela e a prévia quebra.
 - **Terceiros na vitrine:** nada carrega de fora antes de o cidadão pedir. Vídeo do YouTube
   só depois do clique (`PlayerDoVideo`, moldura do `youtube-nocookie.com`); o mapa do Google
   também (`MapaDoGoogle`). Serviço novo de fora entra do mesmo jeito e na página de
@@ -248,6 +257,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   explícito, sem `RETURNING`; leitura por política de RLS que exige a chave de
   consulta (`app.chave_consulta` na transação) e `GRANT SELECT` só nas colunas que a
   consulta mostra. No painel, `GRANT UPDATE` só nas colunas do atendimento. Protocolo,
+- **Um cliente do Prisma por processo** (`cliente.ts`): o Next carrega `@portal/db` uma vez
+  por camada (páginas, rotas, Server Actions), cada vez com a sua classe `PrismaClient`.
+  Trocar de cliente pela classe fechava o pool das outras camadas sob carga. Pelo mesmo
+  motivo, erro do Prisma se confere pelo `code` (como `violouUnicidade`), nunca por
+  `instanceof`.
   chave e contador ficam em `atendimento.ts`.
 - **Avisos por e-mail** (`fila-de-avisos.ts`): enfileire na mesma transação do
   atendimento, com `enfileirarAviso` (painel) ou `enfileirarNaVitrine` (SQL explícito).

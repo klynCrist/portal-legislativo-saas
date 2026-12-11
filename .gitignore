@@ -20,3 +20,15 @@ next-env.d.ts
 # Playwright (testes de acessibilidade)
 test-results/
 playwright-report/
+
+# Backups do banco e dos arquivos enviados (dados pessoais: nunca no Git)
+/backups/
+
+# Pacote da VM: dados (dump, arquivos) e senhas
+deploy/vm/.env
+deploy/vm/dados/
+
+# Pacote da VM e relatórios do teste de carga
+deploy/vm/pacote/
+deploy/vm/carga/resultados/*
+!deploy/vm/carga/resultados/.gitkeep

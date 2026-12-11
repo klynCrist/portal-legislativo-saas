@@ -14,6 +14,14 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Raiz do monorepo, para o standalone levar os pacotes do workspace.
   outputFileTracingRoot: path.join(__dirname, '../..'),
+  // O rastreio leva o .node do sharp, mas não as bibliotecas que ele carrega (libvips: .so
+  // no Linux, em @img/sharp-libvips-*; .dll no Windows). Sem elas, o sharp não abre e
+  // falham o envio de imagens e as ações que importam o processamento (até salvar o
+  // rascunho do construtor).
+  outputFileTracingIncludes: {
+    '/*': ['../../node_modules/@img/**/*'],
+    '/**': ['../../node_modules/@img/**/*'],
+  },
   experimental: {
     // Envio de imagens e PDFs pelas Server Actions (o padrão é 1 MB).
     serverActions: { bodySizeLimit: LIMITE_DO_ENVIO },

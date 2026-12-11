@@ -305,7 +305,7 @@ model Noticia {
   titulo          String
   slug            String
   resumo          String?
-  /// Parágrafos separados por linha em branco (o editor rico vem com o painel).
+  /// Texto rico em HTML limpo (Fase 6e); o texto antigo, sem marcação, continua valendo, com parágrafos separados por linha em branco.
   conteudo        String
   /// Quem assina a matéria (ex.: "Assessoria de Comunicação").
   autor           String?

@@ -44,6 +44,10 @@ export async function criarPapeis(
     );
   }
 
+  // A vitrine é pública: nenhuma consulta dela segura uma conexão por mais que isto, nem
+  // fora de `comOrgao` (que põe um teto menor em cada transação).
+  await cliente.query(`ALTER ROLE portal_vitrine SET statement_timeout = '5s'`);
+
   const bancoId = cliente.escapeIdentifier(banco);
   await cliente.query(`ALTER DATABASE ${bancoId} OWNER TO portal_owner`);
   await cliente.query(`GRANT CONNECT ON DATABASE ${bancoId} TO portal_app, portal_plataforma, portal_vitrine`);

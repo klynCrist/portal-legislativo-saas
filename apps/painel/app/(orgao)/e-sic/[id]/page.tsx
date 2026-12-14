@@ -104,7 +104,7 @@ export default async function AtendimentoDoPedido({ params, searchParams }: Pagi
       ) : null}
 
       {aberto ? (
-        <section aria-labelledby="titulo-prazo" className="mt-6 cartao p-6">
+        <section aria-labelledby="titulo-prazo" className="mt-6 cartao p-5 sm:p-6">
           <h2 id="titulo-prazo" className="text-lg font-semibold">
             Prazo
           </h2>
@@ -123,7 +123,7 @@ export default async function AtendimentoDoPedido({ params, searchParams }: Pagi
         </section>
       ) : null}
 
-      <section aria-labelledby="titulo-pedido" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-pedido" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-pedido" className="text-lg font-semibold">
           Pedido
         </h2>
@@ -158,7 +158,7 @@ export default async function AtendimentoDoPedido({ params, searchParams }: Pagi
       {aberto ? (
         <>
           {p.situacao === 'RECEBIDO' ? (
-            <section aria-labelledby="titulo-analise" className="mt-6 cartao p-6">
+            <section aria-labelledby="titulo-analise" className="mt-6 cartao p-5 sm:p-6">
               <h2 id="titulo-analise" className="text-lg font-semibold">
                 Iniciar a análise
               </h2>
@@ -169,7 +169,7 @@ export default async function AtendimentoDoPedido({ params, searchParams }: Pagi
             </section>
           ) : null}
 
-          <section aria-labelledby="titulo-responder" className="mt-6 cartao p-6">
+          <section aria-labelledby="titulo-responder" className="mt-6 cartao p-5 sm:p-6">
             <h2 id="titulo-responder" className="text-lg font-semibold">
               Responder
             </h2>
@@ -187,7 +187,7 @@ export default async function AtendimentoDoPedido({ params, searchParams }: Pagi
           </section>
 
           {p.prorrogadoEm ? null : (
-            <section aria-labelledby="titulo-prorrogar" className="mt-6 cartao p-6">
+            <section aria-labelledby="titulo-prorrogar" className="mt-6 cartao p-5 sm:p-6">
               <h2 id="titulo-prorrogar" className="text-lg font-semibold">
                 Prorrogar o prazo
               </h2>
@@ -211,7 +211,7 @@ export default async function AtendimentoDoPedido({ params, searchParams }: Pagi
         </>
       ) : (
         <>
-          <section aria-labelledby="titulo-resposta" className="mt-6 cartao p-6">
+          <section aria-labelledby="titulo-resposta" className="mt-6 cartao p-5 sm:p-6">
             <h2 id="titulo-resposta" className="text-lg font-semibold">
               Resposta: {p.decisao ? DECISAO_DO_PEDIDO[p.decisao].rotulo : ''}
             </h2>
@@ -226,7 +226,7 @@ export default async function AtendimentoDoPedido({ params, searchParams }: Pagi
           </section>
 
           {p.recurso ? (
-            <section aria-labelledby="titulo-recurso" className="mt-6 cartao p-6">
+            <section aria-labelledby="titulo-recurso" className="mt-6 cartao p-5 sm:p-6">
               <h2 id="titulo-recurso" className="text-lg font-semibold">
                 Recurso
               </h2>

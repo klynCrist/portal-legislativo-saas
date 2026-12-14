@@ -63,7 +63,50 @@ export const LIMITES_CAMARA_V1 = {
   /** Endereço do vídeo e do link. */
   endereco: 300,
   enderecoPostal: 200,
+  /** O número em destaque ("42", "5.000", "98%", "R$ 1,2 mi"). */
+  numero: 24,
+  itensDosNumeros: 6,
+  /** Etiqueta curta do destaque ("PNTP 2026"). */
+  etiqueta: 30,
+  rotuloDoBotao: 40,
 } as const;
+
+/**
+ * Fundo da abertura: a cor da Câmara lisa, em gradiente ou em gradiente com os arcos do
+ * plenário. O gradiente e os arcos só se afastam da cor do texto: o contraste nunca piora.
+ */
+export const FUNDOS_DA_ABERTURA = ['solido', 'gradiente', 'padrao'] as const;
+export const NOMES_DOS_FUNDOS_DA_ABERTURA: Record<(typeof FUNDOS_DA_ABERTURA)[number], string> = {
+  solido: 'Sólido',
+  gradiente: 'Gradiente',
+  padrao: 'Padrão geométrico (arcos do plenário)',
+};
+
+/** Como as últimas notícias aparecem. */
+export const LAYOUTS_DAS_NOTICIAS = ['bento', 'lista', 'carrossel'] as const;
+export const NOMES_DOS_LAYOUTS_DAS_NOTICIAS: Record<(typeof LAYOUTS_DAS_NOTICIAS)[number], string> = {
+  bento: 'Grade mista (bento)',
+  lista: 'Lista vertical',
+  carrossel: 'Carrossel horizontal',
+};
+
+/** Fundo da faixa de números: a cor da Câmara (com os arcos) ou o claro das faixas. */
+export const FUNDOS_DOS_NUMEROS = ['cor', 'claro'] as const;
+export const NOMES_DOS_FUNDOS_DOS_NUMEROS: Record<(typeof FUNDOS_DOS_NUMEROS)[number], string> = {
+  cor: 'Cor da Câmara',
+  claro: 'Claro',
+};
+
+/**
+ * Números que o bloco traz ao entrar na página, para a pessoa ver como fica. Não
+ * publicam: a conferência pede o número real da Câmara no lugar de cada um.
+ */
+export const AVISO_DO_EXEMPLO = 'Exemplo: troque pelo número da Câmara';
+export const NUMEROS_DE_EXEMPLO = [
+  { numero: '48', rotulo: 'Sessões realizadas', descricao: AVISO_DO_EXEMPLO },
+  { numero: '126', rotulo: 'Projetos votados', descricao: AVISO_DO_EXEMPLO },
+  { numero: '5.000', rotulo: 'Atendimentos ao cidadão', descricao: AVISO_DO_EXEMPLO },
+] as const;
 
 const L = LIMITES_CAMARA_V1;
 const texto = (maximo: number, padrao = '') => z.string().trim().max(maximo).catch(padrao).default(padrao);
@@ -173,12 +216,59 @@ function conferirDestaques(props: Props): string[] {
     const titulo = textoDe(destaque, 'titulo');
     if (!titulo) problemas.push(`${posicao}: falta o título.`);
     else if (titulo.length > L.titulo) problemas.push(`${posicao}: o título passa de ${L.titulo} caracteres.`);
+    if (textoDe(destaque, 'etiqueta').length > L.etiqueta) problemas.push(`${posicao}: a etiqueta passa de ${L.etiqueta} caracteres.`);
     if (textoDe(destaque, 'texto').length > L.textoCurto) problemas.push(`${posicao}: o texto passa de ${L.textoCurto} caracteres.`);
     const href = textoDe(destaque, 'href');
-    if (href && !enderecoDoBloco(href)) {
+    if (href.length > L.endereco) problemas.push(`${posicao}: o link passa de ${L.endereco} caracteres.`);
+    else if (href && !enderecoDoBloco(href)) {
       problemas.push(`${posicao}: o link precisa ser uma página do portal (como /agenda) ou um endereço https completo.`);
     }
   });
+  return problemas;
+}
+
+/**
+ * Um número de exemplo que ficou como veio: o aviso continua na descrição. Só o aviso conta
+ * (e não o par número e nome), porque uma Câmara pode ter tido mesmo 48 sessões no ano.
+ */
+function ehNumeroDeExemplo(descricao: string): boolean {
+  return descricao === AVISO_DO_EXEMPLO;
+}
+
+function conferirNumeros(props: Props): string[] {
+  const itens = Array.isArray(props.itens) ? props.itens : [];
+  if (itens.length === 0) return ['inclua pelo menos um número.'];
+  const problemas = itens.length > L.itensDosNumeros ? [`no máximo ${L.itensDosNumeros} números.`] : [];
+  itens.forEach((item, indice) => {
+    const dados = item && typeof item === 'object' ? (item as Props) : {};
+    const posicao = `número ${indice + 1}`;
+    const numero = textoDe(dados, 'numero');
+    const rotulo = textoDe(dados, 'rotulo');
+    const descricao = textoDe(dados, 'descricao');
+    if (!numero) problemas.push(`${posicao}: falta o número.`);
+    else if (numero.length > L.numero) problemas.push(`${posicao}: o número passa de ${L.numero} caracteres.`);
+    else if (!/\d/.test(numero)) problemas.push(`${posicao}: escreva o número com algarismos (como 42, 5.000 ou 98%).`);
+    if (!rotulo) problemas.push(`${posicao}: falta dizer o que o número conta.`);
+    else if (rotulo.length > L.rotulo) problemas.push(`${posicao}: o nome passa de ${L.rotulo} caracteres.`);
+    if (descricao.length > L.descricao) problemas.push(`${posicao}: a descrição passa de ${L.descricao} caracteres.`);
+    if (ehNumeroDeExemplo(descricao)) {
+      problemas.push(`${posicao}: ainda é o exemplo. Troque pelo número real da Câmara e apague o aviso da descrição (ou remova o número).`);
+    }
+  });
+  return problemas;
+}
+
+/** Botão do banner: texto e link andam juntos (ou nenhum dos dois). */
+function conferirBotao(props: Props): string[] {
+  const botao = textoDe(props, 'botao');
+  const link = textoDe(props, 'link');
+  if (!botao && !link) return [];
+  const problemas: string[] = [];
+  if (!botao) problemas.push('falta o texto do botão (ou apague o link).');
+  else if (botao.length > L.rotuloDoBotao) problemas.push(`o texto do botão passa de ${L.rotuloDoBotao} caracteres.`);
+  if (!link) problemas.push('falta o link do botão (ou apague o texto do botão).');
+  else if (link.length > L.endereco) problemas.push(`o link do botão passa de ${L.endereco} caracteres.`);
+  else if (!enderecoDoBloco(link)) problemas.push('o link do botão precisa ser uma página do portal (como /agenda) ou um endereço https completo.');
   return problemas;
 }
 
@@ -190,17 +280,32 @@ const chaveDeImagem = z
   .default('')
   .transform((valor) => (ehChaveDeArquivo(valor) ? valor : ''));
 
+/** Link opcional de bloco: o que não é endereço aceito (ou passa do limite) vira "sem link". */
+const linkOpcional = z
+  .string()
+  .trim()
+  .catch('')
+  .default('')
+  .transform((valor) => (valor && valor.length <= L.endereco && enderecoDoBloco(valor) ? valor : ''));
+
 const itemDosDestaques = z.object({
   imagem: z.string().trim().refine(ehChaveDeArquivo),
   descricao: z.string().trim().min(1).max(L.descricaoDaImagem),
   titulo: z.string().trim().min(1).max(L.titulo),
+  etiqueta: texto(L.etiqueta),
   texto: z.string().trim().max(L.textoCurto).catch('').default(''),
-  href: z
+  href: linkOpcional,
+});
+
+const itemDosNumeros = z.object({
+  numero: z
     .string()
     .trim()
-    .catch('')
-    .default('')
-    .transform((valor) => (valor && enderecoDoBloco(valor) ? valor : '')),
+    .min(1)
+    .max(L.numero)
+    .refine((valor) => /\d/.test(valor)),
+  rotulo: z.string().trim().min(1).max(L.rotulo),
+  descricao: texto(L.descricao),
 });
 
 export const ACESSO_RAPIDO_PADRAO: z.input<typeof itemDoAcesso>[] = [
@@ -219,11 +324,14 @@ export const ACESSO_RAPIDO_PADRAO: z.input<typeof itemDoAcesso>[] = [
 export const BLOCOS_CAMARA_V1 = {
   Abertura: {
     rotulo: 'Abertura',
-    descricao: 'O nome da Câmara, um resumo e, ao lado, os próximos eventos da agenda.',
+    descricao: 'O nome da Câmara, um resumo e, ao lado, os próximos eventos da agenda, num cartão que pode flutuar sobre a curva da faixa.',
     esquema: z.object({
       /** Vazio: o primeiro parágrafo do texto "Sobre" do órgão. */
       resumo: texto(L.resumo),
       mostrarAgenda: simOuNao(true),
+      fundo: z.enum(FUNDOS_DA_ABERTURA).catch('padrao').default('padrao'),
+      /** O cartão dos próximos eventos sai da faixa colorida e invade o branco de baixo. */
+      cartaoFlutuante: simOuNao(true),
     }),
     conferir: (props: Props): string[] =>
       textoDe(props, 'resumo').length > L.resumo ? [`o resumo passa de ${L.resumo} caracteres.`] : [],
@@ -245,8 +353,12 @@ export const BLOCOS_CAMARA_V1 = {
   },
   UltimasNoticias: {
     rotulo: 'Últimas notícias',
-    descricao: 'A notícia mais recente em destaque e as seguintes ao lado.',
-    esquema: z.object({ titulo: texto(L.titulo, 'Últimas notícias'), quantidade: quantidade(3) }),
+    descricao: 'As notícias mais recentes, em grade mista (a principal maior), lista vertical ou carrossel.',
+    esquema: z.object({
+      titulo: texto(L.titulo, 'Últimas notícias'),
+      quantidade: quantidade(5),
+      layout: z.enum(LAYOUTS_DAS_NOTICIAS).catch('bento').default('bento'),
+    }),
     conferir: (props: Props): string[] => [...conferirTitulo(props, L.titulo, true), ...conferirQuantidade(props, 'notícias')],
   },
   Agenda: {
@@ -254,6 +366,22 @@ export const BLOCOS_CAMARA_V1 = {
     descricao: 'Os próximos eventos: sessões, audiências e reuniões.',
     esquema: z.object({ titulo: texto(L.titulo, 'Próximos eventos'), quantidade: quantidade(3) }),
     conferir: (props: Props): string[] => [...conferirTitulo(props, L.titulo, true), ...conferirQuantidade(props, 'eventos')],
+  },
+  Numeros: {
+    rotulo: 'Números',
+    descricao: 'De 1 a 6 números da Câmara em destaque (sessões, projetos, atendimentos), com contagem ao aparecer na tela.',
+    esquema: z.object({
+      /** Opcional: sem título, a faixa mostra só os números. */
+      titulo: texto(L.titulo, 'A Câmara em números'),
+      fundo: z.enum(FUNDOS_DOS_NUMEROS).catch('cor').default('cor'),
+      // Número com defeito (sem algarismo, sem nome) sai; sem nenhum, o bloco não aparece.
+      itens: z
+        .array(z.unknown())
+        .catch([])
+        .default([])
+        .transform((itens) => itens.flatMap((item) => itemDosNumeros.safeParse(item).data ?? []).slice(0, L.itensDosNumeros)),
+    }),
+    conferir: (props: Props): string[] => [...conferirTitulo(props, L.titulo, false), ...conferirNumeros(props)],
   },
   MesaDiretora: {
     rotulo: 'Mesa Diretora',
@@ -274,6 +402,25 @@ export const BLOCOS_CAMARA_V1 = {
         .transform((itens) => itens.flatMap((item) => itemDosDestaques.safeParse(item).data ?? []).slice(0, L.itensDosDestaques)),
     }),
     conferir: (props: Props): string[] => [...conferirTitulo(props, L.titulo, true), ...conferirDestaques(props)],
+  },
+  Banner: {
+    rotulo: 'Banner de campanha',
+    descricao: 'Uma chamada de impacto: imagem de fundo escurecida (ou a cor da Câmara), título, texto e um botão.',
+    esquema: z.object({
+      titulo: texto(L.titulo, 'Campanha'),
+      texto: texto(L.textoCurto),
+      /** Imagem da biblioteca no fundo; vazia, a cor da Câmara com os arcos do plenário. */
+      imagem: chaveDeImagem,
+      descricaoDaImagem: texto(L.descricaoDaImagem),
+      botao: texto(L.rotuloDoBotao),
+      link: linkOpcional,
+    }),
+    conferir: (props: Props): string[] => [
+      ...conferirTitulo(props, L.titulo, true),
+      ...(textoDe(props, 'texto').length > L.textoCurto ? [`o texto passa de ${L.textoCurto} caracteres.`] : []),
+      ...conferirImagemOpcional(props, 'imagem', 'descricaoDaImagem', 'a imagem'),
+      ...conferirBotao(props),
+    ],
   },
   Video: {
     rotulo: 'Vídeo',
@@ -343,9 +490,9 @@ export type PropsDoBloco<T extends TipoDeBloco> = z.output<(typeof BLOCOS_CAMARA
 export const PAGINA_INICIAL_CAMARA_V1: DadosDaPagina = {
   root: { props: { titulo: 'Página inicial' } },
   content: [
-    { type: 'Abertura', props: { id: 'abertura', resumo: '', mostrarAgenda: true } },
+    { type: 'Abertura', props: { id: 'abertura', resumo: '', mostrarAgenda: true, fundo: 'padrao', cartaoFlutuante: true } },
     { type: 'AcessoRapido', props: { id: 'acesso-rapido', titulo: 'Acesso rápido', itens: ACESSO_RAPIDO_PADRAO } },
-    { type: 'UltimasNoticias', props: { id: 'ultimas-noticias', titulo: 'Últimas notícias', quantidade: 3 } },
+    { type: 'UltimasNoticias', props: { id: 'ultimas-noticias', titulo: 'Últimas notícias', quantidade: 5, layout: 'bento' } },
     { type: 'MesaDiretora', props: { id: 'mesa-diretora', titulo: 'Mesa Diretora', comAtendimento: true } },
   ],
 };

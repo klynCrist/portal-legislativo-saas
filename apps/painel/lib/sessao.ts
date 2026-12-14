@@ -1,6 +1,6 @@
 import 'server-only';
 import { obterAuth, PAPEL_SUPER_ADMIN } from '@portal/auth';
-import { obterPrisma } from '@portal/db';
+import { acessoDoOrgao, obterPrisma } from '@portal/db';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
@@ -59,7 +59,9 @@ export async function exigirSuperAdmin() {
 
 /**
  * Sessão com órgão ativo e vínculo conferido no banco a cada requisição: se o
- * vínculo for removido depois do login, o acesso cai na hora.
+ * vínculo for removido depois do login, o acesso cai na hora. Contrato bloqueado ou
+ * encerrado (ou suspenso com o prazo vencido) leva à página do bloqueio, também nas
+ * Server Actions.
  */
 export async function exigirOrgaoAtivo() {
   const sessao = await exigirSessaoVerificada();
@@ -71,6 +73,7 @@ export async function exigirOrgaoAtivo() {
     select: { role: true },
   });
   if (!vinculo) redirect('/selecionar-orgao');
+  if ((await acessoDoOrgao(orgaoId)).bloqueado) redirect('/bloqueado');
 
   return { sessao, orgaoId, papel: vinculo.role };
 }

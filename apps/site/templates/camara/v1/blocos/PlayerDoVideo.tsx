@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from 'react';
 import { Icone } from '@/components/Icone';
+import { FundoDaFaixa } from './FundoDaFaixa';
 
 interface PlayerDoVideoProps {
   titulo: string;
@@ -23,7 +24,8 @@ export function PlayerDoVideo({ titulo, moldura, assistir, capa }: PlayerDoVideo
 
   return (
     <div>
-      <div className="a11y-hc-fundo relative aspect-video overflow-hidden rounded-2xl bg-primaria">
+      <div className="a11y-hc-fundo relative isolate aspect-video overflow-hidden rounded-[1.75rem] bg-primaria">
+        {capa || tocando ? null : <FundoDaFaixa fundo="padrao" className="inset-0" />}
         {tocando ? (
           <iframe
             src={moldura}

@@ -23,7 +23,7 @@ export function FormularioDadosDoOrgao({ dados, redes }: FormularioDadosDoOrgaoP
   const erros = estado.erros ?? {};
 
   return (
-    <form action={acao} className="mt-6 space-y-6 cartao p-6">
+    <form action={acao} className="mt-6 space-y-6 cartao p-5 sm:p-6">
       {estado.erros ? <Aviso tipo="erro">{erros.geral ?? 'Não foi possível salvar. Confira os campos marcados.'}</Aviso> : null}
       {estado.mensagem && !estado.erros ? <Aviso tipo="sucesso">{estado.mensagem}</Aviso> : null}
       <p className="text-sm text-tinta-suave">Campo em branco some do portal. Todos são opcionais.</p>

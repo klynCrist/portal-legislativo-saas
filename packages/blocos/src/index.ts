@@ -1,16 +1,28 @@
 export {
   ACESSO_RAPIDO_PADRAO,
+  AVISO_DO_EXEMPLO,
   BLOCOS_CAMARA_V1,
   camposDeTextoRico,
   enderecoDoBloco,
+  FUNDOS_DA_ABERTURA,
+  FUNDOS_DOS_NUMEROS,
   ICONES_DO_ACESSO,
+  LAYOUTS_DAS_NOTICIAS,
   LIMITES_CAMARA_V1,
+  NOMES_DOS_FUNDOS_DA_ABERTURA,
+  NOMES_DOS_FUNDOS_DOS_NUMEROS,
   NOMES_DOS_ICONES,
+  NOMES_DOS_LAYOUTS_DAS_NOTICIAS,
+  NUMEROS_DE_EXEMPLO,
   PAGINA_INICIAL_CAMARA_V1,
   type PropsDoBloco,
   type TipoDeBloco,
 } from './camara-v1';
 export {
+  BLOCOS_SO_DA_INICIAL,
+  blocoPermitido,
+  blocosDaPaginaPropria,
+  comPropsPadrao,
   type ImagemNaPagina,
   imagensDaPagina,
   MAXIMO_DE_BLOCOS,
@@ -18,7 +30,10 @@ export {
   type ProblemaDaPagina,
   problemasDaPagina,
   propsPadraoDoBloco,
+  TAMANHO_DO_TITULO_DA_PAGINA,
   TAMANHO_MAXIMO_DA_PAGINA,
+  type TipoDePagina,
+  tituloDaPagina,
 } from './conferencia';
 export {
   buscaDoMapa,
@@ -30,5 +45,6 @@ export {
   idDoYoutube,
   lerCoordenadas,
 } from './midia';
-export { type BlocoDaPagina, blocosDaPaginaInicial, lerPagina, paginaInicialPadrao } from './pagina';
+export { type BlocoDaPagina, blocosDaPaginaInicial, lerPagina, paginaEmBranco, paginaInicialPadrao } from './pagina';
+export { TAMANHO_DO_TEXTO_DA_BUSCA, textoDaPagina } from './texto';
 export type { BlocoNosDados, DadosDaPagina } from './tipos';

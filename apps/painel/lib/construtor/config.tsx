@@ -8,13 +8,24 @@
  * fora: assim esta configuração não puxa código de servidor e os testes a carregam.
  */
 import {
+  AVISO_DO_EXEMPLO,
   BLOCOS_CAMARA_V1,
+  blocoPermitido,
+  FUNDOS_DA_ABERTURA,
+  FUNDOS_DOS_NUMEROS,
   ICONES_DO_ACESSO,
+  LAYOUTS_DAS_NOTICIAS,
   LIMITES_CAMARA_V1,
+  NOMES_DOS_FUNDOS_DA_ABERTURA,
+  NOMES_DOS_FUNDOS_DOS_NUMEROS,
   NOMES_DOS_ICONES,
+  NOMES_DOS_LAYOUTS_DAS_NOTICIAS,
+  NUMEROS_DE_EXEMPLO,
   type PropsDoBloco,
   propsPadraoDoBloco,
+  TAMANHO_DO_TITULO_DA_PAGINA,
   type TipoDeBloco,
+  type TipoDePagina,
 } from '@portal/blocos';
 import type { Config, Dictionary, Viewports } from '@puckeditor/core';
 import type { ComponentType } from 'react';
@@ -60,9 +71,41 @@ export interface PropsDoCampoDeTextoRicoNaConfig {
   somenteLeitura?: boolean;
 }
 
-const DESTAQUE_NOVO = { imagem: '', descricao: '', titulo: 'Novo destaque', texto: '', href: '' };
+const DESTAQUE_NOVO = { imagem: '', descricao: '', titulo: 'Novo destaque', etiqueta: '', texto: '', href: '' };
 
+/** Número novo na lista: também marcado como exemplo, para não publicar sem a pessoa trocar. */
+const NUMERO_NOVO = { numero: '10', rotulo: 'Novo número', descricao: AVISO_DO_EXEMPLO };
+
+/** Opções de um campo de escolha a partir da lista de valores e dos nomes de `@portal/blocos`. */
+function opcoes<T extends string>(valores: readonly T[], nomes: Record<T, string>) {
+  return valores.map((valor) => ({ label: nomes[valor], value: valor }));
+}
+
+/**
+ * A configuração de um tipo de página. A página própria (Fase 8a) tem o título na raiz
+ * (em "Página", quando nenhum bloco está escolhido) e não tem os blocos só da inicial.
+ */
 export function criarConfigDoConstrutor(
+  CampoDaImagem: ComponentType<PropsDoCampoDeImagemNaConfig>,
+  CampoDeTextoRico: ComponentType<PropsDoCampoDeTextoRicoNaConfig>,
+  tipoDePagina: TipoDePagina = 'inicial',
+): ConfigDoConstrutor {
+  const config = configDeTodosOsBlocos(CampoDaImagem, CampoDeTextoRico);
+  if (tipoDePagina === 'inicial') return config;
+  const permitidos = Object.fromEntries(
+    Object.entries(config.components).filter(([tipo]) => blocoPermitido(tipo as TipoDeBloco, tipoDePagina)),
+  ) as ConfigDoConstrutor['components'];
+  return {
+    ...config,
+    root: {
+      fields: { titulo: { type: 'text', label: `Título da página, até ${TAMANHO_DO_TITULO_DA_PAGINA} caracteres (aparece no topo dela)` } },
+      defaultProps: { titulo: '' },
+    },
+    components: permitidos,
+  };
+}
+
+function configDeTodosOsBlocos(
   CampoDaImagem: ComponentType<PropsDoCampoDeImagemNaConfig>,
   CampoDeTextoRico: ComponentType<PropsDoCampoDeTextoRicoNaConfig>,
 ): ConfigDoConstrutor {
@@ -82,7 +125,7 @@ export function criarConfigDoConstrutor(
   });
 
   return {
-  // A raiz não tem campos: o título da página é fixo e não aparece na vitrine.
+  // Na inicial, a raiz não tem campos: o título é fixo e não aparece na vitrine.
   root: { defaultProps: { titulo: 'Página inicial' } },
   components: {
     Abertura: {
@@ -93,6 +136,16 @@ export function criarConfigDoConstrutor(
           label: `Resumo, até ${L.resumo} caracteres (vazio: o começo do texto “Sobre” da Câmara)`,
         },
         mostrarAgenda: { type: 'radio', label: 'Próximos eventos ao lado', options: simOuNao('Mostrar', 'Não mostrar') },
+        fundo: {
+          type: 'radio',
+          label: 'Fundo da faixa (sempre na cor da Câmara, com o contraste conferido)',
+          options: opcoes(FUNDOS_DA_ABERTURA, NOMES_DOS_FUNDOS_DA_ABERTURA),
+        },
+        cartaoFlutuante: {
+          type: 'radio',
+          label: 'Cartão dos próximos eventos',
+          options: simOuNao('Flutuando sobre a curva da faixa', 'Dentro da faixa'),
+        },
       },
       defaultProps: propsPadraoDoBloco('Abertura'),
       render: semDesenho,
@@ -123,7 +176,16 @@ export function criarConfigDoConstrutor(
       label: BLOCOS_CAMARA_V1.UltimasNoticias.rotulo,
       fields: {
         titulo: titulo(L.titulo),
-        quantidade: { type: 'select', label: 'Quantas notícias', options: QUANTIDADES },
+        layout: {
+          type: 'radio',
+          label: 'Como as notícias aparecem',
+          options: opcoes(LAYOUTS_DAS_NOTICIAS, NOMES_DOS_LAYOUTS_DAS_NOTICIAS),
+        },
+        quantidade: {
+          type: 'select',
+          label: 'Quantas notícias (na grade mista, 5 preenchem a grade; com menos, ela se ajusta)',
+          options: QUANTIDADES,
+        },
       },
       defaultProps: propsPadraoDoBloco('UltimasNoticias'),
       render: semDesenho,
@@ -135,6 +197,28 @@ export function criarConfigDoConstrutor(
         quantidade: { type: 'select', label: 'Quantos eventos', options: QUANTIDADES },
       },
       defaultProps: propsPadraoDoBloco('Agenda'),
+      render: semDesenho,
+    },
+    Numeros: {
+      label: BLOCOS_CAMARA_V1.Numeros.rotulo,
+      fields: {
+        titulo: titulo(L.titulo, true),
+        fundo: { type: 'radio', label: 'Fundo da faixa', options: opcoes(FUNDOS_DOS_NUMEROS, NOMES_DOS_FUNDOS_DOS_NUMEROS) },
+        itens: {
+          type: 'array',
+          label: `Números (até ${L.itensDosNumeros}). Os de exemplo não publicam: troque pelos da Câmara`,
+          max: L.itensDosNumeros,
+          min: 1,
+          arrayFields: {
+            numero: { type: 'text', label: `Número, como 42, 5.000, 98% ou R$ 1,2 mi (até ${L.numero} caracteres)` },
+            rotulo: { type: 'text', label: `O que ele conta, como “Projetos aprovados” (até ${L.rotulo} caracteres)` },
+            descricao: { type: 'text', label: `Referência (opcional), como “em 2026” (até ${L.descricao} caracteres)` },
+          },
+          defaultItemProps: NUMERO_NOVO,
+          getItemSummary: (item, indice = 0) => [item.numero, item.rotulo].filter(Boolean).join(' ') || `Número ${indice + 1}`,
+        },
+      },
+      defaultProps: { ...propsPadraoDoBloco('Numeros'), itens: NUMEROS_DE_EXEMPLO.map((item) => ({ ...item })) },
       render: semDesenho,
     },
     MesaDiretora: {
@@ -159,6 +243,7 @@ export function criarConfigDoConstrutor(
             imagem: imagem('Imagem'),
             descricao: { type: 'text', label: `Descrição da imagem para quem não enxerga (eMAG), até ${L.descricaoDaImagem} caracteres` },
             titulo: { type: 'text', label: `Título, até ${L.titulo} caracteres` },
+            etiqueta: { type: 'text', label: `Etiqueta (opcional), como “PNTP 2026”, até ${L.etiqueta} caracteres` },
             texto: { type: 'textarea', label: `Texto (opcional), até ${L.textoCurto} caracteres` },
             href: { type: 'text', label: 'Link (opcional): página do portal (como /agenda) ou endereço https completo' },
           },
@@ -167,6 +252,19 @@ export function criarConfigDoConstrutor(
         },
       },
       defaultProps: { ...propsPadraoDoBloco('Destaques'), itens: [DESTAQUE_NOVO] },
+      render: semDesenho,
+    },
+    Banner: {
+      label: BLOCOS_CAMARA_V1.Banner.rotulo,
+      fields: {
+        titulo: titulo(L.titulo),
+        texto: { type: 'textarea', label: `Texto (opcional), até ${L.textoCurto} caracteres` },
+        imagem: imagem('Imagem de fundo (opcional): aparece escurecida, para o texto branco ter contraste; sem ela, a cor da Câmara'),
+        descricaoDaImagem: { type: 'text', label: `Descrição da imagem para quem não enxerga (se houver imagem), até ${L.descricaoDaImagem} caracteres` },
+        botao: { type: 'text', label: `Texto do botão (opcional), como “Participe”, até ${L.rotuloDoBotao} caracteres` },
+        link: { type: 'text', label: 'Link do botão: página do portal (como /ouvidoria) ou endereço https completo' },
+      },
+      defaultProps: { ...propsPadraoDoBloco('Banner'), titulo: 'Título da campanha', texto: 'Uma frase curta que convida o cidadão a participar.' },
       render: semDesenho,
     },
     Video: {

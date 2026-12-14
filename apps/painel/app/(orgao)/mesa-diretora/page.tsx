@@ -101,7 +101,7 @@ export default async function MesaDiretora() {
         )}
       </section>
 
-      <section aria-labelledby="titulo-incluir" className="mt-8 cartao p-6">
+      <section aria-labelledby="titulo-incluir" className="mt-8 cartao p-5 sm:p-6">
         <h2 id="titulo-incluir" className="text-lg font-semibold">
           Incluir na Mesa
         </h2>

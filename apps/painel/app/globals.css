@@ -3,25 +3,25 @@
 
 /*
   Tokens do painel (Painel do Órgão e Super Admin). Contraste sobre o branco:
-  tinta 17:1, tinta-suave 10:1, tinta-fraca 7,6:1, linha-forte 4,8:1 (borda de
-  campo, WCAG 1.4.11) e marca 8,7:1.
+  tinta 17:1, tinta-suave 10:1, tinta-fraca 7,6:1, linha-forte 3,7:1 (borda de
+  campo, WCAG 1.4.11; 3,4:1 sobre o papel) e marca 7,6:1 (6,8:1 sobre a marca-suave).
 */
 @theme {
   --color-tinta: #1c1917;
   --color-tinta-suave: #44403c;
   --color-tinta-fraca: #57534e;
-  --color-linha: #e7e5e4;
-  --color-linha-media: #d6d3d1;
-  --color-linha-forte: #78716c;
-  --color-papel: #fafaf9;
-  --color-marca: #1e40af;
+  --color-linha: #ebeae7;
+  --color-linha-media: #dcdad6;
+  --color-linha-forte: #8a847e;
+  --color-papel: #f7f7f5;
+  --color-marca: #2546c4;
   --color-marca-forte: #1e3a8a;
-  --color-marca-suave: #eff6ff;
+  --color-marca-suave: #eef2ff;
 
   /* Curva de saída que imita uma mola sem quique (amortecimento crítico). */
   --ease-mola: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --shadow-cartao: 0 1px 2px rgb(28 25 23 / 0.04), 0 14px 32px -18px rgb(28 25 23 / 0.3);
+  --shadow-cartao: 0 1px 2px rgb(28 25 23 / 0.04), 0 12px 28px -16px rgb(28 25 23 / 0.22);
 }
 
 /* Fontes do painel (next/font): as variáveis ficam no <html> (layout raiz). */
@@ -31,19 +31,24 @@
 }
 
 @layer components {
-  /* Cartão das seções, listas e formulários. */
+  /* Cartão das seções, listas e formulários: borda clara, sem peso de sombra. */
   .cartao {
-    @apply rounded-2xl border border-linha bg-white shadow-[0_1px_2px_rgb(28_25_23/0.04)];
+    @apply rounded-xl border border-linha bg-white shadow-[0_1px_2px_rgb(28_25_23/0.03)];
   }
 
-  /* Título das páginas: serifado, como na vitrine. */
+  /* Título das páginas: sem serifa, firme e compacto (a serifa fica com a vitrine e o editor). */
   .titulo-da-pagina {
-    @apply font-titulo text-3xl leading-tight font-semibold tracking-[-0.015em] text-balance text-tinta;
+    @apply text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance text-tinta sm:text-[1.75rem];
+  }
+
+  /* Cabeçalho das tabelas das listas. */
+  .cabecalho-da-tabela {
+    @apply border-b border-linha bg-papel/70 text-xs font-semibold text-tinta-fraca;
   }
 
   /* "Voltar" para a lista. A seta é do CSS: o texto do link fica só com o destino. */
   .voltar {
-    @apply inline-flex items-center gap-1 rounded text-sm font-semibold text-tinta-suave underline decoration-linha-forte underline-offset-4 hover:text-tinta hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca;
+    @apply -ml-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-sm font-medium text-tinta-fraca transition-colors hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca;
   }
 
   /* Área do editor de texto rico: os mesmos blocos que a vitrine desenha, em tamanho de formulário. */
@@ -109,6 +114,67 @@
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.5 6-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.5 6-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
   }
+
+  /*
+    Gaveta do menu no celular (<dialog> modal): entra pela esquerda. As transições de
+    `display` e `overlay` deixam a saída animar antes de o diálogo sumir.
+  */
+  .gaveta {
+    position: fixed;
+    inset: 0 auto 0 0;
+    margin: 0;
+    width: min(19rem, 86vw);
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--color-linha);
+    background: #fff;
+    color: var(--color-tinta);
+    box-shadow: 0 24px 48px -12px rgb(28 25 23 / 0.25);
+    translate: -100% 0;
+    transition:
+      translate 0.28s var(--ease-mola),
+      display 0.28s allow-discrete,
+      overlay 0.28s allow-discrete;
+  }
+
+  .gaveta[open] {
+    translate: 0 0;
+  }
+
+  .gaveta::backdrop {
+    background-color: rgb(28 25 23 / 0);
+    transition:
+      background-color 0.28s ease-out,
+      display 0.28s allow-discrete,
+      overlay 0.28s allow-discrete;
+  }
+
+  .gaveta[open]::backdrop {
+    background-color: rgb(28 25 23 / 0.4);
+  }
+
+  @starting-style {
+    .gaveta[open] {
+      translate: -100% 0;
+    }
+
+    .gaveta[open]::backdrop {
+      background-color: rgb(28 25 23 / 0);
+    }
+  }
+}
+
+/*
+  Abaixo de `lg` a barra do topo fica grudada: o foco do teclado e os links de âncora param
+  logo abaixo dela, sem ficar escondidos (WCAG 2.4.11).
+*/
+@media (width < 64rem) {
+  html {
+    scroll-padding-top: 4.5rem;
+  }
 }
 
 /* Barra translúcida: com transparência reduzida no sistema, fica sólida. */
@@ -124,5 +190,10 @@
   .movel {
     transition-duration: 0.01ms !important;
     transform: none !important;
+  }
+
+  .gaveta,
+  .gaveta::backdrop {
+    transition: none;
   }
 }

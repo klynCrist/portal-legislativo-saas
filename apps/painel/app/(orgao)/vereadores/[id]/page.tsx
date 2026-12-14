@@ -61,7 +61,7 @@ export default async function EditarVereador({ params, searchParams }: PaginaPro
         mensagemInicial={textoDoParametro((await searchParams).criado) ? 'Vereador cadastrado.' : undefined}
       />
 
-      <section aria-labelledby="titulo-participacoes" className="mt-8 cartao p-6">
+      <section aria-labelledby="titulo-participacoes" className="mt-8 cartao p-5 sm:p-6">
         <h2 id="titulo-participacoes" className="text-lg font-semibold">
           Mesa Diretora e comissões
         </h2>
@@ -92,7 +92,7 @@ export default async function EditarVereador({ params, searchParams }: PaginaPro
         <p className="mt-3 text-sm text-tinta-suave">Para mudar, use as páginas da Mesa Diretora e das comissões.</p>
       </section>
 
-      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-6">
+      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-5 sm:p-6">
         <h2 id="titulo-excluir" className="text-lg font-semibold">
           Excluir vereador
         </h2>

@@ -17,6 +17,7 @@ CREATE ROLE portal_owner LOGIN NOCREATEDB NOBYPASSRLS PASSWORD :'owner';
 CREATE ROLE portal_app LOGIN NOCREATEDB NOBYPASSRLS PASSWORD :'app';
 CREATE ROLE portal_plataforma LOGIN NOCREATEDB BYPASSRLS PASSWORD :'plataforma';
 CREATE ROLE portal_vitrine LOGIN NOCREATEDB NOBYPASSRLS PASSWORD :'vitrine';
+ALTER ROLE portal_vitrine SET statement_timeout = '5s';
 SELECT format('ALTER DATABASE %I OWNER TO portal_owner', current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO portal_app, portal_plataforma, portal_vitrine', current_database()) \gexec
 SQL

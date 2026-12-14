@@ -4,7 +4,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./texto-do-editor": "./src/texto-do-editor.ts",
-    "./texto-rico": "./src/texto-rico.ts"
+    "./texto-rico": "./src/texto-rico.ts",
+    "./requisicao": "./src/requisicao.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

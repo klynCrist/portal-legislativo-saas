@@ -17,9 +17,9 @@ export function iniciarAvisos(): void {
     rodando = true;
     try {
       const resumo = await processarAvisos();
-      if (resumo.enviados || resumo.falhas || resumo.descartados || resumo.alertas) {
+      if (resumo.enviados || resumo.falhas || resumo.descartados || resumo.alertas || resumo.lembretes || resumo.bloqueios) {
         console.info(
-          `[avisos] ${resumo.enviados} enviado(s), ${resumo.falhas} falha(s), ${resumo.descartados} descartado(s), ${resumo.alertas} alerta(s) de prazo`,
+          `[avisos] ${resumo.enviados} enviado(s), ${resumo.falhas} falha(s), ${resumo.descartados} descartado(s), ${resumo.alertas} alerta(s) de prazo, ${resumo.lembretes} lembrete(s) e ${resumo.bloqueios} bloqueio(s) de contrato`,
         );
       }
     } catch (erro) {

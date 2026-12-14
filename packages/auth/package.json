@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@portal/db": "*",
+    "@portal/ui": "*",
     "better-auth": "1.7.27"
   },
   "devDependencies": {

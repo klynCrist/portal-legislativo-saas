@@ -3,7 +3,7 @@
  * construtor abre. O Puck guarda mais coisas no estado dele (zonas, campos de controle);
  * o rascunho fica só com a raiz e os blocos, no formato que a vitrine lê.
  */
-import { type DadosDaPagina, lerPagina, paginaInicialPadrao } from '@portal/blocos';
+import { comPropsPadrao, type DadosDaPagina, lerPagina, paginaInicialPadrao, type TipoDePagina } from '@portal/blocos';
 
 /** Zona da lista de blocos da página no Puck (a raiz). */
 export const ZONA_DA_PAGINA = 'root:default-zone';
@@ -37,10 +37,16 @@ export function assinaturaDoRascunho(dados: unknown): string {
 /**
  * O que o construtor abre: o rascunho, se houver; senão, o que a vitrine mostra hoje (a
  * página publicada ou, se ela não tiver nenhum bloco que sirva, a padrão do template).
+ * Campo que o bloco ganhou depois de a página ser salva abre com o valor padrão, o mesmo
+ * que a vitrine usa (e abrir sem mexer continua não criando rascunho).
  */
-export function dadosParaOConstrutor(pagina: { rascunho: unknown; publicado: unknown; template: string; templateVersao: number }): DadosDaPagina {
-  if (pagina.rascunho) return paraRascunho(pagina.rascunho);
-  if (lerPagina(pagina.publicado).blocos.length > 0) return paraRascunho(pagina.publicado);
+export function dadosParaOConstrutor(
+  pagina: { rascunho: unknown; publicado: unknown; template: string; templateVersao: number },
+  tipoDePagina: TipoDePagina = 'inicial',
+): DadosDaPagina {
+  if (pagina.rascunho) return comPropsPadrao(paraRascunho(pagina.rascunho));
+  // Página própria (Fase 8a) abre como está, mesmo sem nenhum bloco: ela não tem padrão do template.
+  if (tipoDePagina === 'propria' || lerPagina(pagina.publicado).blocos.length > 0) return comPropsPadrao(paraRascunho(pagina.publicado));
   // Sem nenhum bloco que sirva, a vitrine mostra a padrão; o construtor também.
-  return paraRascunho(paginaInicialPadrao(pagina.template, pagina.templateVersao));
+  return comPropsPadrao(paraRascunho(paginaInicialPadrao(pagina.template, pagina.templateVersao)));
 }

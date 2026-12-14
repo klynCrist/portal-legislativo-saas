@@ -4,10 +4,17 @@ import type { ModulosDoOrgao, NomeDoModulo, StatusContrato } from '@portal/db';
 import { useActionState, useState } from 'react';
 import { Aviso, Botao, Campo, Selecao } from '@/components/super-admin/controles';
 import { CLASSE_CAMPO, GrupoDeOpcoes } from '@/components/ui';
-import { OPCOES_STATUS } from '@/lib/contrato';
+import { opcoesDeStatus } from '@/lib/contrato';
 import type { EstadoFormulario } from '@/lib/formulario';
 import { razaoDeContraste, resumoDoTema } from '@/lib/identidade';
-import { alterarIdentidade, alterarModulos, alterarStatusContrato, novoConvite } from '../../acoes';
+import {
+  alterarIdentidade,
+  alterarModulos,
+  alterarStatusContrato,
+  novoConvite,
+  prorrogarBloqueio,
+  salvarContatosDoContrato,
+} from '../../acoes';
 
 export function FormularioContrato({ orgaoId, statusAtual }: { orgaoId: string; statusAtual: StatusContrato }) {
   const [estado, acao, pendente] = useActionState<EstadoFormulario, FormData>(alterarStatusContrato, {});
@@ -19,9 +26,10 @@ export function FormularioContrato({ orgaoId, statusAtual }: { orgaoId: string; 
         key={statusAtual}
         rotulo="Mudar status"
         name="status"
-        opcoes={OPCOES_STATUS}
+        opcoes={opcoesDeStatus(statusAtual)}
         defaultValue={statusAtual}
         erro={estado.erros?.status}
+        ajuda="Suspender manda o aviso do dia 0 e dá 30 dias até o bloqueio, que acontece sozinho. Reativar devolve tudo na hora."
         className="min-w-56 grow sm:grow-0"
       />
       <Botao pendente={pendente} variante="secundario">
@@ -32,6 +40,70 @@ export function FormularioContrato({ orgaoId, statusAtual }: { orgaoId: string; 
           <Aviso tipo="sucesso">{estado.mensagem}</Aviso>
         </div>
       ) : null}
+    </form>
+  );
+}
+
+/** Novo prazo para o bloqueio (negociação). Num órgão bloqueado, devolve o acesso até a nova data. */
+export function FormularioProrrogacao({ orgaoId, minimo }: { orgaoId: string; minimo: string }) {
+  const [estado, acao, pendente] = useActionState<EstadoFormulario, FormData>(prorrogarBloqueio, {});
+  return (
+    <form action={acao} className="mt-5 flex flex-wrap items-end gap-3">
+      <input type="hidden" name="orgaoId" value={orgaoId} />
+      <Campo
+        type="date"
+        rotulo="Prorrogar o bloqueio para"
+        name="novoBloqueio"
+        min={minimo}
+        defaultValue={estado.valores?.novoBloqueio}
+        erro={estado.erros?.novoBloqueio}
+        ajuda="O bloqueio passa a valer à meia-noite desse dia, no horário do órgão. Gera aviso por e-mail."
+        className="min-w-56 grow sm:grow-0"
+        required
+      />
+      <Botao pendente={pendente} variante="secundario">
+        Prorrogar
+      </Botao>
+      {estado.mensagem ? (
+        <div className="w-full">
+          <Aviso tipo="sucesso">{estado.mensagem}</Aviso>
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
+interface ContatosDoContrato {
+  gestorNome: string;
+  gestorEmail: string;
+  fiscalNome: string;
+  fiscalEmail: string;
+}
+
+/** Gestor e fiscal do contrato, indicados pela Câmara: recebem os avisos de suspensão. */
+export function FormularioContatosDoContrato({ orgaoId, contatos }: { orgaoId: string; contatos: ContatosDoContrato }) {
+  const [estado, acao, pendente] = useActionState<EstadoFormulario, FormData>(salvarContatosDoContrato, {});
+  const valor = (campo: keyof ContatosDoContrato) => estado.valores?.[campo] ?? contatos[campo];
+  const erros = estado.erros ?? {};
+  return (
+    <form action={acao} className="space-y-4">
+      <input type="hidden" name="orgaoId" value={orgaoId} />
+      <fieldset className="flex flex-wrap gap-4">
+        <legend className="mb-2 text-sm font-semibold text-tinta">Gestor do contrato</legend>
+        <Campo rotulo="Nome" name="gestorNome" defaultValue={valor('gestorNome')} erro={erros.gestorNome} maxLength={120} className="min-w-0 grow basis-56" />
+        <Campo type="email" rotulo="E-mail" name="gestorEmail" defaultValue={valor('gestorEmail')} erro={erros.gestorEmail} className="min-w-0 grow basis-56" />
+      </fieldset>
+      <fieldset className="flex flex-wrap gap-4">
+        <legend className="mb-2 text-sm font-semibold text-tinta">Fiscal do contrato</legend>
+        <Campo rotulo="Nome" name="fiscalNome" defaultValue={valor('fiscalNome')} erro={erros.fiscalNome} maxLength={120} className="min-w-0 grow basis-56" />
+        <Campo type="email" rotulo="E-mail" name="fiscalEmail" defaultValue={valor('fiscalEmail')} erro={erros.fiscalEmail} className="min-w-0 grow basis-56" />
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <Botao pendente={pendente} variante="secundario">
+          Salvar contatos
+        </Botao>
+        {estado.mensagem && !estado.erros ? <Aviso tipo="sucesso">{estado.mensagem}</Aviso> : null}
+      </div>
     </form>
   );
 }
@@ -141,7 +213,7 @@ export function FormularioIdentidade({ orgaoId, nomeOficial, corPrimaria, corDes
         <div className="flex flex-wrap items-center gap-4">
           {brasao ? (
             // biome-ignore lint/performance/noImgElement: brasão servido pela vitrine (ou endereço externo do conteúdo migrado).
-            <img src={brasao} alt="Brasão atual" width={64} height={64} className="size-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-linha" />
+            <img src={brasao} alt="Brasão atual" width={64} height={64} className="size-16 shrink-0 rounded-xl bg-white object-contain p-1 ring-1 ring-linha" />
           ) : (
             <p className="text-sm text-tinta-suave">Sem brasão: o portal mostra as iniciais do órgão.</p>
           )}

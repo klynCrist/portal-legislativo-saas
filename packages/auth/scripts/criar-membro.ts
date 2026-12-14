@@ -5,7 +5,7 @@
  * auth:membro`) ou ADMIN (`npm run auth:admin`). Em produção, o acesso de servidores é
  * só por convite.
  */
-import { obterPrisma } from '@portal/db';
+import { obterPrisma, obterPrismaPlataforma } from '@portal/db';
 import { criarAuth } from '../src/config';
 import { criarMembro } from '../src/membros';
 
@@ -51,3 +51,4 @@ if (papel !== 'member') {
   console.log('No primeiro login, o painel pede para ativar a verificação em duas etapas (aplicativo autenticador).');
 }
 await obterPrisma().$disconnect();
+await obterPrismaPlataforma().$disconnect();

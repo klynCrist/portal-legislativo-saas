@@ -105,6 +105,6 @@ describe('bloco recém-incluído', () => {
   it('começa com os padrões do esquema', () => {
     expect(propsPadraoDoBloco('Texto')).toEqual({ titulo: '', texto: '' });
     expect(propsPadraoDoBloco('AcessoRapido').itens.map((item) => item.href)).toEqual(ACESSO_RAPIDO_PADRAO.map((item) => item.href));
-    expect(propsPadraoDoBloco('UltimasNoticias')).toEqual({ titulo: 'Últimas notícias', quantidade: 3 });
+    expect(propsPadraoDoBloco('UltimasNoticias')).toEqual({ titulo: 'Últimas notícias', quantidade: 5, layout: 'bento' });
   });
 });

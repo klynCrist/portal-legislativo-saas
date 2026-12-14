@@ -120,6 +120,8 @@ model Organization {
   solicitacoes       SolicitacaoDoTitular[]
   paginas            Pagina[]
   versoesDePaginas   PaginaVersao[]
+  avisosDeContrato   AvisoContrato[]
+  cienciasDeContrato CienciaAvisoContrato[]
 
   @@unique([slug])
   @@map("organization")
@@ -215,6 +217,9 @@ model OrgaoConfig {
   /// Encarregado de dados pessoais (LGPD, art. 41).
   encarregadoNome    String?  @map("encarregado_nome")
   encarregadoEmail   String?  @map("encarregado_email")
+  /// Menu do cabeçalho da vitrine (Fase 8b, `MenuDoPortal` de @portal/db/menu). Vazio, vale o
+  /// menu padrão do template.
+  menu               Json?
   criadoEm           DateTime @default(now()) @map("criado_em")
   atualizadoEm       DateTime @updatedAt @map("atualizado_em")
 
@@ -241,6 +246,13 @@ model Contrato {
   fimVigencia    DateTime?      @map("fim_vigencia") @db.Date
   /// Início da suspensão: tudo segue funcionando por 30 dias a partir daqui.
   suspensoEm     DateTime?      @map("suspenso_em")
+  /// Quando o órgão é bloqueado (30 dias depois da suspensão, ou a data da prorrogação).
+  bloqueioEm     DateTime?      @map("bloqueio_em")
+  /// Contatos do contrato indicados pela Câmara: recebem os avisos de suspensão.
+  gestorNome     String?        @map("gestor_nome")
+  gestorEmail    String?        @map("gestor_email")
+  fiscalNome     String?        @map("fiscal_nome")
+  fiscalEmail    String?        @map("fiscal_email")
   /// Módulos do contrato. Externo exige o link (https), conferido também no banco.
   ouvidoria      ModoDoModulo   @default(NATIVO)
   ouvidoriaLink  String?        @map("ouvidoria_link")
@@ -249,10 +261,70 @@ model Contrato {
   criadoEm       DateTime       @default(now()) @map("criado_em")
   atualizadoEm   DateTime       @updatedAt @map("atualizado_em")
 
-  orgao Organization @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  orgao  Organization    @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  avisos AvisoContrato[]
 
   @@index([orgaoId, status])
   @@map("contrato")
+}
+
+/// O que cada aviso de contrato comunica (Fase 7a).
+enum TipoAvisoContrato {
+  SUSPENSAO
+  LEMBRETE
+  PRORROGACAO
+  BLOQUEIO
+  REATIVACAO
+}
+
+/// Aviso formal da suspensão do contrato (dias 0, 10, 20 e 30, prorrogação, reativação),
+/// com destinatários e texto como saíram: respaldo do contrato. Só aceita inserção; a
+/// entrega fica na fila de e-mail (`aviso_email`, pela referência).
+model AvisoContrato {
+  id            String            @id @default(cuid())
+  orgaoId       String            @map("orgao_id")
+  contratoId    String            @map("contrato_id")
+  tipo          TipoAvisoContrato
+  /// Dias desde o início da suspensão.
+  dia           Int
+  /// Data do bloqueio que o aviso informa.
+  bloqueioEm    DateTime?         @map("bloqueio_em")
+  destinatarios String[]
+  assunto       String
+  texto         String
+  /// Quem fez a mudança (Super Admin) ou "Sistema" (lembretes e bloqueio no prazo).
+  autorNome     String            @map("autor_nome")
+  /// Lembretes e bloqueio, um por dia de cada suspensão (dois painéis não repetem).
+  chaveUnica    String?           @map("chave_unica")
+  criadoEm      DateTime          @default(now()) @map("criado_em")
+
+  orgao    Organization           @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  contrato Contrato               @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+  ciencias CienciaAvisoContrato[]
+
+  @@unique([orgaoId, chaveUnica])
+  @@index([orgaoId, criadoEm])
+  @@index([contratoId])
+  @@map("aviso_contrato")
+}
+
+/// "Estou ciente" de quem leu o aviso no painel (responsável e administradores). Só inserção.
+model CienciaAvisoContrato {
+  id           String   @id @default(cuid())
+  orgaoId      String   @map("orgao_id")
+  avisoId      String   @map("aviso_id")
+  usuarioId    String   @map("usuario_id")
+  /// Nome e e-mail gravados junto: o registro continua legível se a conta sair.
+  usuarioNome  String   @map("usuario_nome")
+  usuarioEmail String   @map("usuario_email")
+  criadoEm     DateTime @default(now()) @map("criado_em")
+
+  orgao Organization  @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
+  aviso AvisoContrato @relation(fields: [avisoId], references: [id], onDelete: Cascade)
+
+  @@unique([avisoId, usuarioId])
+  @@index([orgaoId])
+  @@map("ciencia_aviso_contrato")
 }
 
 /// Domínio próprio do órgão. O endereço padrão (`{slug}.<vitrines>`) não precisa de linha aqui.
@@ -320,6 +392,10 @@ model Noticia {
   imagemArquivoId String?       @map("imagem_arquivo_id")
   criadaEm        DateTime      @default(now()) @map("criada_em")
   atualizadaEm    DateTime      @updatedAt @map("atualizada_em")
+  /// Título, resumo e conteúdo sem marcações, sem maiúsculas nem acentos, para a busca da
+  /// vitrine. Feito pelo gatilho `noticia_texto_normalizado` a cada gravação: não grave.
+  /// Leitura sem `select` leva `omit: { textoNormalizado: true }`.
+  textoNormalizado String        @default("") @map("texto_normalizado")
 
   orgao         Organization      @relation(fields: [orgaoId], references: [id], onDelete: Cascade)
   categoria     CategoriaNoticia? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
@@ -328,6 +404,7 @@ model Noticia {
   @@unique([orgaoId, slug])
   @@index([orgaoId, status, publicadaEm])
   @@index([imagemArquivoId])
+  @@index([textoNormalizado(ops: raw("gin_trgm_ops"))], type: Gin, map: "noticia_texto_normalizado_idx")
   @@map("noticia")
 }
 
@@ -556,7 +633,9 @@ model ItemTransparencia {
 //  escreveu (permissão por coluna). Migration `ouvidoria`.
 // =============================================================================
 
-/** Lei 13.460, art. 2º. Pedido de informação é e-SIC (Lei de Acesso à Informação), não Ouvidoria. */
+/**
+ * Lei 13.460, art. 2º. Pedido de informação é e-SIC (Lei de Acesso à Informação), não Ouvidoria.
+ */
 enum TipoManifestacao {
   RECLAMACAO
   DENUNCIA
@@ -565,7 +644,9 @@ enum TipoManifestacao {
   SOLICITACAO
 }
 
-/** Recebida e em análise estão em aberto; respondida e arquivada encerram o atendimento. */
+/**
+ * Recebida e em análise estão em aberto; respondida e arquivada encerram o atendimento.
+ */
 enum SituacaoManifestacao {
   RECEBIDA
   EM_ANALISE
@@ -573,7 +654,9 @@ enum SituacaoManifestacao {
   ARQUIVADA
 }
 
-/** Último número de protocolo por órgão, canal e ano: `OUV-2026-000042` é o 42º do ano. */
+/**
+ * Último número de protocolo por órgão, canal e ano: `OUV-2026-000042` é o 42º do ano.
+ */
 model ContadorDeProtocolo {
   orgaoId String @map("orgao_id")
   /// "OUV" (Ouvidoria); o e-SIC terá o seu.
@@ -637,14 +720,18 @@ model Manifestacao {
 //  e `esic_relatorio_no_fuso`.
 // =============================================================================
 
-/** Recebido e em análise estão em aberto; respondido encerra o pedido (o recurso tem a sua decisão). */
+/**
+ * Recebido e em análise estão em aberto; respondido encerra o pedido (o recurso tem a sua decisão).
+ */
 enum SituacaoDoPedido {
   RECEBIDO
   EM_ANALISE
   RESPONDIDO
 }
 
-/** A resposta ao pedido (LAI, art. 11, § 1º). */
+/**
+ * A resposta ao pedido (LAI, art. 11, § 1º).
+ */
 enum DecisaoDoPedido {
   CONCEDIDO
   PARCIALMENTE_CONCEDIDO
@@ -707,7 +794,9 @@ model PedidoDeInformacao {
   @@map("pedido_informacao")
 }
 
-/** Recurso à autoridade superior (art. 15): um por pedido, decidido em 5 dias. */
+/**
+ * Recurso à autoridade superior (art. 15): um por pedido, decidido em 5 dias.
+ */
 model RecursoDeInformacao {
   id              String            @id @default(cuid())
   orgaoId         String            @map("orgao_id")
@@ -741,7 +830,9 @@ model RecursoDeInformacao {
 //  painel responde sem alterar o que o cidadão escreveu. Migration `lgpd`.
 // =============================================================================
 
-/** Direitos do art. 18 que o cidadão pode pedir pelo portal (incisos entre parênteses). */
+/**
+ * Direitos do art. 18 que o cidadão pode pedir pelo portal (incisos entre parênteses).
+ */
 enum DireitoDoTitular {
   /// Saber se a Câmara trata os seus dados e ter acesso a eles (I e II).
   CONFIRMACAO_E_ACESSO
@@ -766,7 +857,9 @@ enum SituacaoDaSolicitacao {
   RESPONDIDA
 }
 
-/** Resposta à solicitação (art. 18, § 4º, e art. 19). */
+/**
+ * Resposta à solicitação (art. 18, § 4º, e art. 19).
+ */
 enum DecisaoDaSolicitacao {
   ATENDIDA
   PARCIALMENTE_ATENDIDA
@@ -828,9 +921,15 @@ model SolicitacaoDoTitular {
 model Pagina {
   id             String    @id @default(cuid())
   orgaoId        String    @map("orgao_id")
-  /// "inicio" é a página inicial.
+  /// "inicio" é a página inicial; as outras são páginas próprias do órgão, no endereço
+  /// da raiz da vitrine (`/historia-da-camara`, Fase 8a).
   slug           String
   titulo         String
+  /// Página própria no ar. Criada fora do ar; publicar põe no ar, e o painel pode tirar.
+  /// A inicial está sempre no ar.
+  publicada      Boolean   @default(true)
+  /// Texto da versão publicada, sem marcações, para a busca da vitrine.
+  textoBusca     String    @default("") @map("texto_busca")
   /// Template e versão em que os blocos foram montados (ex.: camara 1).
   template       String
   templateVersao Int       @map("template_versao")
@@ -897,6 +996,8 @@ enum TipoDeAviso {
   SOLICITACAO_RECEBIDA
   SOLICITACAO_RESPONDIDA
   NOVA_SOLICITACAO
+  /// Aviso de contrato (Fase 7a): destinatários e texto vêm do `aviso_contrato` referenciado.
+  AVISO_DE_CONTRATO
 }
 
 model AvisoEmail {
@@ -957,6 +1058,29 @@ model Auditoria {
   @@index([orgaoId, criadoEm])
   @@index([entidade, entidadeId])
   @@map("auditoria")
+}
+
+/// Acessos às contas do painel (login, verificação em duas etapas, convite), que passam pelo
+/// Better Auth e não pela auditoria do órgão. Global, sem órgão. O painel só insere (SQL
+/// explícito, sem RETURNING); só a plataforma lê. Sem chave estrangeira: o registro fica se a
+/// conta ou o órgão saírem (Marco Civil, art. 15: registros de acesso por 6 meses).
+model RegistroDeAcesso {
+  id        String   @id
+  criadoEm  DateTime @default(now()) @map("criado_em")
+  /// Um de `EVENTOS_DE_ACESSO` (CHECK no banco).
+  evento    String
+  usuarioId String?  @map("usuario_id")
+  /// O e-mail da conta, ou o digitado no login recusado.
+  email     String?
+  /// Órgão do convite aceito ou recusado.
+  orgaoId   String?  @map("orgao_id")
+  ip        String?
+  navegador String?
+
+  @@index([criadoEm])
+  @@index([email, criadoEm])
+  @@index([usuarioId, criadoEm])
+  @@map("registro_de_acesso")
 }
 
 // =============================================================================

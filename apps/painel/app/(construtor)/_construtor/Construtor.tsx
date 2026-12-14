@@ -1,7 +1,7 @@
 'use client';
 
 import '@puckeditor/core/no-external.css';
-import type { DadosDaPagina, ProblemaDaPagina } from '@portal/blocos';
+import type { DadosDaPagina, ProblemaDaPagina, TipoDePagina } from '@portal/blocos';
 import { type Data, type Overrides, Puck } from '@puckeditor/core';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,8 +13,14 @@ import { type ConflitoNoConstrutor, descartarRascunho, publicar, restaurarVersao
 import { type Construtor as ApiDoConstrutor, ContextoDoConstrutor, type SituacaoDoRascunho, type VersaoNaTela } from './contexto';
 import { BarraDoBloco, CabecalhoDoConstrutor, ListaDosBlocos, ListaParaIncluir, MolduraDaPrevia } from './PartesDoConstrutor';
 
-/** Uma configuração só, criada com o campo de imagem de verdade (com envio e biblioteca). */
-const configDoConstrutor = criarConfigDoConstrutor(CampoDaImagem, EditorDeTextoRico);
+/**
+ * Uma configuração para cada tipo de página, criadas uma vez só com o campo de imagem de
+ * verdade (com envio e biblioteca). A da página própria tem o título e não tem a abertura.
+ */
+const CONFIGS: Record<TipoDePagina, ConfigDoConstrutor> = {
+  inicial: criarConfigDoConstrutor(CampoDaImagem, EditorDeTextoRico, 'inicial'),
+  propria: criarConfigDoConstrutor(CampoDaImagem, EditorDeTextoRico, 'propria'),
+};
 
 /** Pausa na edição antes de salvar o rascunho. */
 const ESPERA_PARA_SALVAR = 1200;
@@ -23,6 +29,11 @@ const ESPERA_PARA_SALVAR = 1200;
 const CHAVE_DO_AVISO = 'construtor-aviso';
 
 interface ConstrutorProps {
+  /** Endereço da página ("inicio" é a inicial). */
+  slug: string;
+  tipoDaPagina: TipoDePagina;
+  tituloDaPagina: string;
+  noAr: boolean;
   dadosIniciais: DadosDaPagina;
   rascunho: { em: string; por: string | null } | null;
   publicadaEm: string | null;
@@ -41,6 +52,7 @@ interface ConstrutorProps {
  */
 export function Construtor(props: ConstrutorProps) {
   const router = useRouter();
+  const { slug } = props;
   const situacaoInicial: SituacaoDoRascunho = props.rascunho
     ? { tipo: 'salvo', em: props.rascunho.em, por: props.rascunho.por }
     : { tipo: 'sem-alteracoes' };
@@ -103,7 +115,7 @@ export function Construtor(props: ConstrutorProps) {
     setSituacao({ tipo: 'salvando' });
     const promessa = (async () => {
       try {
-        const resposta = await salvarRascunho(dados, sobrescrever ? porCimaDe : esperado.current);
+        const resposta = await salvarRascunho(slug, dados, sobrescrever ? porCimaDe : esperado.current);
         if (resposta.ok) {
           esperado.current = resposta.rascunhoEm;
           assinaturaSalva.current = assinatura;
@@ -140,7 +152,7 @@ export function Construtor(props: ConstrutorProps) {
       espera.current = setTimeout(() => void salvarAgora(), ESPERA_PARA_SALVAR);
     }
     return salvo;
-  }, []);
+  }, [slug]);
 
   const aoMudar = useCallback(
     (dados: Data) => {
@@ -176,7 +188,7 @@ export function Construtor(props: ConstrutorProps) {
     setPublicando(true);
     try {
       if (!(await salvarAgora())) return;
-      const resposta = await publicar(paraRascunho(dadosAtuais.current), esperado.current);
+      const resposta = await publicar(slug, paraRascunho(dadosAtuais.current), esperado.current);
       if (resposta.ok) {
         // A página recarrega o construtor com a versão publicada; o recado vai junto.
         deixarRecado('Página publicada: a vitrine já mostra esta versão.');
@@ -194,7 +206,7 @@ export function Construtor(props: ConstrutorProps) {
     } finally {
       setPublicando(false);
     }
-  }, [salvarAgora, deixarRecado]);
+  }, [slug, salvarAgora, deixarRecado]);
 
   const descartarAgora = useCallback(async () => {
     if (espera.current) clearTimeout(espera.current);
@@ -203,8 +215,8 @@ export function Construtor(props: ConstrutorProps) {
     assinaturaSalva.current = assinaturaDoRascunho(dadosAtuais.current);
     travado.current = true;
     deixarRecado('Rascunho descartado: o construtor voltou à página publicada.');
-    await descartarRascunho();
-  }, [deixarRecado]);
+    await descartarRascunho(slug);
+  }, [slug, deixarRecado]);
 
   const restaurarAgora = useCallback(
     async (versaoId: string) => {
@@ -213,13 +225,13 @@ export function Construtor(props: ConstrutorProps) {
       assinaturaSalva.current = assinaturaDoRascunho(dadosAtuais.current);
       travado.current = true;
       deixarRecado('A versão voltou como rascunho. Publique para ela aparecer na vitrine.');
-      const { ok } = await restaurarVersao(versaoId);
+      const { ok } = await restaurarVersao(slug, versaoId);
       if (!ok) {
         travado.current = false;
         setSituacao({ tipo: 'erro', mensagem: 'Essa versão não foi encontrada.' });
       }
     },
-    [deixarRecado],
+    [slug, deixarRecado],
   );
 
   const resolverConflito = useCallback(
@@ -237,10 +249,13 @@ export function Construtor(props: ConstrutorProps) {
 
   const sairParaOPainel = useCallback(async () => {
     if (!travado.current) await salvarAgora();
-    router.push('/');
+    router.push('/paginas');
   }, [router, salvarAgora]);
 
   const api: ApiDoConstrutor = {
+    tipoDaPagina: props.tipoDaPagina,
+    tituloDaPagina: props.tituloDaPagina,
+    noAr: props.noAr,
     situacao,
     temRascunho,
     publicadaEm: props.publicadaEm,
@@ -278,7 +293,7 @@ export function Construtor(props: ConstrutorProps) {
     <ContextoDoConstrutor.Provider value={api}>
       <main id="conteudo" className="h-dvh">
         <Puck
-          config={configDoConstrutor}
+          config={CONFIGS[props.tipoDaPagina]}
           data={props.dadosIniciais}
           onChange={aoMudar}
           overrides={substituicoes}
@@ -288,7 +303,7 @@ export function Construtor(props: ConstrutorProps) {
           ui={{ viewports: { current: { width: 1280, height: 'auto' }, controlsVisible: true, options: LARGURAS_DA_PREVIA } }}
           // A moldura é nossa (a vitrine): o Puck não espera os estilos de uma moldura dele.
           iframe={{ enabled: true, waitForStyles: false }}
-          headerTitle="Página inicial"
+          headerTitle={props.tituloDaPagina}
           height="100dvh"
         />
       </main>

@@ -1,4 +1,13 @@
 export {
+  ACESSOS_POR_PAGINA,
+  type DadosDoAcesso,
+  EVENTOS_DE_ACESSO,
+  type EventoDeAcesso,
+  listarAcessos,
+  ROTULO_DO_EVENTO_DE_ACESSO,
+  registrarAcesso,
+} from './acessos';
+export {
   atualizarEvento,
   criarEvento,
   type DadosDoEvento,
@@ -68,6 +77,7 @@ export {
 } from './auditoria';
 export {
   buscar,
+  buscarPaginasProprias,
   type ResultadoDaSecao,
   type ResultadosDaBusca,
   SECOES_DA_BUSCA,
@@ -88,12 +98,10 @@ export {
   tirarDaComissao,
 } from './comissoes-do-painel';
 export {
-  type ItemDeTransparencia,
   listarComissoes,
   listarEventosEntre,
   listarNoticiasPublicadas,
   listarProximosEventos,
-  listarTransparencia,
   listarVereadores,
   NOTICIAS_POR_PAGINA,
   obterMesaDiretora,
@@ -221,7 +229,7 @@ export {
   salvarCategoria,
   situacaoDaNoticia,
 } from './noticias';
-export { comOrgao, type TransacaoDoOrgao } from './orgao';
+export { comOrgao, ESPERA_PELA_CONEXAO_MS, TEMPO_DA_CONSULTA_MS, TEMPO_DA_TRANSACAO_MS, type TransacaoDoOrgao } from './orgao';
 export {
   CANAL_DA_OUVIDORIA,
   consultarManifestacao,
@@ -248,36 +256,66 @@ export {
 } from './ouvidoria-do-painel';
 export { type DadosDoOrgao, implantarOrgao } from './orgaos';
 export { atualizarIdentidadeDoOrgao, type IdentidadeDoOrgao, type ResultadoDaIdentidade } from './identidade';
-export { PAGINA_INICIAL, paginaInicialDaImplantacao, paginaPublicada } from './paginas';
 export {
+  PAGINA_INICIAL,
+  paginaInicialDaImplantacao,
+  paginaPublicada,
+  paginasPropriasNoAr,
+  paginasPropriasPublicadas,
+} from './paginas';
+export {
+  alterarEnderecoDaPagina,
   type ConflitoDeRascunho,
+  criarPaginaPropria,
+  MAXIMO_DE_PAGINAS_PROPRIAS,
   descartarRascunhoDaPagina,
+  excluirPaginaPropria,
+  listarPaginasDoPainel,
   listarVersoesDaPagina,
+  type PaginaNaLista,
   type PaginaNoConstrutor,
   paginaNoConstrutor,
   publicarPagina,
+  type ResultadoDaCriacaoDaPagina,
+  type ResultadoDaMudancaDeEndereco,
   type ResultadoDaPublicacao,
   type ResultadoDoRascunho,
   restaurarVersaoDaPagina,
   salvarRascunhoDaPagina,
+  tirarPaginaDoAr,
   VERSOES_LISTADAS,
   type VersaoDaPagina,
 } from './paginas-do-painel';
+export { type MenuNoPainel, menuNoPainel, type ResultadoDoMenu, salvarMenuDoOrgao, voltarAoMenuPadrao } from './menu-do-orgao';
 export { criarPapeis, type SenhasDosPapeis } from './papeis';
 export {
   DECISAO_DA_SOLICITACAO,
   DECISAO_DO_PEDIDO,
   DECISAO_DO_RECURSO,
   DIREITO_DO_TITULAR,
+  ENDERECOS_RESERVADOS,
   FUNCAO_NA_COMISSAO,
+  problemaDoEnderecoDaPagina,
+  rotuloDoPapel,
   SECOES_DA_TRANSPARENCIA,
   SITUACAO_DA_MANIFESTACAO,
   SITUACAO_DA_SOLICITACAO,
   SITUACAO_DO_PEDIDO,
+  TAMANHO_DO_ENDERECO_DA_PAGINA,
   TIPO_DE_MANIFESTACAO,
   tituloDoDocumento,
 } from './rotulos';
+export { apagarAcessosAntigos, apagarIpsAntigos, limiteDaGuarda, MESES_DE_GUARDA } from './retencao';
+export { abrirSegredo, cifrarSegredo } from './segredo-dos-avisos';
 export { termosDeBusca } from './termos-de-busca';
+export {
+  anosDaSecaoDaTransparencia,
+  type FiltrosDaSecaoDaTransparencia,
+  type ItemDeTransparencia,
+  listarItensDaTransparencia,
+  type SecaoPublicadaDaTransparencia,
+  secoesPublicadasDaTransparencia,
+} from './transparencia';
 export {
   atualizarItemDeTransparencia,
   criarItemDeTransparencia,
@@ -324,6 +362,32 @@ export type {
   SituacaoManifestacao,
   StatusContrato,
   StatusNoticia,
+  TipoAvisoContrato,
   TipoDeAviso,
   TipoManifestacao,
 } from './generated/prisma/client';
+export {
+  AUTOR_DO_PRAZO,
+  type AvisoDoContratoNoSuperAdmin,
+  type AvisoDoContratoParaEnvio,
+  type AvisoNovoDoContrato,
+  acessoBloqueado,
+  acessoDoOrgao,
+  aplicarMudancaDoContrato,
+  avisoDoContratoParaEnvio,
+  avisosDoContrato,
+  type ContratoAtual,
+  type ContratoParaAcesso,
+  type ContratoSuspenso,
+  contratoAtual,
+  contratosSuspensos,
+  DIAS_ATE_O_BLOQUEIO,
+  DIAS_ENTRE_LEMBRETES,
+  type DadosDaMudancaDoContrato,
+  destinatariosDoContrato,
+  type FaixaDoContrato,
+  faixaDoContrato,
+  type MudancaDoContrato,
+  type ResultadoDaMudancaDoContrato,
+  registrarCiencia,
+} from './contratos';

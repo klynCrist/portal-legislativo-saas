@@ -5,8 +5,10 @@
  * com o papel do painel e o RLS de cada órgão.
  */
 import {
+  abrirSegredo,
   alertaDoDiaExiste,
   atendentesDoOrgao,
+  avisoDoContratoParaEnvio,
   AVISOS_PARA_QUEM_ATENDE,
   type AvisoReservado,
   descartarAviso,
@@ -26,7 +28,9 @@ import {
 } from '@portal/db';
 import { dataHoraNoFuso, diaNoFuso, fusoDaUf } from '@portal/ui';
 import { enderecoNaVitrine } from '../requisicao';
+import { processarContratos } from './contratos';
 import { type ContextoDoAviso, type DadosDoAviso, montarAviso } from './mensagens';
+import { limparDadosVencidos } from './retencao';
 import { type Transporte, transporteDoAmbiente } from './transporte';
 
 /** Hora (no fuso do órgão) a partir da qual sai o alerta de prazos do dia. */
@@ -81,6 +85,9 @@ export interface ResumoDoEnvio {
   descartados: number;
   falhas: number;
   alertas: number;
+  /** Trabalho do prazo dos contratos (Fase 7a). */
+  lembretes: number;
+  bloqueios: number;
 }
 
 /** Órgãos cujo alerta do dia já foi conferido por este processo (o banco garante um só). */
@@ -100,11 +107,15 @@ async function conferirAlertaDoDia(orgao: OrgaoDoAviso, agora: Date, resumo: Res
 
 /** O que o texto do aviso precisa, buscado na hora do envio (o registro como está agora). */
 async function dadosDoAviso(orgao: OrgaoDoAviso, aviso: AvisoReservado, agora: Date): Promise<DadosDoAviso> {
-  const dados: DadosDoAviso = { tipo: aviso.tipo, segredo: aviso.segredo };
+  // A chave de consulta vem cifrada da vitrine; sem a chave privada (ou cifrada com outra), o
+  // e-mail sai sem ela e pede a que apareceu na tela.
+  const dados: DadosDoAviso = { tipo: aviso.tipo, segredo: abrirSegredo(aviso.segredo) };
   if (AVISOS_PARA_QUEM_ATENDE.includes(aviso.tipo)) dados.atendentes = await atendentesDoOrgao(orgao.id);
   if (aviso.tipo === 'ALERTA_DE_PRAZOS') {
     const hoje = diaNoFuso(agora, fusoDaUf(orgao.uf));
     dados.alerta = { itens: await itensDoAlertaDePrazos(orgao.id, hoje), hoje };
+  } else if (aviso.tipo === 'AVISO_DE_CONTRATO') {
+    dados.avisoDoContrato = aviso.referenciaId ? await avisoDoContratoParaEnvio(orgao.id, aviso.referenciaId) : null;
   } else if (aviso.referenciaId && AVISOS_DA_OUVIDORIA.includes(aviso.tipo)) {
     dados.manifestacao = await manifestacaoDoAviso(orgao.id, aviso.referenciaId);
   } else if (aviso.referenciaId && AVISOS_DA_LGPD.includes(aviso.tipo)) {
@@ -130,7 +141,7 @@ async function enviarAviso(
     return;
   }
   try {
-    const { aceitos } = await transporte.enviar({ ...montagem.email, nomeDoRemetente: orgao.nomeOficial });
+    const { aceitos } = await transporte.enviar({ ...montagem.email, nomeDoRemetente: montagem.email.nomeDoRemetente ?? orgao.nomeOficial });
     if (aceitos === 0) throw new Error('Nenhum destinatário aceitou o e-mail.');
     await marcarAvisoEnviado(orgao.id, aviso.id, aceitos, new Date());
     resumo.enviados += 1;
@@ -165,7 +176,24 @@ export async function processarAvisos(
 ): Promise<ResumoDoEnvio> {
   const agora = opcoes.agora ?? new Date();
   const transporte = opcoes.transporte === undefined ? transporteDoAmbiente() : opcoes.transporte;
-  const resumo: ResumoDoEnvio = { enviados: 0, descartados: 0, falhas: 0, alertas: 0 };
+  const resumo: ResumoDoEnvio = { enviados: 0, descartados: 0, falhas: 0, alertas: 0, lembretes: 0, bloqueios: 0 };
+  // Primeiro o prazo dos contratos: o aviso que ele grava já sai nesta rodada.
+  try {
+    const contratos = await processarContratos(agora);
+    resumo.lembretes = contratos.lembretes;
+    resumo.bloqueios = contratos.bloqueios;
+  } catch (erro) {
+    console.error('[contratos]', erro);
+  }
+  // Uma vez por dia: IP dos protocolos e registro de acessos (6 meses) e .eml em disco (7 dias).
+  try {
+    const limpeza = await limparDadosVencidos(agora);
+    if (limpeza && (limpeza.ips || limpeza.acessos || limpeza.emails)) {
+      console.info(`[limpeza] ${limpeza.ips} IP(s) de protocolo, ${limpeza.acessos} registro(s) de acesso e ${limpeza.emails} e-mail(s) em disco`);
+    }
+  } catch (erro) {
+    console.error('[limpeza]', erro);
+  }
   for (const { id } of await orgaosParaAvisos()) {
     try {
       await processarOrgao(id, agora, transporte, resumo);

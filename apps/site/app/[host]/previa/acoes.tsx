@@ -1,10 +1,11 @@
 'use server';
 
-import { lerPagina, TAMANHO_MAXIMO_DA_PAGINA } from '@portal/blocos';
+import { blocosDaPaginaPropria, lerPagina, MAXIMO_DE_BLOCOS, TAMANHO_MAXIMO_DA_PAGINA, tituloDaPagina } from '@portal/blocos';
 import { ipDaRequisicao } from '@portal/ui';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
-import { dentroDoLimite, registrarUso } from '@/lib/limite';
+import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
+import { consumirUso } from '@/lib/limite';
 import { orgaoDaRequisicao } from '@/lib/orgao';
 import { PaginaDeBlocos } from '@/templates/camara/v1/blocos/PaginaDeBlocos';
 
@@ -18,23 +19,41 @@ function Aviso({ children }: { children: ReactNode }) {
 
 /**
  * Desenha o rascunho que o construtor do painel mandou para a moldura da prévia, com os
- * mesmos blocos e dados da página inicial (Fase 6b). Não grava nada, e os blocos só leem
+ * mesmos blocos e dados da vitrine (Fase 6b). Na página própria (Fase 8a), com o título no
+ * cabeçalho e só os blocos que ela aceita, como em /{endereço}. Não grava nada, e os blocos só leem
  * o que já é público. O órgão vem do host, como em toda a vitrine; os blocos passam pela
  * mesma leitura da página publicada (`lerPagina`). Quem chamar a ação fora do painel só
  * vê o resultado no próprio navegador.
  */
-export async function desenharPrevia(dados: unknown): Promise<ReactNode> {
+export async function desenharPrevia(dados: unknown, pagina?: unknown): Promise<ReactNode> {
   const orgao = await orgaoDaRequisicao();
   if (!orgao) return null;
 
   const limite = `previa:${orgao.id}:${ipDaRequisicao(await headers()) ?? 'sem-ip'}`;
-  if (!dentroDoLimite(limite, DESENHOS_POR_MINUTO, UM_MINUTO)) {
+  if (!consumirUso(limite, DESENHOS_POR_MINUTO, UM_MINUTO)) {
     return <Aviso>Muitas atualizações seguidas. A prévia volta em alguns segundos.</Aviso>;
   }
-  registrarUso(limite, UM_MINUTO);
 
   if (JSON.stringify(dados ?? null).length > TAMANHO_MAXIMO_DA_PAGINA) {
     return <Aviso>A página ficou grande demais para a prévia: encurte os textos longos ou remova blocos.</Aviso>;
+  }
+  // O construtor não passa do limite de blocos: mais que isso não vem dele, e cada bloco consulta o banco.
+  const conteudo = typeof dados === 'object' && dados !== null ? (dados as { content?: unknown }).content : null;
+  if (Array.isArray(conteudo) && conteudo.length > MAXIMO_DE_BLOCOS) {
+    return <Aviso>A página passou de {MAXIMO_DE_BLOCOS} blocos: remova alguns para ver a prévia.</Aviso>;
+  }
+  if (pagina === 'propria') {
+    const cabecalho = <CabecalhoDaPagina titulo={tituloDaPagina(dados) || 'Página sem título'} />;
+    const blocos = blocosDaPaginaPropria(dados);
+    if (blocos.length === 0) {
+      return (
+        <>
+          {cabecalho}
+          <Aviso>A página está sem blocos. Inclua um bloco no construtor.</Aviso>
+        </>
+      );
+    }
+    return <PaginaDeBlocos blocos={blocos} orgao={orgao} previa cabecalho={cabecalho} />;
   }
   const { blocos } = lerPagina(dados);
   if (blocos.length === 0) return <Aviso>A página está sem blocos. Inclua um bloco no construtor.</Aviso>;

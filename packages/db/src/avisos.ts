@@ -106,7 +106,8 @@ export async function marcarFalhaDoAviso(
 export async function descartarAvisosVencidos(orgaoId: string, limite: Date, agora: Date): Promise<number> {
   const { count } = await comOrgao(orgaoId, (tx) =>
     tx.avisoEmail.updateMany({
-      where: { enviadoEm: null, descartadoEm: null, criadoEm: { lt: limite } },
+      // O aviso de contrato não vence: é respaldo, e a tela do Super Admin mostra se ele não saiu.
+      where: { enviadoEm: null, descartadoEm: null, criadoEm: { lt: limite }, tipo: { not: 'AVISO_DE_CONTRATO' } },
       data: { descartadoEm: agora, segredo: null, ultimoErro: 'Não foi enviado a tempo.' },
     }),
   );

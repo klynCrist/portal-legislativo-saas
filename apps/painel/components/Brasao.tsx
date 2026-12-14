@@ -1,3 +1,4 @@
+import { Icone } from '@portal/ui';
 import type { MarcaDoOrgao } from '@/lib/orgao';
 
 const PALAVRAS_IGNORADAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
@@ -21,7 +22,7 @@ export function Brasao({ marca, tamanho = 40 }: { marca: MarcaDoOrgao; tamanho?:
         alt=""
         width={tamanho}
         height={tamanho}
-        className="shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-linha"
+        className="shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-linha"
       />
     );
   }
@@ -29,9 +30,22 @@ export function Brasao({ marca, tamanho = 40 }: { marca: MarcaDoOrgao; tamanho?:
     <span
       aria-hidden="true"
       style={{ width: tamanho, height: tamanho }}
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-marca-suave font-titulo text-sm font-semibold text-marca ring-1 ring-blue-100 ring-inset"
+      className="inline-flex shrink-0 items-center justify-center rounded-lg bg-marca-suave text-xs font-bold tracking-wide text-marca ring-1 ring-blue-100 ring-inset"
     >
       {iniciais(marca.nomeOficial)}
+    </span>
+  );
+}
+
+/** Marca de uma área sem órgão (Super Admin, conta): o ícone num quadrado da cor do painel. */
+export function MarcaDaArea({ icone = 'camara', tamanho = 36 }: { icone?: 'camara' | 'escudo'; tamanho?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: tamanho, height: tamanho }}
+      className="inline-flex shrink-0 items-center justify-center rounded-lg bg-marca text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]"
+    >
+      <Icone nome={icone} className="size-5" />
     </span>
   );
 }

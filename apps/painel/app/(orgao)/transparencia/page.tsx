@@ -2,7 +2,7 @@ import { listarTransparenciaDoPainel, SECOES_DA_TRANSPARENCIA } from '@portal/db
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
+import { Aviso, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO, CLASSE_LINK_DA_LISTA, EstadoVazio, LinkDeCriar, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import { paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { FILTRO_DE_PUBLICACAO, situacaoDoParametro } from '@/lib/publicacao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
@@ -30,11 +30,9 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="titulo-da-pagina">Transparência</h1>
-        <Link href={categoria ? `/transparencia/novo?secao=${categoria}` : '/transparencia/novo'} className={CLASSE_LINK_BOTAO}>
-          Novo item
-        </Link>
+        <LinkDeCriar href={categoria ? `/transparencia/novo?secao=${categoria}` : '/transparencia/novo'}>Novo item</LinkDeCriar>
       </div>
-      <p className="mt-2 text-tinta-suave">
+      <p className="mt-1.5 text-tinta-suave">
         Links para os sistemas de transparência e arquivos obrigatórios (relatórios fiscais, balanços, contratos), por seção.
       </p>
 
@@ -90,26 +88,30 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
             Filtrar
           </button>
           {filtrando ? (
-            <Link href="/transparencia" className={CLASSE_LINK}>
+            <Link href="/transparencia" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
               Limpar
             </Link>
           ) : null}
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-tinta-suave">
-        {resultado.total === 0
-          ? filtrando
-            ? 'Nenhum item com esses filtros.'
-            : 'Nenhum item ainda. Comece pelo botão “Novo item”.'
-          : `${resultado.total} ${resultado.total === 1 ? 'item' : 'itens'}.`}
-      </p>
+      {resultado.total === 0 ? (
+        <EstadoVazio
+          icone="grafico"
+          titulo={filtrando ? 'Nenhum item com esses filtros.' : 'Nenhum item ainda.'}
+          acao={filtrando ? <LinkLimparFiltros href="/transparencia" /> : <LinkDeCriar href="/transparencia/novo">Novo item</LinkDeCriar>}
+        >
+          {filtrando ? 'Tente outra seção, situação ou parte do título.' : 'Cada item fica na seção dele, na página de transparência do portal.'}
+        </EstadoVazio>
+      ) : (
+        <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'item' : 'itens'}.`}</ContagemDaLista>
+      )}
 
       {resultado.itens.length > 0 ? (
         <div className="mt-4 overflow-x-auto cartao">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">Itens de transparência, na ordem em que aparecem no portal</caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Item
@@ -127,9 +129,9 @@ export default async function Transparencia({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {resultado.itens.map((item) => (
-                <tr key={item.id} className="border-t border-linha transition-colors hover:bg-papel align-top">
+                <tr key={item.id} className="border-t border-linha transition-colors hover:bg-stone-50 align-top">
                   <td className="px-4 py-3">
-                    <Link href={`/transparencia/${item.id}`} className={`font-medium ${CLASSE_LINK}`}>
+                    <Link href={`/transparencia/${item.id}`} className={CLASSE_LINK_DA_LISTA}>
                       {item.titulo}
                     </Link>
                     {item.referencia ? <span className="block text-tinta-suave">{item.referencia}</span> : null}

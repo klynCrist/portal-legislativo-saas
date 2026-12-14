@@ -1,6 +1,6 @@
 'use client';
 
-import { BLOCOS_CAMARA_V1, MAXIMO_DE_BLOCOS, type TipoDeBloco } from '@portal/blocos';
+import { BLOCOS_CAMARA_V1, blocoPermitido, MAXIMO_DE_BLOCOS, type TipoDeBloco } from '@portal/blocos';
 import { Icone } from '@portal/ui';
 import { createUsePuck } from '@puckeditor/core';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -33,7 +33,7 @@ type MensagemDaPrevia = { tipo: 'pronta' } | { tipo: 'selecionar'; id: string };
  * de e para a origem da vitrine do órgão.
  */
 export function MolduraDaPrevia() {
-  const { enderecoDaPrevia } = useConstrutor();
+  const { enderecoDaPrevia, tipoDaPagina, tituloDaPagina } = useConstrutor();
   const dados = usePuck((s) => s.appState.data);
   const selecionado = usePuck((s) => s.selectedItem?.props.id ?? null);
   const dispatch = usePuck((s) => s.dispatch);
@@ -59,10 +59,10 @@ export function MolduraDaPrevia() {
   // Rascunho para a prévia, um instante depois da última alteração.
   useEffect(() => {
     const espera = window.setTimeout(() => {
-      enviar.current({ tipo: 'dados', dados: paraRascunho(dados), selecionado: ultimo.current.selecionado });
+      enviar.current({ tipo: 'dados', dados: paraRascunho(dados), selecionado: ultimo.current.selecionado, pagina: tipoDaPagina });
     }, 250);
     return () => window.clearTimeout(espera);
-  }, [dados]);
+  }, [dados, tipoDaPagina]);
 
   useEffect(() => {
     enviar.current({ tipo: 'destacar', id: selecionado });
@@ -75,7 +75,7 @@ export function MolduraDaPrevia() {
       if (mensagem?.tipo === 'pronta') {
         pronta.current = true;
         const { dados: atuais, selecionado: escolhido } = ultimo.current;
-        enviar.current({ tipo: 'dados', dados: paraRascunho(atuais), selecionado: escolhido });
+        enviar.current({ tipo: 'dados', dados: paraRascunho(atuais), selecionado: escolhido, pagina: tipoDaPagina });
       } else if (mensagem?.tipo === 'selecionar') {
         const indice = ultimo.current.dados.content.findIndex((bloco) => bloco.props.id === mensagem.id);
         if (indice >= 0) dispatch({ type: 'setUi', ui: { itemSelector: { index: indice, zone: ZONA_DA_PAGINA } } });
@@ -83,7 +83,7 @@ export function MolduraDaPrevia() {
     }
     window.addEventListener('message', receber);
     return () => window.removeEventListener('message', receber);
-  }, [origem, dispatch]);
+  }, [origem, dispatch, tipoDaPagina]);
 
   if (!enderecoDaPrevia || !origem) {
     return (
@@ -96,7 +96,7 @@ export function MolduraDaPrevia() {
     <iframe
       ref={moldura}
       src={enderecoDaPrevia}
-      title="Prévia da página inicial, como fica na vitrine"
+      title={`Prévia de “${tituloDaPagina}”, como fica na vitrine`}
       className="block h-full w-full border-0 bg-white"
     />
   );
@@ -106,6 +106,7 @@ export function MolduraDaPrevia() {
 
 /** Os blocos do template, para incluir depois do bloco escolhido (ou no fim da página). */
 export function ListaParaIncluir() {
+  const { tipoDaPagina } = useConstrutor();
   const conteudo = usePuck((s) => s.appState.data.content);
   const escolhido = usePuck((s) => s.appState.ui.itemSelector);
   const dispatch = usePuck((s) => s.dispatch);
@@ -126,7 +127,8 @@ export function ListaParaIncluir() {
       </p>
       {cheia ? <p className="text-sm font-semibold text-tinta">A página chegou ao limite de {MAXIMO_DE_BLOCOS} blocos.</p> : null}
       <ul className="space-y-2">
-        {(Object.keys(BLOCOS_CAMARA_V1) as TipoDeBloco[]).map((tipo) => {
+        {/* Só os blocos deste tipo de página: a própria não tem a abertura (Fase 8a). */}
+        {(Object.keys(BLOCOS_CAMARA_V1) as TipoDeBloco[]).filter((tipo) => blocoPermitido(tipo, tipoDaPagina)).map((tipo) => {
           const { rotulo, descricao } = BLOCOS_CAMARA_V1[tipo];
           const repetida = tipo === 'Abertura' && temAbertura;
           return (
@@ -156,7 +158,14 @@ export function ListaParaIncluir() {
 // --- Barra do bloco escolhido -------------------------------------------------------
 
 /** Acima dos campos: o nome do bloco escolhido e subir, descer, duplicar e remover. */
+/**
+ * Marca onde ficam os campos da página própria (o título), para os avisos levarem o foco
+ * até eles. Atributo, não `id`: o Puck desenha a barra duas vezes (uma fica escondida).
+ */
+const CAMPOS_DA_PAGINA = 'data-campos-da-pagina';
+
 export function BarraDoBloco({ itemSelector, children }: { itemSelector?: PosicaoDoBloco | null; children: ReactNode }) {
+  const { tipoDaPagina } = useConstrutor();
   const total = usePuck((s) => s.appState.data.content.length);
   const item = usePuck((s) => s.selectedItem);
   const temAbertura = usePuck((s) => s.appState.data.content.some((bloco) => bloco.type === 'Abertura'));
@@ -167,6 +176,19 @@ export function BarraDoBloco({ itemSelector, children }: { itemSelector?: Posica
   useEffect(() => setConfirmandoRemocao(false), [item?.props.id]);
 
   if (!itemSelector || !item) {
+    // Página própria: sem bloco escolhido, a barra mostra os campos da página (o título).
+    if (tipoDaPagina === 'propria') {
+      return (
+        <>
+          <div className="border-b border-linha p-4">
+            <p className="text-xs font-bold tracking-[0.08em] text-tinta-fraca uppercase">Página</p>
+            <h2 className="mt-1 font-titulo text-lg font-semibold text-tinta">Dados da página</h2>
+            <p className="mt-1 text-sm text-tinta-suave">Para editar um bloco, clique nele na prévia ou na lista “Blocos da página”.</p>
+          </div>
+          <div {...{ [CAMPOS_DA_PAGINA]: '' }}>{children}</div>
+        </>
+      );
+    }
     return (
       <div className="p-4 text-sm text-tinta-suave">
         <p className="font-semibold text-tinta">Nenhum bloco escolhido</p>
@@ -235,7 +257,7 @@ export function BarraDoBloco({ itemSelector, children }: { itemSelector?: Posica
 // --- Cabeçalho ------------------------------------------------------------------------
 
 function TextoDaSituacao() {
-  const { situacao, temRascunho, publicadaEm, fuso } = useConstrutor();
+  const { situacao, temRascunho, publicadaEm, fuso, noAr, versoes } = useConstrutor();
   switch (situacao.tipo) {
     case 'salvando':
       return <>Salvando o rascunho…</>;
@@ -252,6 +274,13 @@ function TextoDaSituacao() {
       return <span className="font-semibold text-red-800">{situacao.mensagem}</span>;
     case 'sem-alteracoes':
       if (temRascunho) return <>Rascunho ainda não publicado.</>;
+      if (!noAr) {
+        return versoes.length === 0 ? (
+          <>Página nova, ainda fora do ar: inclua os blocos e publique.</>
+        ) : (
+          <>Fora do ar: publique para a página voltar ao portal.</>
+        );
+      }
       return publicadaEm ? <>Igual à página publicada em {dataEHora(publicadaEm, fuso)}.</> : <>Igual à página padrão do template.</>;
   }
 }
@@ -370,6 +399,18 @@ function AvisosDoConstrutor() {
     if (indice >= 0) dispatch({ type: 'setUi', ui: { itemSelector: { index: indice, zone: ZONA_DA_PAGINA } } });
   }
 
+  /** Sem bloco escolhido, a barra mostra o título da página: o foco vai para ele. */
+  function irParaOTitulo() {
+    dispatch({ type: 'setUi', ui: { itemSelector: null } });
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        // A cópia que aparece na tela (a outra fica escondida).
+        const campos = document.querySelectorAll<HTMLInputElement>(`[${CAMPOS_DA_PAGINA}] input`);
+        [...campos].find((campo) => campo.getClientRects().length > 0)?.focus();
+      }),
+    );
+  }
+
   return (
     <>
       <div role="status" className="sr-only">
@@ -412,6 +453,10 @@ function AvisosDoConstrutor() {
                     {problema.bloco ? `${problema.bloco} — ` : ''}
                     {problema.mensagem}
                   </button>
+                ) : problema.campo === 'titulo' ? (
+                  <button type="button" className="text-left underline decoration-1 underline-offset-4" onClick={irParaOTitulo}>
+                    {problema.mensagem}
+                  </button>
                 ) : (
                   problema.mensagem
                 )}
@@ -424,22 +469,41 @@ function AvisosDoConstrutor() {
   );
 }
 
-/** Cabeçalho do construtor: voltar ao painel, situação do rascunho e as ações. */
+/** Cabeçalho do construtor: voltar às páginas, situação do rascunho e as ações. */
 export function CabecalhoDoConstrutor() {
-  const { nomeDoOrgao, enderecoDaVitrine, podePublicar, publicando, temRascunho, situacao, publicarAgora, sairParaOPainel } = useConstrutor();
+  const {
+    tipoDaPagina,
+    tituloDaPagina,
+    noAr,
+    nomeDoOrgao,
+    enderecoDaVitrine,
+    podePublicar,
+    publicando,
+    temRascunho,
+    situacao,
+    publicarAgora,
+    sairParaOPainel,
+  } = useConstrutor();
   const historico = usePuck((s) => s.history);
-  const nadaParaPublicar = !temRascunho && situacao.tipo === 'sem-alteracoes';
+  // Na página própria, o título acompanha o campo "Título da página" enquanto a pessoa digita.
+  const tituloNoCampo = usePuck((s) => {
+    const titulo = (s.appState.data.root.props as { titulo?: unknown } | undefined)?.titulo;
+    return typeof titulo === 'string' ? titulo.trim() : '';
+  });
+  const titulo = tipoDaPagina === 'propria' ? tituloNoCampo || 'Página sem título' : tituloDaPagina;
+  // Fora do ar, publicar põe a página de volta mesmo sem alteração.
+  const nadaParaPublicar = !temRascunho && situacao.tipo === 'sem-alteracoes' && noAr;
 
   return (
     <header className="border-b border-linha bg-white">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <button type="button" onClick={sairParaOPainel} className={BOTAO_PEQUENO}>
           <Icone nome="seta-esquerda" className="size-4" />
-          Painel
+          Páginas
         </button>
         <div className="min-w-0 grow basis-64">
           <h1 className="font-titulo text-lg leading-tight font-semibold text-tinta">
-            Página inicial <span className="font-texto text-sm font-normal text-tinta-suave">· {nomeDoOrgao}</span>
+            {titulo} <span className="font-texto text-sm font-normal text-tinta-suave">· {nomeDoOrgao}</span>
           </h1>
           <p className="text-sm text-tinta-suave" aria-live="polite">
             <TextoDaSituacao />
@@ -456,7 +520,7 @@ export function CabecalhoDoConstrutor() {
           <DescartarRascunho />
           {enderecoDaVitrine ? (
             <a href={enderecoDaVitrine} target="_blank" rel="noopener noreferrer" className={BOTAO_PEQUENO}>
-              Ver a vitrine
+              {tipoDaPagina === 'inicial' ? 'Ver a vitrine' : 'Ver no portal'}
               <Icone nome="externo" className="size-4" />
               <span className="sr-only"> (abre em nova aba)</span>
             </a>

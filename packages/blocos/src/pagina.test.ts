@@ -22,7 +22,7 @@ describe('página por blocos', () => {
     });
     expect(ignorados).toBe(3);
     expect(blocos).toEqual([
-      { id: 'n', tipo: 'UltimasNoticias', props: { titulo: 'Últimas notícias', quantidade: 3 } },
+      { id: 'n', tipo: 'UltimasNoticias', props: { titulo: 'Últimas notícias', quantidade: 5, layout: 'bento' } },
       { id: 'Texto-4', tipo: 'Texto', props: { titulo: 'Horários', texto: 'Das 8h às 14h.' } },
     ]);
   });

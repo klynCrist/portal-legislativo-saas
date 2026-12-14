@@ -1,4 +1,4 @@
-import { BLOCOS_CAMARA_V1, PAGINA_INICIAL_CAMARA_V1, type TipoDeBloco } from '@portal/blocos';
+import { BLOCOS_CAMARA_V1, BLOCOS_SO_DA_INICIAL, PAGINA_INICIAL_CAMARA_V1, paginaEmBranco, type TipoDeBloco } from '@portal/blocos';
 import { describe, expect, it } from 'vitest';
 import { criarConfigDoConstrutor, DICIONARIO_DO_CONSTRUTOR } from './config';
 import { assinaturaDoRascunho, dadosParaOConstrutor, paraRascunho } from './dados';
@@ -20,6 +20,21 @@ describe('configuração do construtor', () => {
       expect(Object.keys(componente.defaultProps ?? {}).sort(), tipo).toEqual(propriedades);
       expect(componente.label).toBe(BLOCOS_CAMARA_V1[tipo].rotulo);
     }
+  });
+
+  it('a página própria tem o título na raiz e não tem os blocos só da inicial (Fase 8a)', () => {
+    const daPropria = criarConfigDoConstrutor(
+      () => null,
+      () => null,
+      'propria',
+    );
+    const esperados = TIPOS.filter((tipo) => !BLOCOS_SO_DA_INICIAL.includes(tipo)).sort();
+    expect(Object.keys(daPropria.components).sort()).toEqual(esperados);
+    expect(esperados).not.toContain('Abertura');
+    expect(Object.keys(daPropria.root?.fields ?? {})).toEqual(['titulo']);
+    expect(daPropria.root?.defaultProps).toEqual({ titulo: '' });
+    // A inicial continua sem campos na raiz: o título dela é fixo.
+    expect(configDoConstrutor.root?.fields).toBeUndefined();
   });
 
   it('a interface do Puck fala português', () => {
@@ -45,6 +60,12 @@ describe('dados do construtor', () => {
     });
     // Abrir e não mexer: a comparação ignora o que o Puck acrescenta.
     expect(assinaturaDoRascunho(doPuck)).toBe(assinaturaDoRascunho(paraRascunho(doPuck)));
+  });
+
+  it('página própria sem blocos abre como está, sem a página padrão do template', () => {
+    const pagina = { rascunho: null, publicado: paginaEmBranco('História'), template: 'camara', templateVersao: 1 };
+    expect(dadosParaOConstrutor(pagina, 'propria')).toEqual({ root: { props: { titulo: 'História' } }, content: [] });
+    expect(dadosParaOConstrutor(pagina, 'inicial').content.length).toBeGreaterThan(0);
   });
 
   it('abre o rascunho; sem ele, o publicado; sem bloco que sirva, a página padrão do template', () => {

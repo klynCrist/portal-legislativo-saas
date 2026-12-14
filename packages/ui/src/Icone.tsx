@@ -23,6 +23,7 @@ const ICONES = {
   'seta-esquerda': { traco: <path d="M19 12H5M11 6l-6 6 6 6" /> },
   'chevron-direita': { traco: <path d="m9.5 6 6 6-6 6" /> },
   'chevron-esquerda': { traco: <path d="m14.5 6-6 6 6 6" /> },
+  'chevron-baixo': { traco: <path d="m6 9.5 6 6 6-6" /> },
   calendario: {
     traco: (
       <>
@@ -154,6 +155,34 @@ const ICONES = {
   escudo: { traco: <path d="M12 3.5 5 6v5.5c0 4.5 3 7.7 7 9 4-1.3 7-4.5 7-9V6z" /> },
   mapa: { traco: <path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2zM9 4.5v13M15 6.5v13" /> },
   mais: { traco: <path d="M12 5v14M5 12h14" /> },
+  // Página com cabeçalho e coluna (páginas do portal).
+  paginas: {
+    traco: (
+      <>
+        <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+        <path d="M3.5 9h17M9.5 9v11" />
+      </>
+    ),
+  },
+  // Itens ligados a um grupo (menu do portal, mapa do site).
+  arvore: {
+    traco: (
+      <>
+        <rect x="9" y="3.5" width="6" height="4.5" rx="1.25" />
+        <rect x="3.5" y="16" width="6" height="4.5" rx="1.25" />
+        <rect x="14.5" y="16" width="6" height="4.5" rx="1.25" />
+        <path d="M12 8v4M6.5 16v-2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v2" />
+      </>
+    ),
+  },
+  informacao: {
+    traco: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 11v5.25M12 7.75v.01" />
+      </>
+    ),
+  },
   sair: { traco: <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10" /> },
   globo: {
     traco: (

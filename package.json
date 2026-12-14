@@ -18,10 +18,13 @@
     "db:generate": "npm run generate -w @portal/db",
     "db:migrate": "npm run migrate -w @portal/db",
     "db:seed": "npm run seed -w @portal/db",
+    "contrato:simular": "npm run simular-prazo -w @portal/db --",
     "auth:schema": "npm run schema -w @portal/auth",
     "auth:superadmin": "npm run superadmin -w @portal/auth",
     "auth:membro": "npm run membro -w @portal/auth",
     "auth:admin": "npm run admin -w @portal/auth",
+    "importar:interlegis": "npm run importar:interlegis -w @portal/painel --",
+    "importar:joomla": "npm run importar:joomla -w @portal/painel --",
     "postinstall": "npm run generate -w @portal/db",
     "test:acessibilidade": "tsx testes/acessibilidade/rodar.mts",
     "vm:pacote": "tsx deploy/vm/gerar-pacote.mts"

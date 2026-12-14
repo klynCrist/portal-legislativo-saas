@@ -11,7 +11,7 @@ import {
 } from '@portal/db';
 import { diaNoFuso, fusoDaUf, ipDaRequisicao } from '@portal/ui';
 import { headers } from 'next/headers';
-import { dentroDoLimite, registrarUso } from '@/lib/limite';
+import { consumirUso } from '@/lib/limite';
 import { orgaoDaRequisicao } from '@/lib/orgao';
 import { lerFormularioDeManifestacao } from '@/lib/ouvidoria';
 import { verificarTurnstile } from '@/lib/turnstile';
@@ -49,8 +49,8 @@ export async function enviarManifestacao(_anterior: EstadoDoEnvio, formData: For
   if (!leitura.ok) return { erros: leitura.erros, valores: leitura.valores };
 
   const ip = ipDaRequisicao(await headers());
-  const limite = `ouvidoria:${orgao.id}:${ip ?? 'sem-ip'}`;
-  if (!dentroDoLimite(limite, ENVIOS_POR_HORA, UMA_HORA)) {
+  // O uso conta já aqui, antes do Turnstile e do banco: envios simultâneos não furam o limite.
+  if (!consumirUso(`ouvidoria:${orgao.id}:${ip ?? 'sem-ip'}`, ENVIOS_POR_HORA, UMA_HORA)) {
     return {
       erro: 'Já chegaram várias manifestações deste endereço na última hora. Aguarde um pouco e tente de novo.',
       valores: leitura.valores,
@@ -69,7 +69,6 @@ export async function enviarManifestacao(_anterior: EstadoDoEnvio, formData: For
       { ...leitura.dados, ip },
       diaNoFuso(new Date(), fusoDaUf(orgao.uf)),
     );
-    registrarUso(limite, UMA_HORA);
     // A confirmação (com a chave) vai para o e-mail que a pessoa deu; anônima, para ninguém.
     const email = leitura.dados.anonima ? null : leitura.dados.email;
     return { recebida: { protocolo, chave, prazo: DATA.format(prazo), email } };
@@ -111,10 +110,9 @@ export async function consultarManifestacaoNaVitrine(_anterior: EstadoDaConsulta
 
   // Toda tentativa conta: quem erra muito não fica testando chaves.
   const limite = `consulta:${orgao.id}:${ipDaRequisicao(await headers()) ?? 'sem-ip'}`;
-  if (!dentroDoLimite(limite, CONSULTAS_POR_HORA, UMA_HORA)) {
+  if (!consumirUso(limite, CONSULTAS_POR_HORA, UMA_HORA)) {
     return { erro: 'Muitas consultas deste endereço na última hora. Aguarde um pouco e tente de novo.', protocolo };
   }
-  registrarUso(limite, UMA_HORA);
 
   if (!lerProtocolo(protocolo, CANAL_DA_OUVIDORIA)) return { erro: 'Protocolo inválido. Ele tem o formato OUV-2026-000001.', protocolo };
   if (!chave) return { erro: 'Escreva a chave de consulta que apareceu quando você enviou a manifestação.', protocolo };

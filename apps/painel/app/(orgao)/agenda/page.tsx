@@ -3,7 +3,7 @@ import { fusoDaUf, inicioDoDiaNoFuso } from '@portal/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
+import { Aviso, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO, CLASSE_LINK_DA_LISTA, EstadoVazio, LinkDeCriar, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import { PERIODOS, periodoDoParametro } from '@/lib/agenda';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { obterMarcaDoOrgao } from '@/lib/orgao';
@@ -39,11 +39,9 @@ export default async function Agenda({ searchParams }: PaginaProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="titulo-da-pagina">Agenda</h1>
-        <Link href="/agenda/novo" className={CLASSE_LINK_BOTAO}>
-          Novo evento
-        </Link>
+        <LinkDeCriar href="/agenda/novo">Novo evento</LinkDeCriar>
       </div>
-      <p className="mt-2 text-tinta-suave">Sessões, audiências públicas, reuniões de comissão e outros eventos da Câmara.</p>
+      <p className="mt-1.5 text-tinta-suave">Sessões, audiências públicas, reuniões de comissão e outros eventos da Câmara.</p>
 
       {textoDoParametro(busca.excluido) ? (
         <div className="mt-4">
@@ -92,20 +90,24 @@ export default async function Agenda({ searchParams }: PaginaProps) {
             Filtrar
           </button>
           {filtrando ? (
-            <Link href="/agenda" className={CLASSE_LINK}>
+            <Link href="/agenda" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
               Limpar
             </Link>
           ) : null}
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-tinta-suave">
-        {resultado.total === 0
-          ? filtrando
-            ? 'Nenhum evento com esses filtros.'
-            : 'Nenhum evento marcado de hoje em diante. Cadastre pelo botão “Novo evento” ou veja os passados no filtro “Quando”.'
-          : `${resultado.total} ${resultado.total === 1 ? 'evento' : 'eventos'}.`}
-      </p>
+      {resultado.total === 0 ? (
+        <EstadoVazio
+          icone="calendario"
+          titulo={filtrando ? 'Nenhum evento com esses filtros.' : 'Nenhum evento marcado de hoje em diante.'}
+          acao={filtrando ? <LinkLimparFiltros href="/agenda" /> : <LinkDeCriar href="/agenda/novo">Novo evento</LinkDeCriar>}
+        >
+          {filtrando ? 'Tente outro período, situação ou título.' : 'Para ver os eventos que já passaram, escolha outro período no filtro “Quando”.'}
+        </EstadoVazio>
+      ) : (
+        <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'evento' : 'eventos'}.`}</ContagemDaLista>
+      )}
 
       {resultado.itens.length > 0 ? (
         <div className="mt-4 overflow-x-auto cartao">
@@ -113,7 +115,7 @@ export default async function Agenda({ searchParams }: PaginaProps) {
             <caption className="sr-only">
               {periodo === 'proximos' ? 'Eventos de hoje em diante, do mais próximo ao mais distante' : 'Eventos, do mais recente ao mais antigo'}
             </caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Evento
@@ -131,9 +133,9 @@ export default async function Agenda({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {resultado.itens.map((evento) => (
-                <tr key={evento.id} className="border-t border-linha transition-colors hover:bg-papel">
+                <tr key={evento.id} className="border-t border-linha transition-colors hover:bg-stone-50">
                   <td className="px-4 py-3">
-                    <Link href={`/agenda/${evento.id}`} className={`font-medium ${CLASSE_LINK}`}>
+                    <Link href={`/agenda/${evento.id}`} className={CLASSE_LINK_DA_LISTA}>
                       {evento.titulo}
                     </Link>
                     {evento.tipo ? <span className="block text-tinta-suave">{evento.tipo}</span> : null}

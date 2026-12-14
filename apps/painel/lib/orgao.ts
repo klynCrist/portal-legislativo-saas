@@ -91,15 +91,8 @@ export async function marcaDoDominio(dominio: string | undefined): Promise<Marca
   return orgaoId ? obterMarcaDoOrgao(orgaoId) : null;
 }
 
-const PAPEIS: Record<string, string> = {
-  owner: 'responsável',
-  admin: 'administrador',
-  member: 'membro',
-};
-
-export function rotuloDoPapel(papel: string): string {
-  return PAPEIS[papel] ?? papel;
-}
+// O rótulo do papel fica em @portal/db/rotulos: o registro do convite aceito usa o mesmo.
+export { rotuloDoPapel } from '@portal/db/rotulos';
 
 /** O histórico (auditoria) do órgão é para quem administra: responsável e administradores. */
 export function podeVerHistorico(papel: string): boolean {
@@ -148,5 +141,18 @@ export function podeEditarPagina(papel: string): boolean {
  * administradores, que entram com verificação em duas etapas (decisão da Fase 6b).
  */
 export function podePublicarPagina(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin';
+}
+
+/**
+ * Menu do portal (Fase 8b): muda o cabeçalho da vitrine na hora, como publicar uma página;
+ * responsável e administradores.
+ */
+export function podeEditarMenu(papel: string): boolean {
+  return papel === 'owner' || papel === 'admin';
+}
+
+/** Faixa da suspensão do contrato e o "Estou ciente": responsável e administradores (decisão do usuário, Fase 7a). */
+export function podeVerAvisosDoContrato(papel: string): boolean {
   return papel === 'owner' || papel === 'admin';
 }

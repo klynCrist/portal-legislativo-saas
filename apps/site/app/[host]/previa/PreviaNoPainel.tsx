@@ -3,8 +3,10 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { desenharPrevia } from './acoes';
 
-/** Mensagens que o construtor do painel manda para a moldura. */
-type MensagemDoPainel = { tipo: 'dados'; dados: unknown; selecionado: string | null } | { tipo: 'destacar'; id: string | null };
+/** Mensagens que o construtor do painel manda para a moldura (`pagina`: a inicial ou uma página própria). */
+type MensagemDoPainel =
+  | { tipo: 'dados'; dados: unknown; selecionado: string | null; pagina?: 'inicial' | 'propria' }
+  | { tipo: 'destacar'; id: string | null };
 
 /**
  * Só na prévia: some o que atrapalha a edição (aviso de cookies, VLibras), o bloco sob o
@@ -53,7 +55,7 @@ export function PreviaNoPainel({ origemDoPainel }: { origemDoPainel: string | nu
       if (mensagem?.tipo === 'dados') {
         selecionado.current = mensagem.selecionado;
         const pedido = ++ultimoPedido.current;
-        desenharPrevia(mensagem.dados)
+        desenharPrevia(mensagem.dados, mensagem.pagina)
           .then((elemento) => {
             // Respostas fora de ordem: vale só a do último rascunho recebido.
             if (pedido !== ultimoPedido.current) return;

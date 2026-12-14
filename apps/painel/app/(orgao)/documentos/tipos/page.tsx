@@ -24,7 +24,7 @@ export default async function TiposDeDocumento() {
         filtro dos documentos e parte do endereço de cada um.
       </p>
 
-      <section aria-labelledby="titulo-novo" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-novo" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-novo" className="text-lg font-semibold">
           Novo tipo
         </h2>

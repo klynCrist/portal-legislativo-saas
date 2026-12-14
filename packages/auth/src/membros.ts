@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { obterPrisma } from '@portal/db';
+import { obterPrismaPlataforma } from '@portal/db';
 import type { Auth } from './config';
 
 export interface DadosDoMembro {
@@ -33,7 +33,9 @@ export async function criarMembro(auth: Auth, dados: DadosDoMembro): Promise<str
     usuarioId = usuario.id;
   }
 
-  const prisma = obterPrisma();
+  // O vínculo direto (sem convite) e a troca de papel são da plataforma: o papel do painel
+  // só cria vínculo de convite aceito e não muda papel.
+  const prisma = obterPrismaPlataforma();
   const vinculo = await prisma.member.findFirst({ where: { organizationId: dados.orgaoId, userId: usuarioId } });
   if (vinculo) {
     await prisma.member.update({ where: { id: vinculo.id }, data: { role: dados.papel } });

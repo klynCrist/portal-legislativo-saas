@@ -3,7 +3,7 @@ import { fusoDaUf } from '@portal/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
+import { Aviso, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO, CLASSE_LINK_DA_LISTA, EstadoVazio, LinkDeCriar, LinkSecundario, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { SITUACOES } from '@/lib/noticias';
 import { obterMarcaDoOrgao } from '@/lib/orgao';
@@ -38,13 +38,9 @@ export default async function Noticias({ searchParams }: PaginaProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="titulo-da-pagina">Notícias</h1>
-        <div className="flex flex-wrap items-center gap-4">
-          <Link href="/noticias/categorias" className={CLASSE_LINK}>
-            Categorias
-          </Link>
-          <Link href="/noticias/nova" className={CLASSE_LINK_BOTAO}>
-            Nova notícia
-          </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <LinkSecundario href="/noticias/categorias">Categorias</LinkSecundario>
+          <LinkDeCriar href="/noticias/nova">Nova notícia</LinkDeCriar>
         </div>
       </div>
 
@@ -93,26 +89,32 @@ export default async function Noticias({ searchParams }: PaginaProps) {
             Filtrar
           </button>
           {filtrando ? (
-            <Link href="/noticias" className={CLASSE_LINK}>
+            <Link href="/noticias" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
               Limpar
             </Link>
           ) : null}
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-tinta-suave">
-        {resultado.total === 0
-          ? filtrando
-            ? 'Nenhuma notícia com esses filtros.'
-            : 'Nenhuma notícia ainda. Comece pelo botão “Nova notícia”.'
-          : `${resultado.total} ${resultado.total === 1 ? 'notícia' : 'notícias'}.`}
-      </p>
+      {resultado.total === 0 ? (
+        <EstadoVazio
+          icone="noticia"
+          titulo={filtrando ? 'Nenhuma notícia com esses filtros.' : 'Nenhuma notícia ainda.'}
+          acao={filtrando ? <LinkLimparFiltros href="/noticias" /> : <LinkDeCriar href="/noticias/nova">Nova notícia</LinkDeCriar>}
+        >
+          {filtrando
+            ? 'Tente outra situação, categoria ou parte do título.'
+            : 'Comece em rascunho: a notícia só aparece no portal quando for publicada.'}
+        </EstadoVazio>
+      ) : (
+        <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'notícia' : 'notícias'}.`}</ContagemDaLista>
+      )}
 
       {resultado.itens.length > 0 ? (
         <div className="mt-4 overflow-x-auto cartao">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">Notícias do órgão, das alteradas por último às mais antigas</caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Título
@@ -130,9 +132,9 @@ export default async function Noticias({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {resultado.itens.map((noticia) => (
-                <tr key={noticia.id} className="border-t border-linha transition-colors hover:bg-papel">
+                <tr key={noticia.id} className="border-t border-linha transition-colors hover:bg-stone-50">
                   <td className="px-4 py-3">
-                    <Link href={`/noticias/${noticia.id}`} className={`font-medium ${CLASSE_LINK}`}>
+                    <Link href={`/noticias/${noticia.id}`} className={CLASSE_LINK_DA_LISTA}>
                       {noticia.titulo}
                     </Link>
                   </td>

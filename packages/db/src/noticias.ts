@@ -145,7 +145,8 @@ export async function atualizarNoticia(
 
 export async function excluirNoticia(orgaoId: string, autor: AutorDaAlteracao, id: string): Promise<ResultadoDaGravacao> {
   return comOrgao(orgaoId, async (tx): Promise<ResultadoDaGravacao> => {
-    const atual = await tx.noticia.findFirst({ where: { id } });
+    // O texto de busca é refeito pelo banco a partir do resto: não precisa ir para o histórico.
+    const atual = await tx.noticia.findFirst({ where: { id }, omit: { textoNormalizado: true } });
     if (!atual) return { ok: false, erro: 'nao-encontrada' };
     await tx.noticia.delete({ where: { id } });
     // O registro inteiro fica na auditoria: dá para recuperar a notícia se foi engano.

@@ -43,6 +43,11 @@ const PAGINAS_INICIAIS: Record<string, Record<number, DadosDaPagina>> = {
   camara: { 1: PAGINA_INICIAL_CAMARA_V1 },
 };
 
+/** Uma página própria nova (Fase 8a): só o título, sem blocos; o órgão monta no construtor. */
+export function paginaEmBranco(titulo: string): DadosDaPagina {
+  return { root: { props: { titulo } }, content: [] };
+}
+
 export function paginaInicialPadrao(template: string, versao: number): DadosDaPagina {
   return PAGINAS_INICIAIS[template]?.[versao] ?? PAGINA_INICIAL_CAMARA_V1;
 }

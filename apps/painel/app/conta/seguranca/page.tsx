@@ -27,7 +27,7 @@ export default async function SegurancaDaConta({ searchParams }: PaginaProps) {
         </div>
       ) : null}
 
-      <section aria-labelledby="titulo-2fa" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-2fa" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-2fa" className="text-lg font-semibold">
           Verificação em duas etapas
         </h2>

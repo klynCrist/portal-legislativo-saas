@@ -29,9 +29,14 @@ export class ArmazenamentoEmDisco implements Armazenamento {
     this.pasta = path.resolve(pasta);
   }
 
-  /** Caminho absoluto, garantindo que não sai da pasta ("../", absoluto, letra de unidade, NUL). */
+  /**
+   * Caminho absoluto, garantindo que não sai da pasta ("../", absoluto, letra de unidade, NUL).
+   * Os caminhos gerados (`caminhoDoArquivo`) nunca têm ":", então ele é recusado nos dois
+   * sistemas: no Linux, "C:/Windows" seria uma pasta comum, e no Windows, "a.txt:b" abre um
+   * fluxo alternativo do NTFS.
+   */
   private resolver(caminho: string): string {
-    if (!caminho || caminho.includes('\0')) throw new CaminhoInvalido(caminho);
+    if (!caminho || caminho.includes('\0') || caminho.includes(':')) throw new CaminhoInvalido(caminho);
     const normalizado = path.posix.normalize(caminho.replace(/\\/g, '/'));
     if (normalizado.startsWith('/') || normalizado.startsWith('..') || path.isAbsolute(normalizado) || normalizado === '.') {
       throw new CaminhoInvalido(caminho);

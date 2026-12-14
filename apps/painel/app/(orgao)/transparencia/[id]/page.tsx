@@ -26,7 +26,9 @@ export default async function EditarItem({ params, searchParams }: PaginaProps) 
   const [item, marca] = await Promise.all([obterItemDeTransparenciaDoPainel(orgaoId, id), obterMarcaDoOrgao(orgaoId)]);
   if (!item) notFound();
 
-  const noPortal = item.publicado && marca ? enderecoNaVitrine(marca.slug, '/transparencia') : null;
+  // A página da seção do item na vitrine.
+  const noPortal =
+    item.publicado && marca ? enderecoNaVitrine(marca.slug, `/transparencia/${SECOES_DA_TRANSPARENCIA[item.categoria].slug}`) : null;
 
   return (
     <>
@@ -63,7 +65,7 @@ export default async function EditarItem({ params, searchParams }: PaginaProps) 
         mensagemInicial={textoDoParametro((await searchParams).criado) ? 'Item criado.' : undefined}
       />
 
-      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-6">
+      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-5 sm:p-6">
         <h2 id="titulo-excluir" className="text-lg font-semibold">
           Excluir item
         </h2>

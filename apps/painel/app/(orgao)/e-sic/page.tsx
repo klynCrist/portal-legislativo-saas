@@ -11,7 +11,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, Etiqueta } from '@/components/ui';
+import { Aviso, CLASSE_LINK, Etiqueta, CLASSE_LINK_DA_LISTA, CLASSE_BOTAO, VARIANTES_DO_BOTAO, EstadoVazio, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import {
   PRAZOS_DO_PEDIDO_NA_CAIXA,
   prazoDoPedidoDoParametro,
@@ -126,20 +126,24 @@ export default async function CaixaDoEsic({ searchParams }: PaginaProps) {
             Filtrar
           </button>
           {filtrando ? (
-            <Link href="/e-sic" className={CLASSE_LINK}>
+            <Link href="/e-sic" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
               Limpar
             </Link>
           ) : null}
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-tinta-suave">
-        {resultado.total === 0
-          ? filtrando
-            ? 'Nenhum pedido com esses filtros.'
-            : 'Nenhum pedido em aberto.'
-          : `${resultado.total} ${resultado.total === 1 ? 'pedido' : 'pedidos'}.`}
-      </p>
+      {resultado.total === 0 ? (
+        <EstadoVazio
+          icone="informacao"
+          titulo={filtrando ? 'Nenhum pedido com esses filtros.' : 'Nenhum pedido em aberto.'}
+          acao={filtrando ? <LinkLimparFiltros href="/e-sic" /> : undefined}
+        >
+          {filtrando ? 'Tente outra situação ou prazo.' : 'Tudo respondido. Os novos pedidos de acesso à informação aparecem aqui.'}
+        </EstadoVazio>
+      ) : (
+        <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'pedido' : 'pedidos'}.`}</ContagemDaLista>
+      )}
 
       {resultado.itens.length > 0 ? (
         <div className="mt-4 overflow-x-auto cartao">
@@ -151,7 +155,7 @@ export default async function CaixaDoEsic({ searchParams }: PaginaProps) {
                   ? 'Pedidos com recurso a decidir, pelo prazo do recurso'
                   : 'Pedidos, dos mais recentes aos mais antigos'}
             </caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Protocolo
@@ -182,7 +186,7 @@ export default async function CaixaDoEsic({ searchParams }: PaginaProps) {
                 return (
                   <tr key={p.id} className="border-t border-linha align-top transition-colors hover:bg-papel">
                     <td className="whitespace-nowrap px-4 py-3">
-                      <Link href={`/e-sic/${p.id}`} className={`font-mono font-medium ${CLASSE_LINK}`}>
+                      <Link href={`/e-sic/${p.id}`} className={`font-mono ${CLASSE_LINK_DA_LISTA}`}>
                         {formatarProtocolo(p.ano, p.numero, CANAL_DO_ESIC)}
                       </Link>
                       <span className="block text-tinta-suave">{p.nome}</span>

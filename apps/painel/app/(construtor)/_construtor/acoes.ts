@@ -6,12 +6,14 @@ import {
   type ProblemaDaPagina,
   problemasDaPagina,
   TAMANHO_MAXIMO_DA_PAGINA,
+  type TipoDePagina,
 } from '@portal/blocos';
 import {
   type ConflitoDeRascunho,
   descartarRascunhoDaPagina,
   imagensPorChave,
   PAGINA_INICIAL,
+  problemaDoEnderecoDaPagina,
   publicarPagina,
   restaurarVersaoDaPagina,
   salvarRascunhoDaPagina,
@@ -23,7 +25,23 @@ import { limparTextosRicos } from '@/lib/construtor/texto-rico';
 import { podeEditarPagina, podePublicarPagina } from '@/lib/orgao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 
-const CAMINHO = '/pagina-inicial';
+/**
+ * As ações servem à página inicial e às páginas próprias (Fase 8a): a tela manda o
+ * endereço, e o banco só acha a página dentro do órgão da sessão (RLS).
+ */
+function enderecoDePagina(slug: unknown): slug is string {
+  return typeof slug === 'string' && (slug === PAGINA_INICIAL || problemaDoEnderecoDaPagina(slug) === null);
+}
+
+function tipoDa(slug: string): TipoDePagina {
+  return slug === PAGINA_INICIAL ? 'inicial' : 'propria';
+}
+
+/** Recarrega o construtor desta página e a lista de páginas. */
+function recarregar(slug: string): void {
+  revalidatePath(slug === PAGINA_INICIAL ? '/pagina-inicial' : `/paginas/${slug}`);
+  revalidatePath('/paginas');
+}
 
 /** Outra pessoa salvou o rascunho no meio: quem e quando, para o construtor avisar. */
 export interface ConflitoNoConstrutor {
@@ -82,14 +100,15 @@ function conflito(resultado: ConflitoDeRascunho): ConflitoNoConstrutor {
  * montou, mesmo pela metade (atalho sem link, título apagado): a conferência é na hora de
  * publicar. `esperado` é o instante do último rascunho que este construtor viu.
  */
-export async function salvarRascunho(dados: unknown, esperado: string | null): Promise<RespostaDoRascunho> {
+export async function salvarRascunho(slug: string, dados: unknown, esperado: string | null): Promise<RespostaDoRascunho> {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
   if (!podeEditarPagina(papel)) return { ok: false, erro: 'sem-permissao' };
+  if (!enderecoDePagina(slug)) return { ok: false, erro: 'nao-encontrado' };
 
   const rascunho = paraRascunho(dados);
   if (JSON.stringify(rascunho).length > TAMANHO_MAXIMO_DA_PAGINA) return { ok: false, erro: 'grande-demais' };
 
-  const resultado = await salvarRascunhoDaPagina(orgaoId, PAGINA_INICIAL, await autorDaRequisicao(sessao), rascunho, instante(esperado));
+  const resultado = await salvarRascunhoDaPagina(orgaoId, slug, await autorDaRequisicao(sessao), rascunho, instante(esperado));
   if (resultado.ok) return { ok: true, rascunhoEm: resultado.rascunhoEm.toISOString() };
   return resultado.erro === 'conflito' ? conflito(resultado) : { ok: false, erro: 'nao-encontrado' };
 }
@@ -98,33 +117,36 @@ export async function salvarRascunho(dados: unknown, esperado: string | null): P
  * Publica (só responsável e administradores): confere os blocos com as mesmas regras da
  * vitrine e grava a página normalizada. Com problema, nada muda e a tela mostra a lista.
  */
-export async function publicar(dados: unknown, esperado: string | null): Promise<RespostaDaPublicacao> {
+export async function publicar(slug: string, dados: unknown, esperado: string | null): Promise<RespostaDaPublicacao> {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
   if (!podePublicarPagina(papel)) return { ok: false, erro: 'sem-permissao' };
+  if (!enderecoDePagina(slug)) return { ok: false, erro: 'nao-encontrado' };
 
+  const tipo = tipoDa(slug);
   const rascunho = paraRascunho(dados);
-  const problemas = [...problemasDaPagina(rascunho), ...(await imagensQueFaltam(orgaoId, rascunho))];
+  const problemas = [...problemasDaPagina(rascunho, tipo), ...(await imagensQueFaltam(orgaoId, rascunho))];
   if (problemas.length > 0) return { ok: false, erro: 'problemas', problemas };
 
-  const resultado = await publicarPagina(orgaoId, PAGINA_INICIAL, await autorDaRequisicao(sessao), limparTextosRicos(normalizarPagina(rascunho)), instante(esperado));
+  const pagina = limparTextosRicos(normalizarPagina(rascunho, tipo));
+  const resultado = await publicarPagina(orgaoId, slug, await autorDaRequisicao(sessao), pagina, instante(esperado));
   if (!resultado.ok) return resultado.erro === 'conflito' ? conflito(resultado) : { ok: false, erro: 'nao-encontrado' };
-  revalidatePath(CAMINHO);
+  recarregar(slug);
   return { ok: true, publicadaEm: resultado.publicadaEm.toISOString() };
 }
 
 /** Descarta o rascunho: o construtor volta à página publicada. */
-export async function descartarRascunho(): Promise<void> {
+export async function descartarRascunho(slug: string): Promise<void> {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
-  if (!podeEditarPagina(papel)) return;
-  await descartarRascunhoDaPagina(orgaoId, PAGINA_INICIAL, await autorDaRequisicao(sessao));
-  revalidatePath(CAMINHO);
+  if (!podeEditarPagina(papel) || !enderecoDePagina(slug)) return;
+  await descartarRascunhoDaPagina(orgaoId, slug, await autorDaRequisicao(sessao));
+  recarregar(slug);
 }
 
 /** Traz uma versão publicada de volta como rascunho (o publicado não muda até alguém publicar). */
-export async function restaurarVersao(versaoId: string): Promise<{ ok: boolean }> {
+export async function restaurarVersao(slug: string, versaoId: string): Promise<{ ok: boolean }> {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
-  if (!podeEditarPagina(papel) || typeof versaoId !== 'string') return { ok: false };
-  const resultado = await restaurarVersaoDaPagina(orgaoId, PAGINA_INICIAL, versaoId, await autorDaRequisicao(sessao));
-  if (resultado.ok) revalidatePath(CAMINHO);
+  if (!podeEditarPagina(papel) || !enderecoDePagina(slug) || typeof versaoId !== 'string') return { ok: false };
+  const resultado = await restaurarVersaoDaPagina(orgaoId, slug, versaoId, await autorDaRequisicao(sessao));
+  if (resultado.ok) recarregar(slug);
   return { ok: resultado.ok };
 }

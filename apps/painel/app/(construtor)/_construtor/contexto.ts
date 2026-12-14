@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProblemaDaPagina } from '@portal/blocos';
+import type { ProblemaDaPagina, TipoDePagina } from '@portal/blocos';
 import { createContext, useContext } from 'react';
 import type { ConflitoNoConstrutor } from './acoes';
 
@@ -25,6 +25,12 @@ export interface VersaoNaTela {
  * quando o objeto das substituições muda: ele é criado uma vez só.
  */
 export interface Construtor {
+  /** A página inicial ou uma página própria (Fase 8a). */
+  tipoDaPagina: TipoDePagina;
+  /** Título no cabeçalho do construtor e na moldura da prévia. */
+  tituloDaPagina: string;
+  /** No ar na vitrine. Página própria nova ou tirada do ar não está: publicar a põe. */
+  noAr: boolean;
   situacao: SituacaoDoRascunho;
   /** Há um rascunho guardado (ou alterações a guardar) diferente do publicado. */
   temRascunho: boolean;

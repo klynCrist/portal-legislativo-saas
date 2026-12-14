@@ -27,8 +27,8 @@ import {
   listarEventosDoPainel,
   listarHistorico,
   listarTiposDeDocumento,
+  listarItensDaTransparencia,
   listarTiposDeEvento,
-  listarTransparencia,
   listarTransparenciaDoPainel,
   obterDocumento,
   obterDocumentoDoPainel,
@@ -309,7 +309,7 @@ describe('transparência no painel', () => {
       resumo: 'Publicou o item de transparência “Relatório de Gestão Fiscal”',
     });
 
-    const [publicado] = await listarTransparencia(A);
+    const [publicado] = (await listarItensDaTransparencia(A, 'PLANEJAMENTO_E_PRESTACAO_DE_CONTAS')).itens;
     expect(publicado).toMatchObject({ url: null, arquivo: { chave: 'pdf-cadastros-a', tipo: 'application/pdf' } });
     const encontrados = await buscar(A, termosDeBusca('gestao fiscal'));
     expect(encontrados.transparencia?.itens[0]).toMatchObject({ url: null, arquivo: { nome: 'lei-12-2026.pdf' } });

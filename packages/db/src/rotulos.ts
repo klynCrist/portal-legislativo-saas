@@ -123,31 +123,103 @@ export const FUNCAO_NA_COMISSAO: Record<FuncaoComissao, string> = {
   MEMBRO: 'Membro',
 };
 
-/** Seções da página de transparência, nesta ordem (a do enum). */
-export const SECOES_DA_TRANSPARENCIA: Record<CategoriaTransparencia, { titulo: string; descricao: string }> = {
+/**
+ * Seções da página de transparência, nesta ordem (a do enum). O `slug` é o endereço da
+ * página da seção na vitrine (`/transparencia/{slug}`): não mude, há links para ele.
+ */
+export const SECOES_DA_TRANSPARENCIA: Record<CategoriaTransparencia, { titulo: string; descricao: string; slug: string }> = {
   RECEITAS_E_DESPESAS: {
     titulo: 'Receitas e despesas',
     descricao: 'Execução orçamentária e financeira da Câmara.',
+    slug: 'receitas-e-despesas',
   },
   LICITACOES_E_CONTRATOS: {
     titulo: 'Licitações e contratos',
     descricao: 'Compras, contratações e contratos em vigor.',
+    slug: 'licitacoes-e-contratos',
   },
   PESSOAL: {
     titulo: 'Pessoal',
     descricao: 'Servidores, remuneração e diárias.',
+    slug: 'pessoal',
   },
   PLANEJAMENTO_E_PRESTACAO_DE_CONTAS: {
     titulo: 'Planejamento e prestação de contas',
     descricao: 'Relatórios fiscais, balanços e prestação de contas anual.',
+    slug: 'planejamento-e-prestacao-de-contas',
   },
   OUTRAS: {
     titulo: 'Outras informações',
     descricao: 'Demais informações de interesse público.',
+    slug: 'outras-informacoes',
   },
 };
+
+/** Tamanho máximo do endereço de uma página própria (o banco confere o mesmo). */
+export const TAMANHO_DO_ENDERECO_DA_PAGINA = 60;
+
+/**
+ * Endereços que as páginas próprias (Fase 8a) não podem usar: a página inicial, cada
+ * página pronta da vitrine (as pastas de `apps/site/app/[host]`, conferidas por teste), o
+ * que o proxy manda para o painel e nomes guardados para páginas que ainda vão entrar (as
+ * do SAPL, depois do piloto).
+ */
+export const ENDERECOS_RESERVADOS: ReadonlySet<string> = new Set([
+  'inicio',
+  'acessibilidade',
+  'agenda',
+  'arquivos',
+  'busca',
+  'comissoes',
+  'documentos',
+  'e-sic',
+  'mapa-do-site',
+  'mesa-diretora',
+  'noticias',
+  'ouvidoria',
+  'previa',
+  'privacidade',
+  'sobre',
+  'transparencia',
+  'vereadores',
+  'admin',
+  'login',
+  'api',
+  'paginas',
+  'sessoes',
+  'pautas',
+  'materias',
+  'normas',
+  'votacoes',
+]);
+
+const FORMATO_DO_ENDERECO = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** O que há de errado no endereço de uma página própria, ou `null` se ele serve. */
+export function problemaDoEnderecoDaPagina(endereco: string): string | null {
+  if (!endereco) return 'Escreva o endereço da página.';
+  if (endereco.length > TAMANHO_DO_ENDERECO_DA_PAGINA) {
+    return `O endereço pode ter até ${TAMANHO_DO_ENDERECO_DA_PAGINA} letras.`;
+  }
+  if (!FORMATO_DO_ENDERECO.test(endereco)) {
+    return 'Use só letras minúsculas sem acento, números e hífens entre as palavras (ex.: historia-da-camara).';
+  }
+  if (ENDERECOS_RESERVADOS.has(endereco)) return `O endereço /${endereco} é de uma página do portal: escolha outro.`;
+  return null;
+}
 
 /** "Lei Ordinária nº 1.245/2026" */
 export function tituloDoDocumento({ tipo, numero, ano }: { tipo: string; numero: number; ano: number }): string {
   return `${tipo} nº ${new Intl.NumberFormat('pt-BR').format(numero)}/${ano}`;
+}
+
+const PAPEIS_NO_ORGAO: Record<string, string> = {
+  owner: 'responsável',
+  admin: 'administrador',
+  member: 'membro',
+};
+
+/** Nome do papel de alguém na equipe do órgão ("responsável", "administrador", "membro"). */
+export function rotuloDoPapel(papel: string): string {
+  return PAPEIS_NO_ORGAO[papel] ?? papel;
 }

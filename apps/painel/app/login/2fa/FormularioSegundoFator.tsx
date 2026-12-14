@@ -64,17 +64,19 @@ export function FormularioSegundoFator({ destino, diasConfiavel }: { destino: st
           <Campo rotulo="Código de recuperação" name="codigo" autoComplete="off" required />
         )}
         <div className="flex items-center gap-2">
-          <input id="confiar" name="confiar" type="checkbox" className="size-4" />
-          <label htmlFor="confiar" className="text-sm text-gray-900">
+          <input id="confiar" name="confiar" type="checkbox" className="size-4 accent-marca" />
+          <label htmlFor="confiar" className="text-sm text-tinta">
             Confiar neste dispositivo por {diasConfiavel} dias
           </label>
         </div>
-        <Botao pendente={pendente}>{pendente ? 'Verificando…' : 'Verificar'}</Botao>
+        <Botao pendente={pendente} className="w-full">
+          {pendente ? 'Verificando…' : 'Verificar'}
+        </Botao>
       </form>
-      <div className="mt-6 flex flex-col items-start gap-2 text-sm">
+      <div className="mt-6 flex flex-col items-start gap-2 border-t border-linha pt-5 text-sm">
         <button
           type="button"
-          className="underline"
+          className="rounded text-marca underline decoration-marca/40 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca"
           onClick={() => {
             setErro(null);
             setModo(modo === 'aplicativo' ? 'recuperacao' : 'aplicativo');
@@ -82,7 +84,7 @@ export function FormularioSegundoFator({ destino, diasConfiavel }: { destino: st
         >
           {modo === 'aplicativo' ? 'Sem o celular? Use um código de recuperação' : 'Usar o código do aplicativo'}
         </button>
-        <Link href="/login" className="underline">
+        <Link href="/login" className="rounded text-marca underline decoration-marca/40 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca">
           Voltar ao login
         </Link>
       </div>

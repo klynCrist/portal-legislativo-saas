@@ -27,8 +27,10 @@ describe('armazenamento em disco', () => {
     await expect(armazenamento.excluir('orgao/2026/11/a.txt')).resolves.toBeUndefined();
   });
 
-  it('não sai da pasta, nem com ../, caminho absoluto, letra de unidade ou NUL', async () => {
-    for (const caminho of ['../fora.txt', 'orgao/../../fora.txt', '/etc/passwd', 'C:\\Windows\\win.ini', 'a\0b', '', '.']) {
+  // Vale igual no Windows e no Linux (o CI roda no Linux, onde "C:/Windows" seria uma pasta comum).
+  it('não sai da pasta, nem com ../, caminho absoluto, letra de unidade, fluxo do NTFS ou NUL', async () => {
+    const caminhos = ['../fora.txt', 'orgao/../../fora.txt', '/etc/passwd', 'C:\\Windows\\win.ini', 'c:/fora.txt', 'orgao/a.txt:oculto', 'a\0b', '', '.'];
+    for (const caminho of caminhos) {
       await expect(armazenamento.abrir(caminho)).rejects.toBeInstanceOf(CaminhoInvalido);
       await expect(armazenamento.salvar(caminho, new Uint8Array())).rejects.toBeInstanceOf(CaminhoInvalido);
     }

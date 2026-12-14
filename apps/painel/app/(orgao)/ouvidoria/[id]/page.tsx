@@ -84,7 +84,7 @@ export default async function Atendimento({ params, searchParams }: PaginaProps)
         </div>
       ) : null}
 
-      <section aria-labelledby="titulo-prazo" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-prazo" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-prazo" className="text-lg font-semibold">
           Prazo
         </h2>
@@ -102,7 +102,7 @@ export default async function Atendimento({ params, searchParams }: PaginaProps)
         ) : null}
       </section>
 
-      <section aria-labelledby="titulo-manifestacao" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-manifestacao" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-manifestacao" className="text-lg font-semibold">
           {m.assunto}
         </h2>
@@ -141,7 +141,7 @@ export default async function Atendimento({ params, searchParams }: PaginaProps)
       {aberta ? (
         <>
           {m.situacao === 'RECEBIDA' ? (
-            <section aria-labelledby="titulo-analise" className="mt-6 cartao p-6">
+            <section aria-labelledby="titulo-analise" className="mt-6 cartao p-5 sm:p-6">
               <h2 id="titulo-analise" className="text-lg font-semibold">
                 Iniciar a análise
               </h2>
@@ -152,7 +152,7 @@ export default async function Atendimento({ params, searchParams }: PaginaProps)
             </section>
           ) : null}
 
-          <section aria-labelledby="titulo-responder" className="mt-6 cartao p-6">
+          <section aria-labelledby="titulo-responder" className="mt-6 cartao p-5 sm:p-6">
             <h2 id="titulo-responder" className="text-lg font-semibold">
               Responder
             </h2>
@@ -173,7 +173,7 @@ export default async function Atendimento({ params, searchParams }: PaginaProps)
           </section>
 
           {m.prorrogadaEm ? null : (
-            <section aria-labelledby="titulo-prorrogar" className="mt-6 cartao p-6">
+            <section aria-labelledby="titulo-prorrogar" className="mt-6 cartao p-5 sm:p-6">
               <h2 id="titulo-prorrogar" className="text-lg font-semibold">
                 Prorrogar o prazo
               </h2>
@@ -195,7 +195,7 @@ export default async function Atendimento({ params, searchParams }: PaginaProps)
             </section>
           )}
 
-          <section aria-labelledby="titulo-arquivar" className="mt-6 cartao p-6">
+          <section aria-labelledby="titulo-arquivar" className="mt-6 cartao p-5 sm:p-6">
             <h2 id="titulo-arquivar" className="text-lg font-semibold">
               Arquivar
             </h2>
@@ -217,7 +217,7 @@ export default async function Atendimento({ params, searchParams }: PaginaProps)
           </section>
         </>
       ) : (
-        <section aria-labelledby="titulo-conclusao" className="mt-6 cartao p-6">
+        <section aria-labelledby="titulo-conclusao" className="mt-6 cartao p-5 sm:p-6">
           <h2 id="titulo-conclusao" className="text-lg font-semibold">
             {m.situacao === 'RESPONDIDA' ? 'Resposta enviada' : 'Motivo do arquivamento'}
           </h2>

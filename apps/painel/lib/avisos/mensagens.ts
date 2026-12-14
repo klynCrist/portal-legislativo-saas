@@ -7,6 +7,7 @@
  * - A quem atende: nem nome, nem e-mail, nem o texto do cidadão (o painel mostra).
  */
 import {
+  type AvisoDoContratoParaEnvio,
   DIAS_DE_ALERTA,
   DIREITO_DO_TITULAR,
   type ItemDoAlerta,
@@ -36,6 +37,8 @@ export interface DadosDoAviso {
   solicitacao?: SolicitacaoDoAviso | null;
   atendentes?: { nome: string; email: string }[];
   alerta?: { itens: ItemDoAlerta[]; hoje: Date };
+  /** Aviso de contrato (Fase 7a): texto e destinatários gravados no `aviso_contrato`. */
+  avisoDoContrato?: AvisoDoContratoParaEnvio | null;
 }
 
 export interface EmailMontado {
@@ -44,6 +47,8 @@ export interface EmailMontado {
   texto: string;
   /** Avisos ao cidadão: o e-mail público do órgão, para ele responder. */
   responderPara: string | null;
+  /** Quem assina no remetente; sem ele, o nome do órgão (o aviso de contrato é da WWS). */
+  nomeDoRemetente?: string;
 }
 
 export type Montagem = { ok: true; email: EmailMontado } | { ok: false; motivo: string };
@@ -345,9 +350,20 @@ function avisoDePrazos(dados: DadosDoAviso, contexto: ContextoDoAviso): Montagem
   ]);
 }
 
+/** Aviso de contrato: sai como foi gravado (respaldo), assinado pela equipe WWS. */
+function avisoDeContrato(aviso: AvisoDoContratoParaEnvio | null): Montagem {
+  if (!aviso) return { ok: false, motivo: 'O registro do aviso não existe mais.' };
+  if (aviso.destinatarios.length === 0) return { ok: false, motivo: 'Ninguém para receber: cadastre o gestor e o fiscal do contrato.' };
+  return {
+    ok: true,
+    email: { para: aviso.destinatarios, assunto: aviso.assunto, texto: aviso.texto, responderPara: null, nomeDoRemetente: 'Equipe WWS' },
+  };
+}
+
 /** O e-mail do aviso, ou por que não enviar (registro que sumiu, sem e-mail, ninguém para receber). */
 export function montarAviso(dados: DadosDoAviso, contexto: ContextoDoAviso): Montagem {
   if (dados.tipo === 'ALERTA_DE_PRAZOS') return avisoDePrazos(dados, contexto);
+  if (dados.tipo === 'AVISO_DE_CONTRATO') return avisoDeContrato(dados.avisoDoContrato ?? null);
   if (dados.manifestacao) return avisoDaOuvidoria(dados, dados.manifestacao, contexto);
   if (dados.pedido) return avisoDoEsic(dados, dados.pedido, contexto);
   if (dados.solicitacao) return avisoDaLgpd(dados, dados.solicitacao, contexto);

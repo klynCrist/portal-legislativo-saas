@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Brasao } from '@/components/Brasao';
+import { TelaDeEntrada } from '@/components/TelaDeEntrada';
 import { destinoSeguro } from '@/lib/destino';
 import { marcaDoDominio } from '@/lib/orgao';
 import { obterSessao } from '@/lib/sessao';
@@ -22,15 +22,8 @@ export default async function PaginaLogin({ searchParams }: PaginaProps) {
   const marca = await marcaDoDominio(typeof dominio === 'string' ? dominio : undefined);
 
   return (
-    <main id="conteudo" className="mx-auto max-w-md px-4 py-16">
-      {marca ? (
-        <div className="mb-6 flex items-center gap-3">
-          <Brasao marca={marca} tamanho={48} />
-          <p className="font-semibold">{marca.nomeOficial}</p>
-        </div>
-      ) : null}
-      <h1 className="text-2xl font-semibold">Entrar no painel</h1>
+    <TelaDeEntrada marca={marca} titulo="Entrar no painel" descricao="Use o e-mail e a senha da sua conta.">
       <FormularioLogin destino={destinoFinal} />
-    </main>
+    </TelaDeEntrada>
   );
 }

@@ -47,13 +47,13 @@ export async function fixarChave(tx: TransacaoDoOrgao, chaveHash: string): Promi
   await tx.$executeRaw`SELECT set_config('app.chave_consulta', ${chaveHash}, true)`;
 }
 
-/** Próximo número do protocolo, atômico: dois envios ao mesmo tempo não repetem número. */
-export async function proximoNumero(tx: TransacaoDoOrgao, orgaoId: string, canal: string, ano: number): Promise<number> {
-  const [contador] = await tx.$queryRaw<{ ultimo: number }[]>`
-    INSERT INTO contador_de_protocolo (orgao_id, canal, ano, ultimo)
-    VALUES (${orgaoId}, ${canal}, ${ano}, 1)
-    ON CONFLICT (orgao_id, canal, ano) DO UPDATE SET ultimo = contador_de_protocolo.ultimo + 1
-    RETURNING ultimo`;
+/**
+ * Próximo número do protocolo do órgão da transação, atômico: dois envios ao mesmo tempo não
+ * repetem número. A vitrine não escreve no contador: a função do banco (migration
+ * `permissoes_das_contas`) só avança, e o órgão é o do `comOrgao`.
+ */
+export async function proximoNumero(tx: TransacaoDoOrgao, canal: string, ano: number): Promise<number> {
+  const [contador] = await tx.$queryRaw<{ numero: number }[]>`SELECT proximo_numero_de_protocolo(${canal}, ${ano}::int) AS numero`;
   if (!contador) throw new Error('proximoNumero: o contador de protocolo não respondeu.');
-  return contador.ultimo;
+  return contador.numero;
 }

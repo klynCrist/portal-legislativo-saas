@@ -1,15 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  anosDaSecaoDaTransparencia,
   comOrgao,
   implantarOrgao,
   listarDocumentos,
   listarEventosEntre,
+  listarItensDaTransparencia,
   listarProximosEventos,
-  listarTransparencia,
   obterDocumento,
   obterFiltrosDeDocumentos,
   obterPrisma,
   obterPrismaPlataforma,
+  secoesPublicadasDaTransparencia,
   termosDeBusca,
 } from '../src';
 
@@ -114,7 +116,14 @@ beforeAll(async () => {
         data: new Date('2026-09-30'),
         publicado: true,
       },
+      // Sem data, o ano sai do título ou da referência (conteúdo migrado); sem ano nenhum, vai para o fim.
+      { orgaoId: E, categoria: 'PLANEJAMENTO_E_PRESTACAO_DE_CONTAS', titulo: 'Parecer do controle interno', url: 'https://arquivos.test/p.pdf', publicado: true },
+      { orgaoId: E, categoria: 'PLANEJAMENTO_E_PRESTACAO_DE_CONTAS', titulo: 'Balanço geral', referencia: 'Exercício de 2024', url: 'https://arquivos.test/b.pdf', publicado: true },
+      { orgaoId: E, categoria: 'PLANEJAMENTO_E_PRESTACAO_DE_CONTAS', titulo: 'Relatório de gestão fiscal', referencia: '2º quadrimestre de 2025', url: 'https://arquivos.test/r.pdf', publicado: true },
+      { orgaoId: E, categoria: 'PLANEJAMENTO_E_PRESTACAO_DE_CONTAS', titulo: 'RGF do 3º quadrimestre de 2025', url: 'https://arquivos.test/rgf-3.pdf', publicado: true },
       { orgaoId: E, categoria: 'RECEITAS_E_DESPESAS', titulo: 'Portal da transparência', url: 'https://transparencia.test', publicado: true },
+      // A ordem escolhida no painel vem antes da data: 1 fica depois de 0, mesmo sendo mais recente.
+      { orgaoId: E, categoria: 'RECEITAS_E_DESPESAS', titulo: 'Execução orçamentária de 2026', url: 'https://execucao.test', ordem: 1, publicado: true },
       { orgaoId: E, categoria: 'PESSOAL', titulo: 'Folha (não publicada)', url: 'https://folha.test' },
       { orgaoId: F, categoria: 'PESSOAL', titulo: 'Folha de outro órgão', url: 'https://folha-f.test', publicado: true },
     ],
@@ -206,15 +215,65 @@ describe('documentos legislativos', () => {
 });
 
 describe('transparência', () => {
-  it('lista os itens publicados na ordem das seções, com os arquivos mais novos primeiro', async () => {
-    expect((await listarTransparencia(E)).map((i) => i.titulo)).toEqual([
-      'Portal da transparência',
-      'RGF do 2º quadrimestre',
-      'RGF do 1º quadrimestre',
+  const PLANEJAMENTO = 'PLANEJAMENTO_E_PRESTACAO_DE_CONTAS';
+  const titulos = (resultado: Awaited<ReturnType<typeof listarItensDaTransparencia>>) => resultado.itens.map((i) => i.titulo);
+
+  it('lista as seções com item publicado, na ordem da página, com o total e a data mais recente', async () => {
+    expect(await secoesPublicadasDaTransparencia(E)).toEqual([
+      { categoria: 'RECEITAS_E_DESPESAS', total: 2, ultimaPublicacao: null },
+      { categoria: PLANEJAMENTO, total: 6, ultimaPublicacao: new Date('2026-09-30') },
     ]);
   });
 
+  it('lista os itens da seção dos mais recentes aos mais antigos, pelo ano da data, da referência ou do título', async () => {
+    const resultado = await listarItensDaTransparencia(E, PLANEJAMENTO);
+    expect(titulos(resultado)).toEqual([
+      'RGF do 2º quadrimestre',
+      'RGF do 1º quadrimestre',
+      // No mesmo ano sem data, o título de trás para a frente.
+      'RGF do 3º quadrimestre de 2025',
+      'Relatório de gestão fiscal',
+      'Balanço geral',
+      'Parecer do controle interno',
+    ]);
+    expect(resultado.itens[0]).toMatchObject({ formato: 'PDF', bytes: 2000, data: new Date('2026-09-30'), arquivo: null });
+    expect(titulos(await listarItensDaTransparencia(E, 'RECEITAS_E_DESPESAS'))).toEqual([
+      'Portal da transparência',
+      'Execução orçamentária de 2026',
+    ]);
+  });
+
+  it('pagina sem repetir nem pular itens e conta certo numa página além do fim', async () => {
+    const paginas = await Promise.all([1, 2, 3].map((pagina) => listarItensDaTransparencia(E, PLANEJAMENTO, {}, pagina, 2)));
+    expect(paginas.flatMap(titulos)).toEqual(titulos(await listarItensDaTransparencia(E, PLANEJAMENTO)));
+    expect(paginas[0]).toMatchObject({ total: 6, totalDePaginas: 3 });
+
+    const alemDoFim = await listarItensDaTransparencia(E, PLANEJAMENTO, {}, 9, 2);
+    expect(alemDoFim).toMatchObject({ itens: [], total: 6, pagina: 9 });
+  });
+
+  it('filtra por ano e por palavra; o filtro só oferece os anos que têm item', async () => {
+    expect(titulos(await listarItensDaTransparencia(E, PLANEJAMENTO, { ano: 2025 }))).toEqual([
+      'RGF do 3º quadrimestre de 2025',
+      'Relatório de gestão fiscal',
+    ]);
+    expect(titulos(await listarItensDaTransparencia(E, PLANEJAMENTO, { termos: termosDeBusca('gestao fiscal') }))).toEqual([
+      'Relatório de gestão fiscal',
+    ]);
+    // A palavra também acha a referência e o ano do item.
+    expect(titulos(await listarItensDaTransparencia(E, PLANEJAMENTO, { termos: termosDeBusca('2024') }))).toEqual(['Balanço geral']);
+    expect((await listarItensDaTransparencia(E, PLANEJAMENTO, { ano: 2026, termos: termosDeBusca('quadrimestre') })).total).toBe(2);
+    expect(await anosDaSecaoDaTransparencia(E, PLANEJAMENTO)).toEqual([2026, 2025, 2024]);
+  });
+
+  it('item não publicado não aparece', async () => {
+    expect((await listarItensDaTransparencia(E, 'PESSOAL')).total).toBe(0);
+    expect(await anosDaSecaoDaTransparencia(E, 'PESSOAL')).toEqual([]);
+  });
+
   it('outro órgão vê só os próprios itens', async () => {
-    expect((await listarTransparencia(F)).map((i) => i.titulo)).toEqual(['Folha de outro órgão']);
+    expect(await secoesPublicadasDaTransparencia(F)).toEqual([{ categoria: 'PESSOAL', total: 1, ultimaPublicacao: null }]);
+    expect(titulos(await listarItensDaTransparencia(F, 'PESSOAL'))).toEqual(['Folha de outro órgão']);
+    expect((await listarItensDaTransparencia(F, PLANEJAMENTO)).total).toBe(0);
   });
 });

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { CabecalhoSuperAdmin } from '@/components/super-admin/CabecalhoSuperAdmin';
+import { MarcaDaArea } from '@/components/Brasao';
+import { Casca } from '@/components/casca/Casca';
 import { exigirSuperAdmin } from '@/lib/sessao';
 
 // Sem `metadata` aqui: quem não é super admin recebe 404, e o título não pode revelar a área.
@@ -9,11 +10,29 @@ import { exigirSuperAdmin } from '@/lib/sessao';
 export default async function LayoutSuperAdmin({ children }: Readonly<{ children: ReactNode }>) {
   const sessao = await exigirSuperAdmin();
   return (
-    <div className="min-h-screen">
-      <CabecalhoSuperAdmin usuario={{ nome: sessao.user.name, email: sessao.user.email }} />
-      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        {children}
-      </main>
-    </div>
+    <Casca
+      marca={{ nome: 'Super Admin', subtitulo: 'Equipe WWS', midia: <MarcaDaArea />, href: '/super-admin' }}
+      grupos={[
+        {
+          titulo: 'Plataforma',
+          itens: [
+            {
+              href: '/super-admin',
+              rotulo: 'Órgãos',
+              icone: 'camara',
+              exato: true,
+              prefixos: ['/super-admin/orgaos/'],
+              excluir: ['/super-admin/orgaos/novo'],
+            },
+            { href: '/super-admin/orgaos/novo', rotulo: 'Implantar órgão', icone: 'mais' },
+            { href: '/super-admin/acessos', rotulo: 'Acessos', icone: 'escudo' },
+          ],
+        },
+      ]}
+      rotuloDoMenu="Áreas do Super Admin"
+      usuario={{ nome: sessao.user.name, email: sessao.user.email }}
+    >
+      {children}
+    </Casca>
   );
 }

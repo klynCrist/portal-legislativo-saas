@@ -17,7 +17,7 @@ import { diaNoFuso, fusoDaUf, ipDaRequisicao } from '@portal/ui';
 import { headers } from 'next/headers';
 import { linkDoArquivo } from '@/lib/arquivos';
 import { lerFormularioDePedido, lerRazoesDoRecurso } from '@/lib/esic';
-import { dentroDoLimite, registrarUso } from '@/lib/limite';
+import { consumirUso } from '@/lib/limite';
 import { orgaoDaRequisicao } from '@/lib/orgao';
 import { verificarTurnstile } from '@/lib/turnstile';
 
@@ -56,8 +56,8 @@ export async function enviarPedido(_anterior: EstadoDoPedido, formData: FormData
   if (!leitura.ok) return { erros: leitura.erros, valores: leitura.valores };
 
   const ip = ipDaRequisicao(await headers());
-  const limite = `esic:${orgao.id}:${ip ?? 'sem-ip'}`;
-  if (!dentroDoLimite(limite, ENVIOS_POR_HORA, UMA_HORA)) {
+  // O uso conta já aqui, antes do Turnstile e do banco: envios simultâneos não furam o limite.
+  if (!consumirUso(`esic:${orgao.id}:${ip ?? 'sem-ip'}`, ENVIOS_POR_HORA, UMA_HORA)) {
     return { erro: 'Já chegaram vários pedidos deste endereço na última hora. Aguarde um pouco e tente de novo.', valores: leitura.valores };
   }
   if (!(await verificarTurnstile(formData.get('cf-turnstile-response'), ip))) {
@@ -69,7 +69,6 @@ export async function enviarPedido(_anterior: EstadoDoPedido, formData: FormData
 
   try {
     const { protocolo, chave, prazo } = await registrarPedido(orgao.id, { ...leitura.dados, ip }, diaNoFuso(new Date(), fusoDaUf(orgao.uf)));
-    registrarUso(limite, UMA_HORA);
     return { recebido: { protocolo, chave, prazo: DATA.format(prazo), email: leitura.dados.email } };
   } catch (erro) {
     console.error('[e-sic] falha ao registrar o pedido', erro);
@@ -175,10 +174,9 @@ export async function consultarPedidoNaVitrine(_anterior: EstadoDaConsultaDoPedi
 
   // Toda tentativa conta: quem erra muito não fica testando chaves.
   const limite = `consulta-esic:${orgao.id}:${ipDaRequisicao(await headers()) ?? 'sem-ip'}`;
-  if (!dentroDoLimite(limite, CONSULTAS_POR_HORA, UMA_HORA)) {
+  if (!consumirUso(limite, CONSULTAS_POR_HORA, UMA_HORA)) {
     return { erro: 'Muitas consultas deste endereço na última hora. Aguarde um pouco e tente de novo.', protocolo };
   }
-  registrarUso(limite, UMA_HORA);
   if (erro) return { erro, protocolo };
 
   const encontrado = await consultarPedido(orgao.id, protocolo, chave);
@@ -201,8 +199,9 @@ export async function recorrerNaVitrine(_anterior: EstadoDaConsultaDoPedido, for
   const { protocolo, chave, erro } = lerAcesso(formData);
   if (erro) return { erro, protocolo };
 
+  // O uso conta já aqui, antes de buscar o pedido: recursos simultâneos não furam o limite.
   const limite = `recurso-esic:${orgao.id}:${ipDaRequisicao(await headers()) ?? 'sem-ip'}`;
-  if (!dentroDoLimite(limite, RECURSOS_POR_HORA, UMA_HORA)) {
+  if (!consumirUso(limite, RECURSOS_POR_HORA, UMA_HORA)) {
     return { erro: 'Muitos recursos deste endereço na última hora. Aguarde um pouco e tente de novo.', protocolo };
   }
 
@@ -214,7 +213,6 @@ export async function recorrerNaVitrine(_anterior: EstadoDaConsultaDoPedido, for
   const leitura = lerRazoesDoRecurso(formData);
   if (!leitura.ok) return { protocolo, pedido: paraExibir(atual, fuso, hoje), erroDoRecurso: leitura.erro, razoes: leitura.razoes };
 
-  registrarUso(limite, UMA_HORA);
   const resultado = await recorrer(orgao.id, protocolo, chave, leitura.razoes, hoje);
   if (!resultado.ok) {
     return { protocolo, pedido: paraExibir(atual, fuso, hoje), erroDoRecurso: ERRO_DO_RECURSO[resultado.erro], razoes: leitura.razoes };

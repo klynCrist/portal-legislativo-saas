@@ -1,4 +1,4 @@
-import type { StatusContrato } from '@portal/db';
+import type { StatusContrato, TipoAvisoContrato } from '@portal/db';
 
 /** Com o contrato suspenso, tudo segue funcionando por este prazo (dias corridos). */
 export const DIAS_DE_AVISO = 30;
@@ -20,3 +20,16 @@ export const OPCOES_STATUS = (Object.keys(STATUS_CONTRATO) as StatusContrato[]).
 export function diaDaSuspensao(suspensoEm: Date, agora: Date = new Date()): number {
   return Math.floor((agora.getTime() - suspensoEm.getTime()) / 86_400_000) + 1;
 }
+
+/** Situações que o Super Admin escolhe: o bloqueio vem sozinho no fim do prazo (só aparece quando já é a atual). */
+export function opcoesDeStatus(atual: StatusContrato) {
+  return OPCOES_STATUS.filter((opcao) => opcao.valor !== 'BLOQUEADO' || atual === 'BLOQUEADO');
+}
+
+export const ROTULOS_DOS_AVISOS: Record<TipoAvisoContrato, string> = {
+  SUSPENSAO: 'Suspensão',
+  LEMBRETE: 'Lembrete',
+  PRORROGACAO: 'Prorrogação',
+  BLOQUEIO: 'Bloqueio',
+  REATIVACAO: 'Reativação',
+};

@@ -1,13 +1,13 @@
 import Link from 'next/link';
+import { TelaDeEntrada } from '@/components/TelaDeEntrada';
+import { CLASSE_LINK_BOTAO } from '@/components/ui';
 
 export default function NaoEncontrado() {
   return (
-    <main id="conteudo" className="mx-auto max-w-md px-4 py-16">
-      <h1 className="text-2xl font-semibold">Página não encontrada</h1>
-      <p className="mt-2 text-gray-700">O endereço não existe ou você não tem acesso a ele.</p>
-      <Link href="/" className="mt-6 inline-block underline">
+    <TelaDeEntrada titulo="Página não encontrada" descricao="O endereço não existe ou você não tem acesso a ele.">
+      <Link href="/" className={`mt-6 ${CLASSE_LINK_BOTAO}`}>
         Voltar ao início
       </Link>
-    </main>
+    </TelaDeEntrada>
   );
 }

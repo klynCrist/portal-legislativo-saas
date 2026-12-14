@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, Etiqueta, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
+import { Aviso, CLASSE_LINK, Etiqueta, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO, CLASSE_LINK_DA_LISTA, EstadoVazio, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { obterMarcaDoOrgao, obterModulosNoPainel, podeAtenderOuvidoria } from '@/lib/orgao';
 import {
@@ -136,20 +136,24 @@ export default async function CaixaDaOuvidoria({ searchParams }: PaginaProps) {
             Filtrar
           </button>
           {filtrando ? (
-            <Link href="/ouvidoria" className={CLASSE_LINK}>
+            <Link href="/ouvidoria" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
               Limpar
             </Link>
           ) : null}
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-tinta-suave">
-        {resultado.total === 0
-          ? filtrando
-            ? 'Nenhuma manifestação com esses filtros.'
-            : 'Nenhuma manifestação em aberto.'
-          : `${resultado.total} ${resultado.total === 1 ? 'manifestação' : 'manifestações'}.`}
-      </p>
+      {resultado.total === 0 ? (
+        <EstadoVazio
+          icone="balao"
+          titulo={filtrando ? 'Nenhuma manifestação com esses filtros.' : 'Nenhuma manifestação em aberto.'}
+          acao={filtrando ? <LinkLimparFiltros href="/ouvidoria" /> : undefined}
+        >
+          {filtrando ? 'Tente outra situação, prazo ou tipo.' : 'Tudo respondido. As novas manifestações enviadas pelo portal aparecem aqui.'}
+        </EstadoVazio>
+      ) : (
+        <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'manifestação' : 'manifestações'}.`}</ContagemDaLista>
+      )}
 
       {resultado.itens.length > 0 ? (
         <div className="mt-4 overflow-x-auto cartao">
@@ -159,7 +163,7 @@ export default async function CaixaDaOuvidoria({ searchParams }: PaginaProps) {
                 ? 'Manifestações em aberto, das que vencem antes às que vencem depois'
                 : 'Manifestações, das mais recentes às mais antigas'}
             </caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Protocolo
@@ -183,9 +187,9 @@ export default async function CaixaDaOuvidoria({ searchParams }: PaginaProps) {
                 const aberta = SITUACOES_EM_ABERTO.includes(m.situacao);
                 const noPrazo = situacaoDoPrazo(m.prazo, hoje);
                 return (
-                  <tr key={m.id} className="border-t border-linha transition-colors hover:bg-papel align-top">
+                  <tr key={m.id} className="border-t border-linha transition-colors hover:bg-stone-50 align-top">
                     <td className="whitespace-nowrap px-4 py-3">
-                      <Link href={`/ouvidoria/${m.id}`} className={`font-mono font-medium ${CLASSE_LINK}`}>
+                      <Link href={`/ouvidoria/${m.id}`} className={`font-mono ${CLASSE_LINK_DA_LISTA}`}>
                         {formatarProtocolo(m.ano, m.numero, CANAL_DA_OUVIDORIA)}
                       </Link>
                       <span className="block text-tinta-suave">{TIPO_DE_MANIFESTACAO[m.tipo].rotulo}</span>

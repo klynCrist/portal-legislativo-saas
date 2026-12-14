@@ -37,6 +37,8 @@ try {
     DATABASE_URL_OWNER: url('portal_owner', SENHAS.owner),
     DATABASE_URL_PLATAFORMA: url('portal_plataforma', SENHAS.plataforma),
     DATABASE_URL: url('portal_app', SENHAS.app),
+    // Também a Câmara com o contrato bloqueado (Fase 7a), para conferir o portal indisponível.
+    SEED_ORGAO_BLOQUEADO: 'sim',
   };
   execSync('npx prisma migrate deploy', { cwd: PACOTE_DO_BANCO, env: ambiente, stdio: 'pipe' });
   execSync('npx tsx prisma/seed.ts', { cwd: PACOTE_DO_BANCO, env: ambiente, stdio: 'pipe' });

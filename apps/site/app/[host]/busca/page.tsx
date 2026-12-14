@@ -1,12 +1,15 @@
 import {
   buscar,
+  buscarPaginasProprias,
   type ResultadosDaBusca,
   SECOES_DA_BUSCA,
   SECOES_DA_TRANSPARENCIA,
   type SecaoDaBusca,
   termosDeBusca,
 } from '@portal/db';
+import { ipDaRequisicao } from '@portal/ui';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CabecalhoDaPagina } from '@/components/CabecalhoDaPagina';
@@ -18,6 +21,7 @@ import { complementoDoLink, linkDoArquivo } from '@/lib/arquivos';
 import { buscarPaginas } from '@/lib/busca';
 import { dataCivil, dataPorExtenso, fusoDaUf } from '@/lib/datas';
 import { enderecoDoDocumento, tituloDoDocumento } from '@/lib/documentos';
+import { consumirUso } from '@/lib/limite';
 import { exigirOrgao, type OrgaoDaVitrine } from '@/lib/orgao';
 import { inteiroPositivo, textoDoParametro } from '@/lib/parametros';
 import { TITULO_DA_SECAO_DA_BUSCA } from '@/lib/rotulos';
@@ -28,6 +32,9 @@ export const metadata: Metadata = { title: 'Busca', robots: { index: false, foll
 
 const POR_SECAO = 5;
 const POR_PAGINA = 10;
+/** Buscas por minuto de um mesmo IP num órgão: folga para quem pagina, freio para robô. */
+const BUSCAS_POR_MINUTO = 30;
+const UM_MINUTO = 60 * 1000;
 const LINK = 'link font-semibold';
 const TITULO_DE_SECAO = 'font-serif text-2xl font-semibold tracking-[-0.01em] text-tinta';
 
@@ -161,14 +168,26 @@ export default async function Busca({ params, searchParams }: PaginaProps) {
   const secaoNaUrl = textoDoParametro(busca.secao);
   const secao = ehSecao(secaoNaUrl) ? secaoNaUrl : null;
   const pagina = secao ? (inteiroPositivo(busca.pagina) ?? 1) : 1;
+  // Cada busca consulta várias tabelas: acima do limite, nada vai ao banco.
+  const muitasBuscas =
+    termos.length > 0 &&
+    !consumirUso(`busca:${orgao.id}:${ipDaRequisicao(await headers()) ?? 'sem-ip'}`, BUSCAS_POR_MINUTO, UM_MINUTO);
 
-  const resultados = secao
-    ? await buscar(orgao.id, termos, [secao], POR_PAGINA, (pagina - 1) * POR_PAGINA)
-    : await buscar(orgao.id, termos, SECOES_DA_BUSCA, POR_SECAO);
-  const paginas = secao ? [] : buscarPaginas(termos);
+  const resultados: ResultadosDaBusca = muitasBuscas
+    ? {}
+    : secao
+      ? await buscar(orgao.id, termos, [secao], POR_PAGINA, (pagina - 1) * POR_PAGINA)
+      : await buscar(orgao.id, termos, SECOES_DA_BUSCA, POR_SECAO);
+  // As páginas prontas do template e as que o órgão criou (Fase 8a), no mesmo grupo.
+  const paginas = secao || muitasBuscas
+    ? []
+    : [
+        ...buscarPaginas(termos).map(({ href, rotulo }) => ({ href, rotulo })),
+        ...(await buscarPaginasProprias(orgao.id, termos)).map(({ slug, titulo }) => ({ href: `/${slug}`, rotulo: titulo })),
+      ];
   const totalGeral = paginas.length + Object.values(resultados).reduce((soma, resultado) => soma + resultado.total, 0);
   const daSecao = secao ? resultados[secao] : undefined;
-  if (secao && pagina > 1 && (daSecao?.itens.length ?? 0) === 0) notFound();
+  if (!muitasBuscas && secao && pagina > 1 && (daSecao?.itens.length ?? 0) === 0) notFound();
 
   return (
     <>
@@ -191,6 +210,10 @@ export default async function Busca({ params, searchParams }: PaginaProps) {
       ) : termos.length === 0 ? (
         <p role="status" className="text-lg text-tinta-suave">
           Digite pelo menos uma palavra com duas letras ou mais.
+        </p>
+      ) : muitasBuscas ? (
+        <p role="status" className="text-lg text-tinta-suave">
+          Muitas buscas seguidas deste endereço. Aguarde um minuto e tente de novo.
         </p>
       ) : secao && daSecao ? (
         <>

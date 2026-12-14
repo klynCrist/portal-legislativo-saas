@@ -1,5 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buscar, implantarOrgao, obterPrisma, obterPrismaPlataforma, termosDeBusca } from '../src';
+import {
+  buscar,
+  comOrgao,
+  implantarOrgao,
+  obterNoticiaPublicada,
+  obterPrisma,
+  obterPrismaPlataforma,
+  TEMPO_DA_CONSULTA_MS,
+  TEMPO_DA_TRANSACAO_MS,
+  termosDeBusca,
+} from '../src';
 
 const G = 'orgao-busca-g';
 const H = 'orgao-busca-h';
@@ -108,5 +118,51 @@ describe('busca da vitrine', () => {
 
   it('busca sem termos não consulta nada', async () => {
     expect(await buscar(G, [])).toEqual({});
+  });
+});
+
+describe('texto de busca da notícia (gatilho no banco)', () => {
+  const noticias = async (busca: string) => (await buscar(H, termosDeBusca(busca), ['noticias'])).noticias?.itens.map((n) => n.slug);
+
+  it('a notícia editada passa a ser achada pelo texto novo, e não pelo antigo', async () => {
+    const p = obterPrismaPlataforma();
+    const criada = await p.noticia.create({
+      data: { orgaoId: H, titulo: 'Nota', slug: 'editada', conteudo: '<p>Texto sobre <em>pavimentação</em>.</p>', status: 'PUBLICADA', publicadaEm: new Date(Date.now() - DIA) },
+    });
+    expect(await noticias('pavimentacao')).toEqual(['editada']);
+
+    await p.noticia.update({ where: { id: criada.id }, data: { conteudo: '<p>Agora sobre <strong>iluminação</strong> pública.</p>' } });
+    expect(await noticias('iluminacao publica')).toEqual(['editada']);
+    expect(await noticias('pavimentacao')).toEqual([]);
+  });
+
+  it('o valor mandado para a coluna não vale: o banco refaz a partir do texto', async () => {
+    const p = obterPrismaPlataforma();
+    await p.noticia.create({
+      data: { orgaoId: H, titulo: 'Outra nota', slug: 'forjada', conteudo: 'Conteúdo comum.', textoNormalizado: 'palavra escondida', status: 'PUBLICADA', publicadaEm: new Date(Date.now() - DIA) },
+    });
+    expect(await noticias('escondida')).toEqual([]);
+    expect(await noticias('conteudo comum')).toEqual(['forjada']);
+  });
+
+  it('a leitura da notícia na vitrine não traz o texto de busca', async () => {
+    const noticia = await obterNoticiaPublicada(H, 'forjada');
+    expect(noticia?.titulo).toBe('Outra nota');
+    expect(noticia).not.toHaveProperty('textoNormalizado');
+  });
+});
+
+describe('teto de tempo das consultas', () => {
+  it('dentro de comOrgao, o banco cancela a consulta que passa do teto (e a conexão volta ao pool)', async () => {
+    const inicio = Date.now();
+    await expect(comOrgao(G, (tx) => tx.$queryRaw`SELECT pg_sleep(${(TEMPO_DA_CONSULTA_MS + 500) / 1000})`)).rejects.toThrow(
+      /statement timeout|57014/i,
+    );
+    expect(Date.now() - inicio).toBeLessThan(TEMPO_DA_TRANSACAO_MS);
+    // O teto é da transação: fora dela, a conexão volta ao padrão do papel.
+    expect(await obterPrisma().$queryRaw<{ statement_timeout: string }[]>`SHOW statement_timeout`).toEqual([{ statement_timeout: '0' }]);
+    expect(await comOrgao(G, (tx) => tx.$queryRaw<{ statement_timeout: string }[]>`SHOW statement_timeout`)).toEqual([
+      { statement_timeout: '4s' },
+    ]);
   });
 });

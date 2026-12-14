@@ -37,7 +37,7 @@ export default async function DadosDoOrgao() {
         ) : null}
       </p>
 
-      <section aria-labelledby="titulo-identidade" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-identidade" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-identidade" className="text-lg font-semibold">
           Identidade
         </h2>

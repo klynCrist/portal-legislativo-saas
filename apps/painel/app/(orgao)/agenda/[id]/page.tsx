@@ -66,7 +66,7 @@ export default async function EditarEvento({ params, searchParams }: PaginaProps
         mensagemInicial={textoDoParametro((await searchParams).criado) ? 'Evento criado.' : undefined}
       />
 
-      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-6">
+      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-5 sm:p-6">
         <h2 id="titulo-excluir" className="text-lg font-semibold">
           Excluir evento
         </h2>

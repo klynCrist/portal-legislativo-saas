@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { chaveDoDia, chaveDoMes, DIAS_DA_SEMANA, gradeDoMes, type MesDoAno, mesAnterior, nomeDoMes, proximoMes } from '@/lib/agenda';
-import { comOrdinalNoDiaPrimeiro } from '@/lib/datas';
 import { comMaiuscula } from '@/lib/texto';
 import { Icone } from './Icone';
 
@@ -12,7 +11,7 @@ interface CalendarioDoMesProps {
   diaSelecionado: string | null;
 }
 
-const DIA_E_MES = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const MES_POR_EXTENSO = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' });
 
 function enderecoDoMes(mes: MesDoAno, dia?: string): string {
   return `/agenda?mes=${chaveDoMes(mes)}${dia ? `&dia=${dia}` : ''}`;
@@ -32,6 +31,8 @@ export function CalendarioDoMes({ mes, fuso, eventosPorDia, diaSelecionado }: Ca
   const hoje = chaveDoDia(new Date(), fuso);
   const anterior = mesAnterior(mes);
   const proximo = proximoMes(mes);
+  /** "dezembro", para o nome dos dias com evento ("1 de dezembro: 2 eventos"). */
+  const mesPorExtenso = MES_POR_EXTENSO.format(new Date(Date.UTC(mes.ano, mes.mes - 1, 1)));
 
   return (
     <div className="cartao p-5 sm:p-6">
@@ -82,7 +83,10 @@ export function CalendarioDoMes({ mes, fuso, eventosPorDia, diaSelecionado }: Ca
                   );
                 }
 
-                const descricao = `${comOrdinalNoDiaPrimeiro(DIA_E_MES.format(new Date(`${dia.chave}T12:00:00Z`)))}${ehHoje ? ', hoje' : ''}: ${quantidade} ${
+                // O número do dia aparece e o resto do nome fica em sr-only: o nome acessível
+                // começa pelo texto visível (WCAG 2.5.3). Sem o ordinal do dia 1: o Chrome põe
+                // um espaço antes do sr-only (é position: absolute), e o "º" ficaria solto ("1 º").
+                const restoDoNome = ` de ${mesPorExtenso}${ehHoje ? ', hoje' : ''}: ${quantidade} ${
                   quantidade === 1 ? 'evento' : 'eventos'
                 }${selecionado ? ' (selecionado)' : ''}`;
                 return (
@@ -90,13 +94,13 @@ export function CalendarioDoMes({ mes, fuso, eventosPorDia, diaSelecionado }: Ca
                     {/* O ponto embaixo do número marca o dia com evento (além do negrito e do link). */}
                     <Link
                       href={enderecoDoMes(mes, dia.chave)}
-                      aria-label={descricao}
                       aria-current={ehHoje ? 'date' : undefined}
                       className={`${DIA} font-bold transition-colors after:absolute after:bottom-[16%] after:size-1 after:rounded-full after:bg-current ${
                         selecionado ? 'a11y-hc-fundo bg-primaria text-primaria-texto' : 'text-primaria-forte hover:bg-papel'
                       } ${ehHoje && !selecionado ? 'ring-1 ring-linha-forte ring-inset' : ''}`}
                     >
                       {dia.dia}
+                      <span className="sr-only">{restoDoNome}</span>
                     </Link>
                   </td>
                 );

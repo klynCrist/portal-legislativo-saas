@@ -53,7 +53,9 @@ describe('páginas por blocos', () => {
     );
     // A página de outro órgão não aparece para o painel de A.
     expect(await comOrgao(A, (tx) => tx.pagina.findMany({ where: { orgaoId: B } }))).toEqual([]);
-    await expect(comOrgao(A, (tx) => tx.pagina.deleteMany())).rejects.toThrow(/permission denied/i);
+    // O painel exclui páginas próprias (Fase 8a), mas a inicial nunca: a política do banco a deixa de fora.
+    expect(await comOrgao(A, (tx) => tx.pagina.deleteMany())).toEqual({ count: 0 });
+    expect(await comOrgao(A, (tx) => tx.pagina.count({ where: { slug: PAGINA_INICIAL } }))).toBe(1);
     await expect(
       comOrgao(A, (tx) => tx.pagina.updateMany({ data: { template: 'outro' } })),
     ).rejects.toThrow(/permission denied/i);

@@ -59,7 +59,7 @@ export async function registrarPedido(
 
   const numero = await comOrgao(orgaoId, async (tx) => {
     await fixarChave(tx, chaveHash);
-    const numero = await proximoNumero(tx, orgaoId, CANAL_DO_ESIC, ano);
+    const numero = await proximoNumero(tx, CANAL_DO_ESIC, ano);
     // SQL explícito, só com as colunas que a vitrine pode gravar e sem RETURNING.
     const id = randomUUID();
     await tx.$executeRaw`

@@ -6,6 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  abrirSegredo,
   type AutorDaAlteracao,
   alertaDoDiaExiste,
   atendentesDoOrgao,
@@ -137,10 +138,16 @@ describe('a vitrine enfileira junto com o registro', () => {
     anonima = { protocolo: semNome.protocolo, id: await idPeloProtocolo(A, semNome.protocolo) };
 
     const fila = await filaDe(A);
-    expect(fila.filter((a) => a.referenciaId === identificada.id).map((a) => [a.tipo, a.segredo])).toEqual([
+    expect(fila.filter((a) => a.referenciaId === identificada.id).map((a) => [a.tipo, abrirSegredo(a.segredo)])).toEqual([
       ['MANIFESTACAO_RECEBIDA', recebida.chave],
       ['NOVA_MANIFESTACAO', null],
     ]);
+    // Na fila, a chave só cifrada: nem o texto puro nem nada que o contenha.
+    const guardada = fila.find((a) => a.tipo === 'MANIFESTACAO_RECEBIDA' && a.referenciaId === identificada.id)?.segredo ?? '';
+    expect(guardada).toMatch(/^v1:/);
+    expect(guardada).not.toContain(recebida.chave);
+    // Sem a chave privada, não abre.
+    expect(abrirSegredo(guardada, {})).toBeNull();
     expect(fila.filter((a) => a.referenciaId === anonima.id).map((a) => a.tipo)).toEqual(['NOVA_MANIFESTACAO']);
     // Datas em UTC, como o Prisma grava (o padrão do banco usaria o fuso da sessão).
     expect(Math.abs((fila[0]?.criadoEm.getTime() ?? 0) - agora.getTime())).toBeLessThan(1000);
@@ -162,7 +169,7 @@ describe('a vitrine enfileira junto com o registro', () => {
       ['NOVO_PEDIDO', 'PEDIDO_RECEBIDO', 'PEDIDO_RESPONDIDO', 'NOVO_RECURSO', 'RECURSO_RECEBIDO', 'RECURSO_DECIDIDO'].sort(),
     );
     // Só a confirmação leva a chave.
-    expect(doPedido.filter((a) => a.segredo).map((a) => [a.tipo, a.segredo])).toEqual([['PEDIDO_RECEBIDO', pedido.chave]]);
+    expect(doPedido.filter((a) => a.segredo).map((a) => [a.tipo, abrirSegredo(a.segredo)])).toEqual([['PEDIDO_RECEBIDO', pedido.chave]]);
   });
 
   it('não lê nem altera a fila, nem enfileira aviso de registro cuja chave não tem', async () => {
@@ -233,8 +240,9 @@ describe('envio', () => {
 
     const proxima = new Date(Date.now() + 5 * MINUTO);
     await marcarFalhaDoAviso(A, doPedido.id, 'Servidor SMTP fora do ar', proxima, new Date());
-    expect(await p.avisoEmail.findUnique({ where: { id: doPedido.id } })).toMatchObject({
-      segredo: pedido.chave,
+    const depoisDaFalha = await p.avisoEmail.findUnique({ where: { id: doPedido.id } });
+    expect(abrirSegredo(depoisDaFalha?.segredo ?? null)).toBe(pedido.chave);
+    expect(depoisDaFalha).toMatchObject({
       ultimoErro: 'Servidor SMTP fora do ar',
       proximaTentativaEm: proxima,
       descartadoEm: null,

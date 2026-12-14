@@ -14,7 +14,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Paginacao } from '@/components/Paginacao';
-import { CLASSE_LINK, Etiqueta } from '@/components/ui';
+import { CLASSE_LINK, Etiqueta, CLASSE_LINK_DA_LISTA, CLASSE_BOTAO, VARIANTES_DO_BOTAO, EstadoVazio, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import { dataHora, paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import {
   direitoDoParametro,
@@ -136,20 +136,24 @@ export default async function CaixaDaLgpd({ searchParams }: PaginaProps) {
             Filtrar
           </button>
           {filtrando ? (
-            <Link href="/lgpd" className={CLASSE_LINK}>
+            <Link href="/lgpd" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
               Limpar
             </Link>
           ) : null}
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-tinta-suave">
-        {resultado.total === 0
-          ? filtrando
-            ? 'Nenhuma solicitação com esses filtros.'
-            : 'Nenhuma solicitação em aberto.'
-          : `${resultado.total} ${resultado.total === 1 ? 'solicitação' : 'solicitações'}.`}
-      </p>
+      {resultado.total === 0 ? (
+        <EstadoVazio
+          icone="escudo"
+          titulo={filtrando ? 'Nenhuma solicitação com esses filtros.' : 'Nenhuma solicitação em aberto.'}
+          acao={filtrando ? <LinkLimparFiltros href="/lgpd" /> : undefined}
+        >
+          {filtrando ? 'Tente outra situação, prazo ou pedido.' : 'Tudo respondido. As novas solicitações dos titulares aparecem aqui.'}
+        </EstadoVazio>
+      ) : (
+        <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'solicitação' : 'solicitações'}.`}</ContagemDaLista>
+      )}
 
       {resultado.itens.length > 0 ? (
         <div className="mt-4 overflow-x-auto cartao">
@@ -159,7 +163,7 @@ export default async function CaixaDaLgpd({ searchParams }: PaginaProps) {
                 ? 'Solicitações em aberto, das que vencem antes às que vencem depois'
                 : 'Solicitações, das mais recentes às mais antigas'}
             </caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Protocolo
@@ -185,7 +189,7 @@ export default async function CaixaDaLgpd({ searchParams }: PaginaProps) {
                 return (
                   <tr key={s.id} className="border-t border-linha align-top transition-colors hover:bg-papel">
                     <td className="whitespace-nowrap px-4 py-3">
-                      <Link href={`/lgpd/${s.id}`} className={`font-mono font-medium ${CLASSE_LINK}`}>
+                      <Link href={`/lgpd/${s.id}`} className={`font-mono ${CLASSE_LINK_DA_LISTA}`}>
                         {formatarProtocolo(s.ano, s.numero, CANAL_DA_LGPD)}
                       </Link>
                       <span className="block text-tinta-suave">{s.nome}</span>

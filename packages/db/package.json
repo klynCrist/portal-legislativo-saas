@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./rotulos": "./src/rotulos.ts",
+    "./menu": "./src/menu.ts"
   },
   "scripts": {
     "generate": "prisma generate",
@@ -11,6 +13,7 @@
     "migrate:dev": "prisma migrate dev",
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "local": "tsx --env-file-if-exists=.env scripts/postgres-local.ts",
+    "simular-prazo": "tsx --env-file-if-exists=.env scripts/simular-prazo.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

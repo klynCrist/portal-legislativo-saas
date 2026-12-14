@@ -44,7 +44,7 @@ export function FormularioDocumento({ documento, tipos, situacoes, anoInicial, m
   const publicado = valor('publicado') || 'rascunho';
 
   return (
-    <form action={acao} className="mt-6 space-y-6 cartao p-6">
+    <form action={acao} className="mt-6 space-y-6 cartao p-5 sm:p-6">
       {documento ? <input type="hidden" name="id" value={documento.id} /> : null}
       {estado.erros ? <Aviso tipo="erro">Não foi possível salvar. Confira os campos marcados.</Aviso> : null}
       {estado.mensagem && !estado.erros ? <Aviso tipo="sucesso">{estado.mensagem}</Aviso> : null}

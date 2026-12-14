@@ -20,7 +20,7 @@ export function FormularioNovoOrgao({ dominioVitrines }: { dominioVitrines: stri
   const [slug, setSlug] = useState(valores.slug ?? '');
 
   return (
-    <form action={acao} className="space-y-6 rounded-2xl border border-linha bg-white p-6 shadow-[0_1px_2px_rgb(28_25_23/0.04)] sm:p-8">
+    <form action={acao} className="space-y-6 cartao p-6 sm:p-8">
       {estado.mensagem ? <Aviso tipo="erro">{estado.mensagem}</Aviso> : null}
 
       <fieldset className={GRUPO}>

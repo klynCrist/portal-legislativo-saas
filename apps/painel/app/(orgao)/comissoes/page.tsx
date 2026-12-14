@@ -1,7 +1,7 @@
 import { listarComissoesDoPainel } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, Etiqueta } from '@/components/ui';
+import { Aviso, CLASSE_LINK, Etiqueta, CLASSE_LINK_DA_LISTA, EstadoVazio, LinkDeCriar } from '@/components/ui';
 import { textoDoParametro } from '@/lib/formatos';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 
@@ -19,11 +19,9 @@ export default async function Comissoes({ searchParams }: PaginaProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="titulo-da-pagina">Comissões</h1>
-        <Link href="/comissoes/nova" className={CLASSE_LINK_BOTAO}>
-          Nova comissão
-        </Link>
+        <LinkDeCriar href="/comissoes/nova">Nova comissão</LinkDeCriar>
       </div>
-      <p className="mt-2 text-tinta-suave">
+      <p className="mt-1.5 text-tinta-suave">
         Comissões permanentes e temporárias, com os membros e a função de cada um. Os membros vêm do cadastro de{' '}
         <Link href="/vereadores" className={CLASSE_LINK}>
           vereadores
@@ -38,12 +36,14 @@ export default async function Comissoes({ searchParams }: PaginaProps) {
       ) : null}
 
       {comissoes.length === 0 ? (
-        <p className="mt-6 text-tinta-suave">Nenhuma comissão ainda. Cadastre pelo botão “Nova comissão”.</p>
+        <EstadoVazio icone="grupo" titulo="Nenhuma comissão ainda." acao={<LinkDeCriar href="/comissoes/nova">Nova comissão</LinkDeCriar>}>
+          Cadastre as comissões permanentes e temporárias e escolha os membros entre os vereadores.
+        </EstadoVazio>
       ) : (
         <div className="mt-6 overflow-x-auto cartao">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">Comissões, na ordem em que aparecem no portal (as inativas no fim)</caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Comissão
@@ -58,9 +58,9 @@ export default async function Comissoes({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {comissoes.map((comissao) => (
-                <tr key={comissao.id} className="border-t border-linha transition-colors hover:bg-papel">
+                <tr key={comissao.id} className="border-t border-linha transition-colors hover:bg-stone-50">
                   <td className="px-4 py-3">
-                    <Link href={`/comissoes/${comissao.id}`} className={`font-medium ${CLASSE_LINK}`}>
+                    <Link href={`/comissoes/${comissao.id}`} className={CLASSE_LINK_DA_LISTA}>
                       {comissao.nome}
                     </Link>
                   </td>

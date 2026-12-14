@@ -12,7 +12,7 @@ export default async function LayoutDaConta({ children }: Readonly<{ children: R
         usuario={{ nome: sessao.user.name, email: sessao.user.email }}
         superAdmin={ehSuperAdmin(sessao)}
       />
-      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-8">
+      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
     </>

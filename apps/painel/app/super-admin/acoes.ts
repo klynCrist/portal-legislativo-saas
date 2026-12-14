@@ -1,6 +1,7 @@
 'use server';
 
 import {
+  aplicarMudancaDoContrato,
   atualizarIdentidadeDoOrgao,
   criarConvite,
   implantarOrgao,
@@ -14,7 +15,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { guardarArquivo } from '@/lib/arquivos';
 import { autorDaRequisicao } from '@/lib/autor';
-import { STATUS_CONTRATO } from '@/lib/contrato';
+import { mudarStatusDoContrato, prorrogarBloqueioDoContrato } from '@/lib/avisos/contratos';
 import { type EstadoFormulario, primeiroErroPorCampo } from '@/lib/formulario';
 import { lerCores } from '@/lib/identidade';
 import { descreverModulo, lerModulos } from '@/lib/modulos';
@@ -88,6 +89,15 @@ export async function criarOrgao(_anterior: EstadoFormulario, formData: FormData
 
 const esquemaStatus = z.enum(['IMPLANTACAO', 'ATIVO', 'SUSPENSO', 'BLOQUEADO', 'ENCERRADO']);
 
+function revalidarOrgao(orgaoId: string) {
+  revalidatePath(`/super-admin/orgaos/${orgaoId}`);
+  revalidatePath('/super-admin');
+}
+
+/**
+ * Situação do contrato pelas regras da suspensão (`lib/suspensao.ts`): suspender manda o
+ * aviso do dia 0 e conta 30 dias; reativar devolve tudo e avisa; o bloqueio vem sozinho.
+ */
 export async function alterarStatusContrato(
   _anterior: EstadoFormulario,
   formData: FormData,
@@ -97,27 +107,51 @@ export async function alterarStatusContrato(
   const status = esquemaStatus.safeParse(formData.get('status'));
   if (!status.success) return { erros: { status: 'Escolha um status.' } };
 
-  const plataforma = obterPrismaPlataforma();
-  const contrato = await plataforma.contrato.findFirst({ where: { orgaoId }, orderBy: { criadoEm: 'desc' } });
-  if (!contrato) return { mensagem: 'Órgão sem contrato.' };
+  const resultado = await mudarStatusDoContrato(orgaoId, await autorDaRequisicao(sessao), status.data);
+  if (!resultado.ok) return { erros: { status: resultado.erro } };
+  revalidarOrgao(orgaoId);
+  return { mensagem: resultado.mensagem };
+}
 
-  // A suspensão começa a contar os 30 dias na primeira vez; o bloqueio mantém a data.
-  const suspensoEm =
-    status.data === 'SUSPENSO' || status.data === 'BLOQUEADO' ? (contrato.suspensoEm ?? new Date()) : null;
+/** Novo prazo para o bloqueio (negociação): também devolve o acesso a um órgão já bloqueado. */
+export async function prorrogarBloqueio(_anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  const sessao = await exigirSuperAdmin();
+  const orgaoId = String(formData.get('orgaoId') ?? '');
+  const dia = String(formData.get('novoBloqueio') ?? '').trim();
+  const resultado = await prorrogarBloqueioDoContrato(orgaoId, await autorDaRequisicao(sessao), dia);
+  if (!resultado.ok) return { erros: { novoBloqueio: resultado.erro }, valores: { novoBloqueio: dia } };
+  revalidarOrgao(orgaoId);
+  return { mensagem: resultado.mensagem };
+}
 
-  if (contrato.status === status.data) return { mensagem: 'O contrato já está com esse status.' };
-  await plataforma.contrato.update({ where: { id: contrato.id }, data: { status: status.data, suspensoEm } });
-  await registrarAuditoria(plataforma, orgaoId, await autorDaRequisicao(sessao), {
-    acao: 'contrato.status_alterado',
-    entidade: 'contrato',
-    entidadeId: contrato.id,
-    resumo: `Equipe WWS mudou o contrato de “${STATUS_CONTRATO[contrato.status].rotulo}” para “${STATUS_CONTRATO[status.data].rotulo}”`,
-    antes: { status: contrato.status },
-    depois: { status: status.data },
+const nomeDoContato = z.string().trim().max(120, { error: 'O nome pode ter até 120 caracteres.' });
+const emailDoContato = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((valor) => valor === '' || z.email().safeParse(valor).success, { error: 'Informe um e-mail válido.' });
+const esquemaContatos = z.object({ gestorNome: nomeDoContato, gestorEmail: emailDoContato, fiscalNome: nomeDoContato, fiscalEmail: emailDoContato });
+
+/** Gestor e fiscal do contrato, indicados pela Câmara: recebem os avisos de suspensão. */
+export async function salvarContatosDoContrato(_anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  const sessao = await exigirSuperAdmin();
+  const orgaoId = String(formData.get('orgaoId') ?? '');
+  const valores = Object.fromEntries(['gestorNome', 'gestorEmail', 'fiscalNome', 'fiscalEmail'].map((campo) => [campo, String(formData.get(campo) ?? '')]));
+  const lido = esquemaContatos.safeParse(valores);
+  if (!lido.success) return { erros: primeiroErroPorCampo(lido.error), valores };
+
+  const resultado = await aplicarMudancaDoContrato(obterPrismaPlataforma(), orgaoId, await autorDaRequisicao(sessao), {
+    dados: {
+      gestorNome: lido.data.gestorNome || null,
+      gestorEmail: lido.data.gestorEmail || null,
+      fiscalNome: lido.data.fiscalNome || null,
+      fiscalEmail: lido.data.fiscalEmail || null,
+    },
+    auditoria: { acao: 'contrato.contatos_alterados', resumo: 'Equipe WWS alterou os contatos do contrato (gestor e fiscal)' },
   });
-  revalidatePath(`/super-admin/orgaos/${orgaoId}`);
-  revalidatePath('/super-admin');
-  return { mensagem: 'Status do contrato atualizado.' };
+  if (resultado === 'nao-encontrado') return { mensagem: 'Órgão sem contrato.' };
+  revalidarOrgao(orgaoId);
+  return { mensagem: resultado === 'sem-alteracao' ? 'Os contatos já estavam assim.' : 'Contatos do contrato salvos.' };
 }
 
 /** Ouvidoria e e-SIC no portal ou em outro sistema (link externo), no contrato mais recente. */

@@ -76,6 +76,8 @@ services:
       ENVIAR_AVISOS: "sim"
       EMAIL_REMETENTE: avisos@${DOMINIO}
       EMAILS_DIR: /dados/emails
+      # Abre a chave de consulta cifrada pela vitrine na fila de avisos (só o painel tem a privada).
+      AVISOS_CHAVE_PRIVADA: ${AVISOS_CHAVE_PRIVADA:?defina AVISOS_CHAVE_PRIVADA no .env (npm run vm:pacote gera)}
     volumes:
       - arquivos:/dados/arquivos
       - emails:/dados/emails
@@ -93,6 +95,8 @@ services:
         condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://portal_vitrine:${PORTAL_VITRINE_SENHA}@db:5432/portal
+      # Cifra a chave de consulta na fila de avisos; a vitrine nunca tem a privada.
+      AVISOS_CHAVE_PUBLICA: ${AVISOS_CHAVE_PUBLICA:?defina AVISOS_CHAVE_PUBLICA no .env (npm run vm:pacote gera)}
       PAINEL_URL: https://painel.${DOMINIO:?defina DOMINIO no .env}
       DOMINIO_VITRINES: ${DOMINIO}
       ARQUIVOS_DIR: /dados/arquivos

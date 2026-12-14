@@ -50,7 +50,7 @@ export async function registrarManifestacao(
   const numero = await comOrgao(orgaoId, async (tx) => {
     // Com a chave fixada, o RLS deixa a vitrine ver a linha que ela mesma insere.
     await fixarChave(tx, chaveHash);
-    const numero = await proximoNumero(tx, orgaoId, CANAL_DA_OUVIDORIA, ano);
+    const numero = await proximoNumero(tx, CANAL_DA_OUVIDORIA, ano);
     // SQL explícito: só as colunas que a vitrine pode gravar, sem RETURNING (o `create`
     // do Prisma pede de volta colunas que ela não pode ler, como o IP). Datas em UTC,
     // como o Prisma grava.

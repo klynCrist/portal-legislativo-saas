@@ -86,7 +86,7 @@ export default async function AtendimentoDaSolicitacao({ params, searchParams }:
       ) : null}
 
       {aberta ? (
-        <section aria-labelledby="titulo-prazo" className="mt-6 cartao p-6">
+        <section aria-labelledby="titulo-prazo" className="mt-6 cartao p-5 sm:p-6">
           <h2 id="titulo-prazo" className="text-lg font-semibold">
             Prazo
           </h2>
@@ -99,7 +99,7 @@ export default async function AtendimentoDaSolicitacao({ params, searchParams }:
         </section>
       ) : null}
 
-      <section aria-labelledby="titulo-solicitacao" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-solicitacao" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-solicitacao" className="text-lg font-semibold">
           {DIREITO_DO_TITULAR[s.direito].rotulo}
         </h2>
@@ -140,7 +140,7 @@ export default async function AtendimentoDaSolicitacao({ params, searchParams }:
           </div>
 
           {s.situacao === 'RECEBIDA' ? (
-            <section aria-labelledby="titulo-analise" className="mt-6 cartao p-6">
+            <section aria-labelledby="titulo-analise" className="mt-6 cartao p-5 sm:p-6">
               <h2 id="titulo-analise" className="text-lg font-semibold">
                 Iniciar a análise
               </h2>
@@ -151,7 +151,7 @@ export default async function AtendimentoDaSolicitacao({ params, searchParams }:
             </section>
           ) : null}
 
-          <section aria-labelledby="titulo-responder" className="mt-6 cartao p-6">
+          <section aria-labelledby="titulo-responder" className="mt-6 cartao p-5 sm:p-6">
             <h2 id="titulo-responder" className="text-lg font-semibold">
               Responder
             </h2>
@@ -170,7 +170,7 @@ export default async function AtendimentoDaSolicitacao({ params, searchParams }:
           </section>
         </>
       ) : (
-        <section aria-labelledby="titulo-resposta" className="mt-6 cartao p-6">
+        <section aria-labelledby="titulo-resposta" className="mt-6 cartao p-5 sm:p-6">
           <h2 id="titulo-resposta" className="text-lg font-semibold">
             Resposta: {s.decisao ? DECISAO_DA_SOLICITACAO[s.decisao].rotulo : ''}
           </h2>

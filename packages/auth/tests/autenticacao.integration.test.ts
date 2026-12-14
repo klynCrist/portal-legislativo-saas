@@ -17,6 +17,20 @@ async function entrar(email: string): Promise<Headers> {
   return cookiesDe(headers);
 }
 
+/** Requisição HTTP pelo handler, como o navegador faria em /api/auth (com a origem do painel). */
+function pelaRota(metodo: 'GET' | 'POST', caminho: string, sessao: Headers, corpo?: object): Promise<Response> {
+  const headers = new Headers(sessao);
+  headers.set('origin', 'http://localhost:3000');
+  if (corpo) headers.set('content-type', 'application/json');
+  return auth.handler(
+    new Request(`http://localhost:3000/api/auth${caminho}`, {
+      method: metodo,
+      headers,
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    }),
+  );
+}
+
 let superAdminId = '';
 
 beforeAll(async () => {
@@ -114,6 +128,37 @@ describe('o órgão não se autogerencia', () => {
         headers: await entrar(ADMIN),
       }),
     ).rejects.toThrow();
+  });
+
+  it('pelo navegador, o admin do órgão não convida, não troca papel nem tira ninguém', async () => {
+    const sessao = await entrar(ADMIN);
+    const membro = await obterPrisma().member.findFirst({ where: { organizationId: ORGAO, user: { email: ADMIN } } });
+    const tentativas: [string, object][] = [
+      ['/organization/invite-member', { email: 'intrusa@fora.test', role: 'admin', organizationId: ORGAO }],
+      ['/organization/update-member-role', { memberId: membro?.id, role: 'owner', organizationId: ORGAO }],
+      ['/organization/remove-member', { memberIdOrEmail: SUPER, organizationId: ORGAO }],
+      ['/organization/leave', { organizationId: ORGAO }],
+    ];
+    for (const [caminho, corpo] of tentativas) {
+      const resposta = await pelaRota('POST', caminho, sessao, corpo);
+      expect(resposta.status, caminho).toBe(404);
+    }
+    expect(await obterPrisma().invitation.count({ where: { email: 'intrusa@fora.test' } })).toBe(0);
+    expect((await obterPrisma().member.findFirst({ where: { id: membro?.id } }))?.role).toBe('admin');
+  });
+
+  it('pelo navegador, nem o super admin usa as rotas do plugin admin (ele grava pelo painel)', async () => {
+    const sessao = await entrar(SUPER);
+    expect((await pelaRota('GET', '/admin/list-users', sessao)).status).toBe(404);
+    // O caminho é normalizado antes da conferência.
+    expect((await pelaRota('GET', '/admin/./list-users', sessao)).status).toBe(404);
+    expect((await pelaRota('POST', '/admin/set-role', sessao, { userId: superAdminId, role: 'user' })).status).toBe(404);
+  });
+
+  it('o aceite do convite, que o painel usa, continua aberto', async () => {
+    const resposta = await pelaRota('POST', '/organization/accept-invitation', await entrar(ADMIN), { invitationId: 'nao-existe' });
+    expect(resposta.status).not.toBe(404);
+    expect(resposta.status).toBeGreaterThanOrEqual(400);
   });
 
   it('o admin do órgão não muda o slug (endereço da vitrine)', async () => {

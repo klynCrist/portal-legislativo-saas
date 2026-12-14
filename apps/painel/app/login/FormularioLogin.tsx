@@ -44,7 +44,9 @@ export function FormularioLogin({ destino }: { destino: string }) {
       {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
       <Campo rotulo="E-mail" name="email" type="email" autoComplete="username" required />
       <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
-      <Botao pendente={pendente}>{pendente ? 'Entrando…' : 'Entrar'}</Botao>
+      <Botao pendente={pendente} className="w-full">
+        {pendente ? 'Entrando…' : 'Entrar'}
+      </Botao>
     </form>
   );
 }

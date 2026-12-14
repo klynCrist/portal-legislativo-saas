@@ -5,7 +5,9 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "importar:interlegis": "tsx --tsconfig ../../tsconfig.base.json --env-file-if-exists=.env scripts/importar-interlegis.ts",
+    "importar:joomla": "tsx --tsconfig ../../tsconfig.base.json --env-file-if-exists=.env scripts/importar-joomla.ts"
   },
   "dependencies": {
     "@portal/arquivos": "*",

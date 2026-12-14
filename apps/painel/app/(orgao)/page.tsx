@@ -20,23 +20,125 @@ import {
   podeEditarDadosDoOrgao,
   rotuloDoPapel,
 } from '@/lib/orgao';
-import { enderecoNaVitrine } from '@/lib/requisicao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
+
+interface Numero {
+  rotulo: string;
+  valor: number;
+  /** Cada número leva à lista já filtrada. */
+  href: string;
+  /** O número pede atenção (prazo). */
+  alerta?: 'vermelho' | 'ambar';
+}
 
 interface SecaoDoResumo {
   id: string;
   titulo: string;
   icone: NomeDoIcone;
+  /** A lista inteira da seção. */
+  href: string;
   /** Atalho para cadastrar (a Ouvidoria não tem: quem cria é o cidadão). */
   novo?: { href: string; rotulo: string };
-  /** Cada número leva à lista já filtrada. Com `alerta`, o número pede atenção (prazo). */
-  numeros: { rotulo: string; valor: number; href: string; alerta?: 'vermelho' | 'ambar' }[];
+  numeros: Numero[];
+  /** Ocupa a largura toda (seção com três números). */
+  larga?: boolean;
 }
 
 const COR_DO_ALERTA = { vermelho: 'text-red-700', ambar: 'text-amber-700' } as const;
+const PONTO_DO_ALERTA = { vermelho: 'bg-red-600', ambar: 'bg-amber-500' } as const;
 
-/** Seções com prazo legal correndo: ocupam a linha toda, no alto da página. */
-const PRAZO_LEGAL = new Set(['ouvidoria', 'esic', 'lgpd']);
+/** O primeiro nome para a saudação ("Olá, Ana"); sem nome, a saudação fica sem ele. */
+function primeiroNome(nome: string): string {
+  return nome.trim().split(/\s+/)[0] ?? '';
+}
+
+/** Ouvidoria, e-SIC e LGPD: prazo legal correndo, no alto da página, com o que vence em destaque. */
+function SecaoDePrazo({ secao }: { secao: SecaoDoResumo }) {
+  return (
+    <section aria-labelledby={`titulo-${secao.id}`} className="cartao flex min-w-0 flex-col">
+      <div className="flex items-center justify-between gap-3 px-5 pt-4">
+        <h3 id={`titulo-${secao.id}`} className="flex items-center gap-2.5 font-semibold text-tinta">
+          <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-md bg-marca-suave text-marca">
+            <Icone nome={secao.icone} className="size-4" />
+          </span>
+          {secao.titulo}
+        </h3>
+      </div>
+      <ul className="mt-2 px-2 pb-2">
+        {secao.numeros.map((numero) => (
+          <li key={numero.href}>
+            <Link
+              href={numero.href}
+              className="group flex min-h-10 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm text-tinta-suave transition-colors hover:bg-papel hover:text-tinta focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-marca"
+            >
+              <span className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full ${numero.alerta ? PONTO_DO_ALERTA[numero.alerta] : 'bg-linha-media'}`}
+                />
+                {numero.rotulo}
+              </span>
+              <span
+                className={`text-lg font-semibold tabular-nums ${numero.alerta ? COR_DO_ALERTA[numero.alerta] : 'text-tinta'}`}
+              >
+                {numero.valor}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Seção do conteúdo: título que leva à lista e os números lado a lado, cada um para a lista filtrada. */
+function SecaoDoConteudo({ secao }: { secao: SecaoDoResumo }) {
+  return (
+    <section aria-labelledby={`titulo-${secao.id}`} className={`cartao min-w-0 overflow-hidden ${secao.larga ? 'lg:col-span-2' : ''}`}>
+      <div className="flex items-center justify-between gap-3 px-5 pt-4">
+        <h3 id={`titulo-${secao.id}`} className="flex items-center gap-2.5 font-semibold text-tinta">
+          <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-md bg-marca-suave text-marca">
+            <Icone nome={secao.icone} className="size-4" />
+          </span>
+          {secao.titulo}
+        </h3>
+        <Link
+          href={secao.href}
+          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm font-medium text-tinta-fraca transition-colors hover:bg-papel hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca"
+        >
+          Ver tudo
+          <span className="sr-only"> em {secao.titulo}</span>
+          <Icone nome="chevron-direita" className="size-4" />
+        </Link>
+      </div>
+      {/* Uma coluna por número, sempre na mesma linha: no celular o rótulo quebra, a grade não. */}
+      <ul
+        className="mt-3 grid divide-x divide-linha border-t border-linha"
+        style={{ gridTemplateColumns: `repeat(${secao.numeros.length}, minmax(0, 1fr))` }}
+      >
+        {secao.numeros.map((numero) => (
+          <li key={numero.href} className="flex min-w-0">
+            <Link
+              href={numero.href}
+              className="group flex w-full flex-col gap-1 px-4 py-4 transition-colors hover:bg-papel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-marca sm:px-5"
+            >
+              <span className="text-[1.75rem] leading-none font-semibold tracking-tight text-tinta tabular-nums">
+                {numero.valor}
+              </span>
+              <span className="flex items-center gap-1 text-sm text-tinta-suave group-hover:text-tinta">
+                {numero.rotulo}
+                <Icone
+                  nome="seta-direita"
+                  className="size-3.5 shrink-0 text-tinta-fraca opacity-0 transition-[opacity,translate] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+                />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default async function InicioDoPainel() {
   const { sessao, orgaoId, papel } = await exigirOrgaoAtivo();
@@ -57,16 +159,15 @@ export default async function InicioDoPainel() {
     resumoDaTransparencia(orgaoId),
     resumoDosVereadores(orgaoId),
   ]);
-  const vitrine = marca ? enderecoNaVitrine(marca.slug) : null;
 
-  const secoes: SecaoDoResumo[] = [
-    // Prazo legal correndo: a Ouvidoria vem primeiro para quem atende.
+  const prazos: SecaoDoResumo[] = [
     ...(ouvidoria
       ? [
           {
             id: 'ouvidoria',
             titulo: 'Ouvidoria',
             icone: 'balao' as const,
+            href: '/ouvidoria',
             numeros: [
               { rotulo: 'Em aberto', valor: ouvidoria.abertas, href: '/ouvidoria' },
               {
@@ -90,7 +191,8 @@ export default async function InicioDoPainel() {
           {
             id: 'esic',
             titulo: 'e-SIC',
-            icone: 'documento' as const,
+            icone: 'informacao' as const,
+            href: '/e-sic',
             numeros: [
               { rotulo: 'Pedidos em aberto', valor: esic.abertos, href: '/e-sic' },
               {
@@ -113,8 +215,9 @@ export default async function InicioDoPainel() {
       ? [
           {
             id: 'lgpd',
-            titulo: 'LGPD: solicitações do titular',
+            titulo: 'LGPD',
             icone: 'escudo' as const,
+            href: '/lgpd',
             numeros: [
               { rotulo: 'Em aberto', valor: lgpd.abertas, href: '/lgpd' },
               {
@@ -133,10 +236,14 @@ export default async function InicioDoPainel() {
           },
         ]
       : []),
+  ];
+
+  const conteudo: SecaoDoResumo[] = [
     {
       id: 'noticias',
       titulo: 'Notícias',
       icone: 'noticia',
+      href: '/noticias',
       novo: { href: '/noticias/nova', rotulo: 'Nova notícia' },
       numeros: [
         { rotulo: 'Publicadas', valor: noticias.publicada, href: '/noticias?situacao=publicada' },
@@ -148,9 +255,10 @@ export default async function InicioDoPainel() {
       id: 'agenda',
       titulo: 'Agenda',
       icone: 'calendario',
+      href: '/agenda',
       novo: { href: '/agenda/novo', rotulo: 'Novo evento' },
       numeros: [
-        { rotulo: 'Próximos eventos no portal', valor: agenda.proximos, href: '/agenda?situacao=publicado' },
+        { rotulo: 'Próximos no portal', valor: agenda.proximos, href: '/agenda?situacao=publicado' },
         { rotulo: 'Rascunhos', valor: agenda.rascunhos, href: '/agenda?periodo=todos&situacao=rascunho' },
       ],
     },
@@ -158,6 +266,7 @@ export default async function InicioDoPainel() {
       id: 'documentos',
       titulo: 'Documentos legislativos',
       icone: 'documento',
+      href: '/documentos',
       novo: { href: '/documentos/novo', rotulo: 'Novo documento' },
       numeros: [
         { rotulo: 'Publicados', valor: documentos.publicados, href: '/documentos?situacao=publicado' },
@@ -168,7 +277,8 @@ export default async function InicioDoPainel() {
       id: 'transparencia',
       titulo: 'Transparência',
       icone: 'grafico',
-      novo: { href: '/transparencia/novo', rotulo: 'Novo item' },
+      href: '/transparencia',
+      novo: { href: '/transparencia/novo', rotulo: 'Novo item de transparência' },
       numeros: [
         { rotulo: 'Publicados', valor: transparencia.publicados, href: '/transparencia?situacao=publicado' },
         { rotulo: 'Rascunhos', valor: transparencia.rascunhos, href: '/transparencia?situacao=rascunho' },
@@ -178,7 +288,9 @@ export default async function InicioDoPainel() {
       id: 'vereadores',
       titulo: 'Vereadores, Mesa e comissões',
       icone: 'pessoas',
+      href: '/vereadores',
       novo: { href: '/vereadores/novo', rotulo: 'Novo vereador' },
+      larga: true,
       numeros: [
         { rotulo: 'Vereadores em exercício', valor: vereadores.emExercicio, href: '/vereadores' },
         { rotulo: 'Na Mesa Diretora', valor: vereadores.naMesa, href: '/mesa-diretora' },
@@ -187,66 +299,76 @@ export default async function InicioDoPainel() {
     },
   ];
 
+  const nome = primeiroNome(sessao.user.name);
+  const pendencias = prazos.reduce(
+    (total, secao) => total + secao.numeros.filter((numero) => numero.alerta === 'vermelho').reduce((soma, n) => soma + n.valor, 0),
+    0,
+  );
+
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <h1 className="titulo-da-pagina sm:text-4xl">{marca?.nomeOficial ?? 'Painel'}</h1>
-          <p className="mt-2 text-tinta-suave">
-            Olá, {sessao.user.name}. Você entrou como {rotuloDoPapel(papel)} deste órgão.
-          </p>
-        </div>
-        {vitrine ? (
-          <a href={vitrine} className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario}`}>
-            Ver o portal
-            <Icone nome="externo" className="size-4" />
-          </a>
-        ) : null}
+      <div>
+        <p className="text-sm font-medium text-tinta-fraca">{marca?.nomeOficial ?? 'Painel'}</p>
+        <h1 className="titulo-da-pagina mt-1">{nome ? `Olá, ${nome}` : 'Olá'}</h1>
+        <p className="mt-1.5 text-tinta-suave">Você entrou como {rotuloDoPapel(papel)} deste órgão.</p>
       </div>
 
-      {/* Seções lado a lado enquanto couberem; as de prazo legal (Ouvidoria, e-SIC e LGPD) ocupam a linha toda. */}
-      <div className="mt-10 flex flex-wrap gap-6">
-        {secoes.map((secao) => (
-          <section
-            key={secao.id}
-            aria-labelledby={`titulo-${secao.id}`}
-            className={`cartao min-w-0 grow p-5 sm:p-6 ${PRAZO_LEGAL.has(secao.id) ? 'basis-full' : 'basis-[26rem]'}`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id={`titulo-${secao.id}`} className="flex items-center gap-3 text-lg font-semibold text-tinta">
-                <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-xl bg-marca-suave text-marca">
-                  <Icone nome={secao.icone} className="size-5" />
-                </span>
-                {secao.titulo}
-              </h2>
-              {secao.novo ? (
-                <Link href={secao.novo.href} className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario} min-h-9 py-1.5`}>
-                  <Icone nome="mais" className="size-4" />
+      {/* Atalhos: o que mais se cadastra, a um clique de qualquer seção. */}
+      <section aria-labelledby="titulo-atalhos" className="mt-8">
+        <h2 id="titulo-atalhos" className="text-sm font-semibold text-tinta-suave">
+          Atalhos
+        </h2>
+        <ul className="mt-2.5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {conteudo.flatMap((secao) =>
+            secao.novo ? (
+              <li key={secao.novo.href}>
+                <Link
+                  href={secao.novo.href}
+                  className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario} h-full w-full justify-start pl-3 text-left sm:w-auto`}
+                >
+                  <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-md bg-marca-suave text-marca">
+                    <Icone nome="mais" className="size-3.5" />
+                  </span>
                   {secao.novo.rotulo}
                 </Link>
-              ) : null}
-            </div>
-            <ul className="mt-5 flex flex-wrap gap-3">
-              {secao.numeros.map((numero) => (
-                <li key={numero.href} className="flex min-w-0 grow basis-32">
-                  <Link
-                    href={numero.href}
-                    className="movel group flex w-full flex-col justify-between gap-2 rounded-xl border border-linha bg-papel p-4 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-mola hover:-translate-y-0.5 hover:border-linha-media hover:bg-white hover:shadow-cartao focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca active:translate-y-0 active:scale-[0.98]"
-                  >
-                    <span className={`font-titulo text-4xl leading-none font-semibold tabular-nums ${numero.alerta ? COR_DO_ALERTA[numero.alerta] : 'text-tinta'}`}>
-                      {numero.valor}
-                    </span>
-                    <span className="flex items-end justify-between gap-2 text-sm text-tinta-suave">
-                      {numero.rotulo}
-                      <Icone nome="seta-direita" className="size-4 shrink-0 text-tinta-fraca transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+              </li>
+            ) : (
+              []
+            ),
+          )}
+        </ul>
+      </section>
+
+      {prazos.length ? (
+        <section aria-labelledby="titulo-prazos" className="mt-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="titulo-prazos" className="text-lg font-semibold text-tinta">
+              Prazos de atendimento
+            </h2>
+            <p className={`text-sm ${pendencias > 0 ? 'font-semibold text-red-700' : 'text-tinta-fraca'}`}>
+              {pendencias > 0
+                ? `${pendencias} ${pendencias === 1 ? 'atendimento com prazo vencido' : 'atendimentos com prazo vencido'}`
+                : 'Nenhum prazo vencido'}
+            </p>
+          </div>
+          <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {prazos.map((secao) => (
+              <SecaoDePrazo key={secao.id} secao={secao} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="titulo-conteudo" className="mt-10">
+        <h2 id="titulo-conteudo" className="text-lg font-semibold text-tinta">
+          Conteúdo do portal
+        </h2>
+        <div className="mt-3 grid gap-4 lg:grid-cols-2">
+          {conteudo.map((secao) => (
+            <SecaoDoConteudo key={secao.id} secao={secao} />
+          ))}
+        </div>
+      </section>
 
       {podeEditarDadosDoOrgao(papel) ? (
         <p className="mt-8 flex items-start gap-2 text-sm text-tinta-suave">

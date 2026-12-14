@@ -26,7 +26,9 @@ Sai em `deploy\vm\pacote\portal-vm-AAAA-MM-DD-HHMM.tar.gz`. O script:
 - confere que o banco tem as mesmas migrations do código;
 - faz um dump novo e copia a pasta `.arquivos`;
 - cria o `deploy\vm\.env` com senhas aleatórias e o mesmo `BETTER_AUTH_SECRET` do painel local,
-  senão quem já ativou o 2FA não consegue entrar. Rodando de novo, o `.env` é mantido.
+  senão quem já ativou o 2FA não consegue entrar. Rodando de novo, o `.env` é mantido;
+- gera o par da chave de consulta dos avisos (`AVISOS_CHAVE_PUBLICA` para a vitrine e
+  `AVISOS_CHAVE_PRIVADA` para o painel), também no `.env` que já existia, se faltar.
 
 **O pacote tem dados pessoais e senhas.** Não compartilhe nem envie para repositório.
 
@@ -186,5 +188,6 @@ não testado na VM). Para recomeçar do zero com o dump do pacote novo: `docker 
 - **Câmara "não encontrada":** o endereço precisa ter o slug da câmara (ex.: `pocone`), e a rota
   `*` precisa existir no túnel e no DNS.
 - **E-mails dos avisos:** sem SMTP, viram arquivos no volume `emails`
-  (`docker compose exec painel ls /dados/emails`). Nada sai da VM.
+  (`docker compose exec painel ls /dados/emails`). Nada sai da VM. Eles levam a chave de
+  consulta: a rotina diária do painel apaga os de mais de 7 dias.
 - **Backup do banco da VM:** `docker compose exec db pg_dump -U postgres -Fc portal > portal-vm.dump`.

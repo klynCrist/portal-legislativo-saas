@@ -2,7 +2,7 @@ import { listarVereadoresDoPainel } from '@portal/db';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, Etiqueta, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
+import { Aviso, CLASSE_LINK, Etiqueta, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO, CLASSE_LINK_DA_LISTA, EstadoVazio, LinkDeCriar, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import { paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
 import { SITUACOES_DO_VEREADOR, situacaoDoVereadorDoParametro } from '@/lib/vereadores';
@@ -27,11 +27,9 @@ export default async function Vereadores({ searchParams }: PaginaProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="titulo-da-pagina">Vereadores</h1>
-        <Link href="/vereadores/novo" className={CLASSE_LINK_BOTAO}>
-          Novo vereador
-        </Link>
+        <LinkDeCriar href="/vereadores/novo">Novo vereador</LinkDeCriar>
       </div>
-      <p className="mt-2 text-tinta-suave">
+      <p className="mt-1.5 text-tinta-suave">
         Quem aparece no portal, com foto, partido, biografia e contato do gabinete. A{' '}
         <Link href="/mesa-diretora" className={CLASSE_LINK}>
           Mesa Diretora
@@ -77,26 +75,30 @@ export default async function Vereadores({ searchParams }: PaginaProps) {
             Filtrar
           </button>
           {filtrando ? (
-            <Link href="/vereadores" className={CLASSE_LINK}>
+            <Link href="/vereadores" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
               Limpar
             </Link>
           ) : null}
         </div>
       </form>
 
-      <p role="status" className="mt-6 text-tinta-suave">
-        {resultado.total === 0
-          ? filtrando
-            ? 'Nenhum vereador com esses filtros.'
-            : 'Nenhum vereador em exercício. Cadastre pelo botão “Novo vereador”.'
-          : `${resultado.total} ${resultado.total === 1 ? 'vereador' : 'vereadores'}.`}
-      </p>
+      {resultado.total === 0 ? (
+        <EstadoVazio
+          icone="usuario"
+          titulo={filtrando ? 'Nenhum vereador com esses filtros.' : 'Nenhum vereador em exercício.'}
+          acao={filtrando ? <LinkLimparFiltros href="/vereadores" /> : <LinkDeCriar href="/vereadores/novo">Novo vereador</LinkDeCriar>}
+        >
+          {filtrando ? 'Tente outra situação ou parte do nome ou do partido.' : 'A Mesa Diretora e as comissões usam este cadastro.'}
+        </EstadoVazio>
+      ) : (
+        <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'vereador' : 'vereadores'}.`}</ContagemDaLista>
+      )}
 
       {resultado.itens.length > 0 ? (
         <div className="mt-4 overflow-x-auto cartao">
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">Vereadores, na ordem em que aparecem no portal</caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Vereador
@@ -114,9 +116,9 @@ export default async function Vereadores({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {resultado.itens.map((vereador) => (
-                <tr key={vereador.id} className="border-t border-linha transition-colors hover:bg-papel">
+                <tr key={vereador.id} className="border-t border-linha transition-colors hover:bg-stone-50">
                   <td className="px-4 py-3">
-                    <Link href={`/vereadores/${vereador.id}`} className={`font-medium ${CLASSE_LINK}`}>
+                    <Link href={`/vereadores/${vereador.id}`} className={CLASSE_LINK_DA_LISTA}>
                       {vereador.nome}
                     </Link>
                     {vereador.partido ? <span className="block text-tinta-suave">{vereador.partido}</span> : null}

@@ -96,8 +96,8 @@ export default async function ListaDeOrgaos({ searchParams }: PaginaProps) {
       />
 
       {orgaos.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-linha-media bg-white px-6 py-16 text-center">
-          <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-marca-suave text-marca">
+        <div className="mt-10 flex flex-col items-center rounded-xl border border-dashed border-linha-media bg-white px-6 py-16 text-center">
+          <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-xl bg-marca-suave text-marca">
             <Icone nome="camara" className="size-6" />
           </span>
           <p className="mt-4 font-semibold text-tinta">Nenhum órgão implantado ainda.</p>
@@ -143,7 +143,7 @@ export default async function ListaDeOrgaos({ searchParams }: PaginaProps) {
                   type="search"
                   defaultValue={q}
                   placeholder="Nome, endereço ou município"
-                  className="block min-h-10 w-full rounded-xl border border-linha-forte bg-white py-2 pr-3 pl-10 text-sm text-tinta placeholder:text-tinta-fraca transition-colors hover:border-tinta-suave focus-visible:border-marca focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-marca sm:w-72"
+                  className="block min-h-10 w-full rounded-lg border border-linha-forte bg-white py-2 pr-3 pl-10 text-sm text-tinta placeholder:text-tinta-fraca transition-colors hover:border-tinta-suave focus-visible:border-marca focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-marca sm:w-72"
                 />
               </div>
               <button type="submit" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.secundario} min-h-10 py-2`}>
@@ -168,11 +168,11 @@ export default async function ListaDeOrgaos({ searchParams }: PaginaProps) {
           </div>
 
           {visiveis.length > 0 ? (
-            <div className="mt-3 overflow-hidden rounded-2xl border border-linha bg-white shadow-[0_1px_2px_rgb(28_25_23/0.04)]">
+            <div className="mt-3 overflow-hidden cartao">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[46rem] text-left text-sm">
                   <caption className="sr-only">Órgãos implantados{filtrando ? ' (lista filtrada)' : ''}</caption>
-                  <thead className="border-b border-linha bg-papel text-xs font-semibold tracking-[0.06em] text-tinta-fraca uppercase">
+                  <thead className="cabecalho-da-tabela">
                     <tr>
                       <th scope="col" className="px-5 py-3">
                         Órgão
@@ -196,7 +196,7 @@ export default async function ListaDeOrgaos({ searchParams }: PaginaProps) {
                       const status = orgao.contratos[0]?.status;
                       const vitrine = enderecoNaVitrine(orgao.slug);
                       return (
-                        <tr key={orgao.id} className="transition-colors hover:bg-papel">
+                        <tr key={orgao.id} className="transition-colors hover:bg-stone-50">
                           <td className="px-5 py-4">
                             <div className="flex items-center gap-3">
                               <Iniciais nome={orgao.name} />

@@ -30,7 +30,7 @@ export default async function NovoOrgao() {
         <div className="min-w-0 grow-[2] basis-[32rem]">
           <FormularioNovoOrgao dominioVitrines={process.env.DOMINIO_VITRINES ?? '<vitrines>'} />
         </div>
-        <aside aria-labelledby="titulo-passos" className="grow basis-64 rounded-2xl border border-linha bg-white p-6">
+        <aside aria-labelledby="titulo-passos" className="grow basis-64 cartao p-5 sm:p-6">
           <h2 id="titulo-passos" className="font-semibold text-tinta">
             O que acontece ao implantar
           </h2>

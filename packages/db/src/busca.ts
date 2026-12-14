@@ -2,7 +2,8 @@ import { COLUNAS_DO_ARQUIVO_ENVIADO, type ResumoDoArquivo, separarArquivo } from
 import { consultarDocumentos, type ResumoDeDocumento } from './documentos';
 import { type CategoriaTransparencia, Prisma } from './generated/prisma/client';
 import { comOrgao, type TransacaoDoOrgao } from './orgao';
-import { contemOsTermos } from './termos-de-busca';
+import { contemOsTermos, contemOsTermosNormalizados } from './termos-de-busca';
+import { ITENS_COM_ANO, ORDEM_DOS_ITENS } from './transparencia';
 
 /** Seções da página de busca, na ordem em que aparecem. As páginas fixas do template ficam com a vitrine. */
 export const SECOES_DA_BUSCA = ['noticias', 'documentos', 'agenda', 'vereadores', 'comissoes', 'transparencia'] as const;
@@ -37,10 +38,20 @@ async function consultar<T>(tx: TransacaoDoOrgao, consulta: Prisma.Sql): Promise
 }
 
 /**
- * O texto da notícia sem as marcações: o painel grava HTML (texto rico), e a busca não pode
- * achar "strong" ou "href". Voltam a ser texto só os sinais que o HTML canônico escapa.
+ * Páginas próprias no ar (Fase 8a) com os termos no título ou no texto, que a publicação
+ * grava sem as marcações (`texto_busca`). A busca as mostra com as páginas do portal.
  */
-const CONTEUDO_SEM_MARCACAO = Prisma.sql`replace(replace(replace(regexp_replace(conteudo, '<[^>]*>', ' ', 'g'), '&lt;', '<'), '&gt;', '>'), '&amp;', '&')`;
+export async function buscarPaginasProprias(orgaoId: string, termos: string[], limite = 20): Promise<{ slug: string; titulo: string }[]> {
+  if (termos.length === 0) return [];
+  return comOrgao(orgaoId, (tx) =>
+    tx.$queryRaw<{ slug: string; titulo: string }[]>(Prisma.sql`
+      SELECT slug, titulo
+      FROM pagina
+      WHERE publicada AND slug <> 'inicio' AND ${contemOsTermos(Prisma.sql`concat_ws(' ', titulo, texto_busca)`, termos)}
+      ORDER BY titulo
+      LIMIT ${limite}`),
+  );
+}
 
 function paginacao(limite: number, deslocamento: number) {
   return Prisma.sql`LIMIT ${limite} OFFSET ${deslocamento}`;
@@ -72,7 +83,7 @@ export async function buscar(
               SELECT titulo, slug, resumo, publicada_em AS "publicadaEm", (count(*) OVER ())::int AS total
               FROM noticia
               WHERE status = 'PUBLICADA' AND publicada_em <= (now() AT TIME ZONE 'UTC')
-                AND ${contemOsTermos(Prisma.sql`concat_ws(' ', titulo, resumo, ${CONTEUDO_SEM_MARCACAO})`, termos)}
+                AND ${contemOsTermosNormalizados(Prisma.sql`texto_normalizado`, termos)}
               ORDER BY publicada_em DESC ${pagina}`,
           );
           break;
@@ -117,16 +128,17 @@ export async function buscar(
                 Parameters<typeof separarArquivo>[0]
             >(
               tx,
+              // Dentro da seção, a mesma ordem da página dela na vitrine.
               Prisma.sql`
                 SELECT i.id, i.titulo, i.url, i.categoria, i.formato, i.bytes, ${COLUNAS_DO_ARQUIVO_ENVIADO},
                        (count(*) OVER ())::int AS total
-                FROM item_transparencia i
+                FROM ${ITENS_COM_ANO}
                 LEFT JOIN arquivo a ON a.id = i.arquivo_id
                 WHERE i.publicado AND ${contemOsTermos(
                   Prisma.sql`concat_ws(' ', i.titulo, i.descricao, i.referencia, replace(i.categoria::text, '_', ' '))`,
                   termos,
                 )}
-                ORDER BY i.categoria, i.ordem, i.data DESC NULLS LAST ${pagina}`,
+                ORDER BY i.categoria, ${ORDEM_DOS_ITENS} ${pagina}`,
             );
             resultados.transparencia = { total: encontrados.total, itens: encontrados.itens.map(separarArquivo) };
           }

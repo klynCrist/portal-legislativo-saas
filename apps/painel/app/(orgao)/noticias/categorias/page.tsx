@@ -21,7 +21,7 @@ export default async function Categorias() {
       <h1 className="titulo-da-pagina mt-3">Categorias de notícias</h1>
       <p className="mt-2 text-tinta-suave">A categoria aparece acima do título da notícia no portal.</p>
 
-      <section aria-labelledby="titulo-nova" className="mt-6 cartao p-6">
+      <section aria-labelledby="titulo-nova" className="mt-6 cartao p-5 sm:p-6">
         <h2 id="titulo-nova" className="text-lg font-semibold">
           Nova categoria
         </h2>

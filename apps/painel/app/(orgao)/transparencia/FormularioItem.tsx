@@ -41,7 +41,7 @@ export function FormularioItem({ item, secoes, secaoInicial, mensagemInicial }: 
   const publicado = valor('publicado') || 'rascunho';
 
   return (
-    <form action={acao} className="mt-6 space-y-6 cartao p-6">
+    <form action={acao} className="mt-6 space-y-6 cartao p-5 sm:p-6">
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       {estado.erros ? <Aviso tipo="erro">Não foi possível salvar. Confira os campos marcados.</Aviso> : null}
       {estado.mensagem && !estado.erros ? <Aviso tipo="sucesso">{estado.mensagem}</Aviso> : null}

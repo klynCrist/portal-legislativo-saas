@@ -1,8 +1,10 @@
+import type { ItemPronto } from '@portal/db/menu';
 import type { ComponentType, ReactNode } from 'react';
 import type { OrgaoDaVitrine } from '@/lib/orgao';
 import { Shell as ShellCamaraV1 } from './camara/v1/Shell';
 
-type Shell = ComponentType<{ orgao: OrgaoDaVitrine; children: ReactNode }>;
+/** A casca recebe o órgão e o menu do cabeçalho já montado (Fase 8b). */
+type Shell = ComponentType<{ orgao: OrgaoDaVitrine; menu: ItemPronto[]; children: ReactNode }>;
 
 /** Casca de cada template e versão. Um órgão fica na versão em que está até migrar. */
 const CASCAS: Record<string, Record<number, Shell>> = {

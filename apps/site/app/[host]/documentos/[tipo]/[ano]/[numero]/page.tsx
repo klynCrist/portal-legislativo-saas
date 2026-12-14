@@ -20,7 +20,8 @@ const carregar = cache(async (host: string, tipo: string, ano: string, numero: s
   const orgao = await resolverOrgao(host);
   const anoDoDocumento = inteiroPositivo(ano);
   const numeroDoDocumento = inteiroPositivo(numero);
-  if (!orgao || !anoDoDocumento || !numeroDoDocumento) return null;
+  // Portal bloqueado: nada do documento é buscado (o layout mostra a página de indisponível).
+  if (!orgao || orgao.bloqueado || !anoDoDocumento || !numeroDoDocumento) return null;
   const documento = await obterDocumento(orgao.id, tipo, anoDoDocumento, numeroDoDocumento);
   return documento ? { orgao, documento } : null;
 });

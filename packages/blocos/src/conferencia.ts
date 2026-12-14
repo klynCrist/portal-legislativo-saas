@@ -5,7 +5,7 @@
  */
 import { BLOCOS_CAMARA_V1, type PropsDoBloco, type TipoDeBloco } from './camara-v1';
 import { ehChaveDeArquivo } from './midia';
-import { ehObjeto, ehTipoDeBloco, lerPagina } from './pagina';
+import { type BlocoDaPagina, ehObjeto, ehTipoDeBloco, lerPagina } from './pagina';
 import type { DadosDaPagina } from './tipos';
 
 /** Blocos numa página: bem mais do que uma página inicial usa, e longe de pesar na vitrine. */
@@ -20,12 +20,46 @@ export interface ProblemaDaPagina {
   /** Nome do bloco ("Acesso rápido"), para a frase. */
   bloco: string | null;
   mensagem: string;
+  /** Campo da página com o problema (o título da página própria), para o construtor mostrar. */
+  campo?: 'titulo';
 }
 
 const daPagina = (mensagem: string): ProblemaDaPagina => ({ blocoId: null, bloco: null, mensagem });
 
+/**
+ * A página inicial ou uma página própria do órgão (Fase 8a, ex.: História da Câmara). A
+ * própria tem título (no topo da página, em `root.props.titulo`) e não leva abertura: a
+ * abertura traz o nome da Câmara no título principal, e a página já tem o dela.
+ */
+export type TipoDePagina = 'inicial' | 'propria';
+
+/** Tamanho do título de uma página própria. */
+export const TAMANHO_DO_TITULO_DA_PAGINA = 120;
+
+/** Blocos que só a página inicial aceita. */
+export const BLOCOS_SO_DA_INICIAL: readonly TipoDeBloco[] = ['Abertura'];
+
+/** O bloco pode entrar neste tipo de página? */
+export function blocoPermitido(tipo: TipoDeBloco, tipoDePagina: TipoDePagina): boolean {
+  return tipoDePagina === 'inicial' || !BLOCOS_SO_DA_INICIAL.includes(tipo);
+}
+
+/**
+ * Os blocos de uma página própria para desenhar: os publicados que este tipo de página
+ * aceita, sem a página padrão do template no lugar quando não há nenhum.
+ */
+export function blocosDaPaginaPropria(dados: unknown): BlocoDaPagina[] {
+  return lerPagina(dados).blocos.filter((bloco) => blocoPermitido(bloco.tipo, 'propria'));
+}
+
+/** O título da raiz da página, sem os espaços das pontas (vazio se não houver). */
+export function tituloDaPagina(dados: unknown): string {
+  const raiz = ehObjeto(dados) && ehObjeto(dados.root) && ehObjeto(dados.root.props) ? dados.root.props : {};
+  return typeof raiz.titulo === 'string' ? raiz.titulo.trim() : '';
+}
+
 /** O que precisa ser corrigido antes de publicar, na ordem dos blocos. Vazio: pode publicar. */
-export function problemasDaPagina(dados: unknown): ProblemaDaPagina[] {
+export function problemasDaPagina(dados: unknown, tipoDePagina: TipoDePagina = 'inicial'): ProblemaDaPagina[] {
   if (JSON.stringify(dados ?? null).length > TAMANHO_MAXIMO_DA_PAGINA) {
     return [daPagina('A página ficou grande demais: encurte os textos longos ou remova blocos.')];
   }
@@ -34,6 +68,13 @@ export function problemasDaPagina(dados: unknown): ProblemaDaPagina[] {
   if (conteudo.length === 0) return [daPagina('A página precisa de pelo menos um bloco.')];
 
   const problemas: ProblemaDaPagina[] = [];
+  if (tipoDePagina === 'propria') {
+    const titulo = tituloDaPagina(dados);
+    if (!titulo) problemas.push({ ...daPagina('Dê um título à página (em "Página", na barra da direita).'), campo: 'titulo' });
+    else if (titulo.length > TAMANHO_DO_TITULO_DA_PAGINA) {
+      problemas.push({ ...daPagina(`O título da página pode ter até ${TAMANHO_DO_TITULO_DA_PAGINA} caracteres.`), campo: 'titulo' });
+    }
+  }
   if (conteudo.length > MAXIMO_DE_BLOCOS) problemas.push(daPagina(`A página pode ter até ${MAXIMO_DE_BLOCOS} blocos.`));
 
   let aberturas = 0;
@@ -45,6 +86,10 @@ export function problemasDaPagina(dados: unknown): ProblemaDaPagina[] {
       return;
     }
     const definicao = BLOCOS_CAMARA_V1[bloco.type];
+    if (!blocoPermitido(bloco.type, tipoDePagina)) {
+      problemas.push({ blocoId, bloco: definicao.rotulo, mensagem: 'este bloco é só da página inicial: remova-o desta página.' });
+      return;
+    }
     if (bloco.type === 'Abertura') {
       aberturas += 1;
       if (aberturas > 1) {
@@ -64,10 +109,10 @@ export function problemasDaPagina(dados: unknown): ProblemaDaPagina[] {
  * A página como vai para a vitrine: só os blocos conhecidos, cada propriedade conferida
  * (espaços das pontas tirados, padrões aplicados) e `id` sem repetição.
  */
-export function normalizarPagina(dados: unknown): DadosDaPagina {
+export function normalizarPagina(dados: unknown, tipoDePagina: TipoDePagina = 'inicial'): DadosDaPagina {
   const { blocos } = lerPagina(dados);
-  const raiz = ehObjeto(dados) && ehObjeto(dados.root) && ehObjeto(dados.root.props) ? dados.root.props : {};
-  const titulo = typeof raiz.titulo === 'string' && raiz.titulo.trim() ? raiz.titulo.trim().slice(0, 120) : 'Página inicial';
+  const titulo =
+    tituloDaPagina(dados).slice(0, TAMANHO_DO_TITULO_DA_PAGINA) || (tipoDePagina === 'inicial' ? 'Página inicial' : 'Página');
   const usados = new Set<string>();
   return {
     root: { props: { titulo } },
@@ -90,8 +135,8 @@ export interface ImagemNaPagina {
 }
 
 /**
- * As imagens da biblioteca que a página usa (capa do vídeo, imagens dos destaques). A
- * publicação confere no banco que cada uma existe, é imagem e é do órgão.
+ * As imagens da biblioteca que a página usa (capa do vídeo, imagens dos destaques, fundo
+ * do banner). A publicação confere no banco que cada uma existe, é imagem e é do órgão.
  */
 export function imagensDaPagina(dados: unknown): ImagemNaPagina[] {
   const conteudo = ehObjeto(dados) && Array.isArray(dados.content) ? dados.content : [];
@@ -102,6 +147,7 @@ export function imagensDaPagina(dados: unknown): ImagemNaPagina[] {
     const blocoId = typeof props.id === 'string' ? props.id : null;
     const nome = BLOCOS_CAMARA_V1[bloco.type].rotulo;
     if (bloco.type === 'Video' && ehChaveDeArquivo(props.capa)) imagens.push({ blocoId, bloco: nome, onde: 'a capa', chave: props.capa });
+    if (bloco.type === 'Banner' && ehChaveDeArquivo(props.imagem)) imagens.push({ blocoId, bloco: nome, onde: 'a imagem', chave: props.imagem });
     if (bloco.type === 'Destaques' && Array.isArray(props.itens)) {
       props.itens.forEach((item, indice) => {
         if (ehObjeto(item) && ehChaveDeArquivo(item.imagem)) imagens.push({ blocoId, bloco: nome, onde: `destaque ${indice + 1}`, chave: item.imagem });
@@ -114,4 +160,16 @@ export function imagensDaPagina(dados: unknown): ImagemNaPagina[] {
 /** Propriedades de um bloco recém-incluído no construtor: os padrões do esquema. */
 export function propsPadraoDoBloco<T extends TipoDeBloco>(tipo: T): PropsDoBloco<T> {
   return BLOCOS_CAMARA_V1[tipo].esquema.parse({}) as PropsDoBloco<T>;
+}
+
+/**
+ * A página com as propriedades que faltam em cada bloco preenchidas pelo padrão. Página
+ * publicada antes de um campo existir (o fundo da abertura, o layout das notícias) abre
+ * no construtor já com o valor que a vitrine usa, e não com o campo em branco.
+ */
+export function comPropsPadrao(dados: DadosDaPagina): DadosDaPagina {
+  return {
+    ...dados,
+    content: dados.content.map((bloco) => (ehTipoDeBloco(bloco.type) ? { ...bloco, props: { ...propsPadraoDoBloco(bloco.type), ...bloco.props } } : bloco)),
+  };
 }

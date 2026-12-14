@@ -3,6 +3,7 @@ import { fusoDaUf } from '@portal/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Paginacao } from '@/components/Paginacao';
+import { EstadoVazio } from '@/components/ui';
 import { dataHora, paginaDoParametro } from '@/lib/formatos';
 import { obterMarcaDoOrgao, podeVerHistorico } from '@/lib/orgao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
@@ -35,12 +36,20 @@ export default async function Historico({ searchParams }: PaginaProps) {
       </p>
 
       {historico.itens.length === 0 ? (
-        <p className="mt-6 text-tinta-suave">Nenhuma alteração registrada ainda.</p>
+        <EstadoVazio icone="relogio" titulo="Nenhuma alteração registrada ainda.">
+          Cada criação, alteração ou exclusão feita no painel fica registrada aqui.
+        </EstadoVazio>
       ) : (
-        <div className="mt-6 overflow-x-auto cartao">
+        // Sem links nas linhas: a caixa recebe o foco para quem usa teclado rolar a tabela para o lado.
+        <section
+          aria-label="Alterações do painel"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa do foco (WCAG 2.1.1).
+          tabIndex={0}
+          className="mt-6 overflow-x-auto cartao focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca"
+        >
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">Alterações do painel, da mais recente para a mais antiga</caption>
-            <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+            <thead className="cabecalho-da-tabela">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">
                   Quando
@@ -55,7 +64,7 @@ export default async function Historico({ searchParams }: PaginaProps) {
             </thead>
             <tbody>
               {historico.itens.map((registro) => (
-                <tr key={registro.id} className="border-t border-linha transition-colors hover:bg-papel align-top">
+                <tr key={registro.id} className="border-t border-linha transition-colors hover:bg-stone-50 align-top">
                   <td className="whitespace-nowrap px-4 py-3 text-tinta-suave">
                     <time dateTime={registro.criadoEm.toISOString()}>{dataHora(registro.criadoEm, fuso)}</time>
                   </td>
@@ -68,7 +77,7 @@ export default async function Historico({ searchParams }: PaginaProps) {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
 
       <Paginacao pagina={historico.pagina} totalDePaginas={historico.totalDePaginas} caminho="/historico" />

@@ -67,6 +67,8 @@
   --ease-mola: cubic-bezier(0.22, 1, 0.36, 1);
 
   --shadow-cartao: 0 1px 2px rgb(28 25 23 / 0.04), 0 14px 32px -18px rgb(28 25 23 / 0.3);
+  /* Cartão sob o ponteiro: a sombra abre e desce, como um objeto que sai da mesa. */
+  --shadow-elevado: 0 2px 4px rgb(28 25 23 / 0.04), 0 24px 48px -20px rgb(28 25 23 / 0.32);
   --shadow-flutuante: 0 2px 8px rgb(28 25 23 / 0.06), 0 28px 56px -24px rgb(28 25 23 / 0.4);
 }
 
@@ -111,6 +113,11 @@
 
   .sobre-primaria .superficie :focus-visible {
     outline-color: var(--cor-primaria-forte, #1e3a8a);
+  }
+
+  /* Sobre foto escurecida (banner com imagem): o contorno do foco em branco, que aparece no véu. */
+  .sobre-foto :focus-visible {
+    outline-color: #fff;
   }
 
   kbd {
@@ -218,17 +225,159 @@
     @apply inline-flex items-center gap-1 rounded-full border border-current px-2.5 py-0.5 text-xs leading-5 font-semibold;
   }
 
-  /* Botões: resposta imediata ao toque (escala no pressionar), sem esperar o clique terminar. */
+  /*
+    Etiqueta (categoria da notícia, "PNTP 2026"): a cor de destaque do órgão, com o texto
+    que tem contraste sobre ela. A borda transparente vira contorno no alto contraste.
+  */
+  .etiqueta {
+    @apply inline-flex max-w-full items-center rounded-full border border-transparent bg-destaque px-2.5 py-1 text-xs leading-none font-bold tracking-[0.02em] text-destaque-texto;
+  }
+
+  /*
+    Faixas com a cor da Câmara (abertura, números, banner sem imagem). O gradiente vai da
+    primária para a primária "profunda", que se afasta da cor do texto (mais escura sob
+    texto branco, mais clara sob texto preto): o contraste da faixa nunca piora.
+  */
+  .fundo-gradiente {
+    background-image:
+      radial-gradient(70rem 32rem at 0% 0%, var(--cor-primaria) 0%, transparent 70%),
+      linear-gradient(155deg, var(--cor-primaria) 20%, var(--cor-primaria-profunda, var(--cor-primaria)) 100%);
+  }
+
+  /*
+    Arcos do plenário: anéis finos que saem do canto de baixo, como as bancadas de uma
+    Câmara, na cor que se afasta do texto (o contraste só aumenta) e somem antes do título.
+  */
+  .padrao-plenario {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      repeating-radial-gradient(
+        circle at var(--centro-dos-arcos, 92% 115%),
+        transparent 0 calc(2.75rem - 1.5px),
+        var(--cor-dos-arcos) calc(2.75rem - 1px) 2.75rem
+      );
+    mask-image: radial-gradient(
+      ellipse 75% 95% at var(--centro-dos-arcos, 92% 115%),
+      #000 0%,
+      rgb(0 0 0 / 0.55) 55%,
+      transparent 88%
+    );
+    --cor-dos-arcos: color-mix(in oklab, var(--cor-contra-primaria, #000) 22%, transparent);
+  }
+
+  /*
+    Véu sobre a foto, atrás de texto branco (notícia principal): pelo menos 66% de preto em
+    toda a área do texto, o que dá contraste AA até sobre foto branca; só o preenchimento de
+    cima, onde não há texto, esmaece até sumir. No alto contraste, vira preto sólido
+    (a11y-hc-fundo no mesmo elemento).
+  */
+  .veu-da-foto {
+    --esmaecer: 5rem;
+    padding-top: var(--esmaecer);
+    background-image: linear-gradient(to top, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.66) calc(100% - var(--esmaecer)), transparent);
+  }
+
+  /*
+    Véu do banner de campanha, sobre a foto inteira: de 80% a 62% de preto, nunca menos,
+    porque o texto branco pode ocupar a largura toda no celular (62% dá mais de 6:1 até
+    sobre foto branca). No alto contraste, o preto sólido (a11y-hc-fundo) cobre a foto.
+  */
+  .veu-do-banner {
+    background-image: linear-gradient(100deg, rgb(0 0 0 / 0.8) 0%, rgb(0 0 0 / 0.7) 45%, rgb(0 0 0 / 0.62) 100%);
+  }
+
+  /*
+    Carrossel: rolagem nativa na horizontal (dedo, roda, teclado pelos links) com encaixe,
+    sem passar sozinho. A trilha vai até a borda direita da tela e o próximo cartão aparece
+    cortado, como convite para rolar.
+  */
+  .carrossel {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-linha-media) transparent;
+    margin-right: calc(50% - 50vw);
+    padding-right: max(1rem, calc(50vw - 50%));
+    /*
+      Folga em volta dos cartões, que a rolagem cortaria: o contorno do foco (5px para fora
+      do cartão) e a subida de 4px no hover. A margem negativa mantém o alinhamento.
+    */
+    margin-left: -0.5rem;
+    padding-left: 0.5rem;
+    scroll-padding-inline-start: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .carrossel > * {
+    scroll-snap-align: start;
+  }
+
+  /*
+    Número com contagem animada (bloco Números): durante a contagem, o valor final fica no
+    lugar, transparente (guarda a largura e continua para o leitor de tela), e a contagem
+    passa por cima, na camada [data-contagem].
+  */
+  .contador {
+    position: relative;
+    display: inline-block;
+  }
+
+  .contador[data-contando] > :not([data-contagem]) {
+    opacity: 0;
+  }
+
+  .contador [data-contagem] {
+    position: absolute;
+    inset: 0;
+    white-space: nowrap;
+  }
+
+  /*
+    Borda de baixo em curva suave (abertura): a faixa não termina num corte reto, e o
+    branco da página entra por baixo dela. Os filhos (padrão) são cortados junto.
+  */
+  .curva-inferior {
+    --altura-da-curva: clamp(2.25rem, 5vw, 4.5rem);
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--altura-da-curva) + 1px) no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1440V34C1290 74 1130 98 930 84C700 68 520 30 310 34C190 37 90 56 0 76Z'/%3E%3C/svg%3E")
+        bottom / 100% var(--altura-da-curva) no-repeat;
+  }
+
+  /*
+    Botões: resposta imediata ao toque (encolhem um pouco no pressionar, sem esperar o
+    clique terminar) e a cor muda com transição no hover.
+  */
   .botao {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center leading-tight font-semibold;
     -webkit-tap-highlight-color: transparent;
     transition:
       transform 120ms ease-out,
-      box-shadow 180ms ease-out;
+      box-shadow 180ms ease-out,
+      background-color 180ms ease-out,
+      color 180ms ease-out;
   }
 
   .botao:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.98);
+  }
+
+  /* Ação principal: a cor de destaque do órgão (só botões e etiquetas usam essa cor). */
+  .botao-destaque {
+    @apply bg-destaque text-destaque-texto;
+    box-shadow:
+      0 1px 2px rgb(28 25 23 / 0.16),
+      inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  }
+
+  /* Sobre foto escurecida (banner): branco, com o texto escuro neutro. */
+  .botao-claro {
+    @apply bg-white text-tinta;
+    box-shadow: 0 1px 2px rgb(28 25 23 / 0.2);
   }
 
   .botao:disabled {
@@ -256,10 +405,24 @@
 
   @media (hover: hover) {
     .botao-primario:hover:not(:disabled),
-    .botao-invertido:hover {
+    .botao-invertido:hover,
+    .botao-destaque:hover,
+    .botao-claro:hover {
       box-shadow:
         0 1px 2px rgb(28 25 23 / 0.12),
         0 10px 24px -12px rgb(28 25 23 / 0.5);
+    }
+
+    /*
+      No hover, o fundo se afasta da cor do texto (escurece sob texto branco, clareia sob
+      texto preto): o contraste só aumenta.
+    */
+    .botao-primario:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--cor-primaria) 84%, var(--cor-contra-primaria, #000));
+    }
+
+    .botao-destaque:hover {
+      background-color: color-mix(in oklab, var(--cor-destaque) 84%, var(--cor-contra-destaque, #000));
     }
 
     .botao-secundario:hover {
@@ -305,8 +468,8 @@
 
   @media (hover: hover) {
     .cartao-interativo:hover {
-      @apply border-linha-media shadow-cartao;
-      transform: translateY(-2px);
+      @apply border-linha-media shadow-elevado;
+      transform: translateY(-4px);
     }
   }
 
@@ -518,6 +681,25 @@ html[data-a11y-contraste="alto"] svg {
   }
 }
 
+/*
+  Revelar ao rolar (blocos da página inicial): o bloco que ainda está abaixo da tela entra
+  subindo e aparecendo. Só o script põe o estado "esperando" (AnimacoesDaPagina), e só com
+  o movimento liberado: sem JavaScript, com movimento reduzido ou na impressão, tudo já
+  aparece. A opacidade não tira o conteúdo do leitor de tela nem da busca da página.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  [data-revelar="esperando"] {
+    opacity: 0;
+    transform: translateY(1.75rem);
+  }
+
+  [data-revelar="revelado"] {
+    transition:
+      opacity 700ms var(--ease-mola),
+      transform 900ms var(--ease-mola);
+  }
+}
+
 /* Impressão (leis, notícias): só o conteúdo, sem barras, menu, busca e avisos. */
 @media print {
   .nao-imprimir,
@@ -532,5 +714,10 @@ html[data-a11y-contraste="alto"] svg {
 
   .cartao {
     break-inside: avoid;
+  }
+
+  [data-revelar] {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

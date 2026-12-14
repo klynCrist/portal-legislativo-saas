@@ -5,12 +5,49 @@ import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, organization, twoFactor } from 'better-auth/plugins';
 import { adminAc, userAc } from 'better-auth/plugins/admin/access';
+import { registroDeAcessos } from './acessos';
 
 /** Papel global da equipe WWS (campo `user.role`, plugin `admin`). */
 export const PAPEL_SUPER_ADMIN = 'superadmin';
 
 /** Por quantos dias um dispositivo marcado como confiável dispensa o código do 2FA. */
 export const DIAS_DISPOSITIVO_CONFIAVEL = 30;
+
+/**
+ * Rotas dos plugins que ninguém chama pelo navegador. Quem mexe em órgão, convite, vínculo
+ * e papel global é o Super Admin, que grava direto no banco (com histórico), e as chamadas
+ * `auth.api.*` do servidor não passam por aqui. Abertas, elas deixavam o admin de um órgão
+ * convidar contas e trocar papéis sem passar pelo Super Admin e sem registro, mesmo antes de
+ * ativar o 2FA (que só as páginas exigem). Vale só o caminho exato, que o Better Auth
+ * normaliza ("/admin/./x" é "/admin/x"); variantes codificadas nem chegam ao roteador.
+ */
+export const ROTAS_FECHADAS = [
+  '/organization/create',
+  '/organization/update',
+  '/organization/delete',
+  '/organization/invite-member',
+  '/organization/cancel-invitation',
+  '/organization/update-member-role',
+  '/organization/remove-member',
+  '/organization/leave',
+  '/admin/ban-user',
+  '/admin/create-user',
+  '/admin/get-user',
+  '/admin/has-permission',
+  '/admin/impersonate-user',
+  '/admin/list-user-sessions',
+  '/admin/list-users',
+  '/admin/remove-user',
+  '/admin/revoke-user-session',
+  '/admin/revoke-user-sessions',
+  '/admin/set-role',
+  '/admin/set-user-password',
+  '/admin/stop-impersonating',
+  '/admin/unban-user',
+  '/admin/update-user',
+];
+
+const QUINZE_MINUTOS = 15 * 60;
 
 async function temConvitePendente(email: string): Promise<boolean> {
   const convite = await obterPrisma().invitation.findFirst({
@@ -38,6 +75,24 @@ export function criarAuth() {
     appName: 'Portal Legislativo',
     database: prismaAdapter(obterPrisma(), { provider: 'postgresql' }),
     emailAndPassword: { enabled: true, minPasswordLength: 12 },
+    disabledPaths: ROTAS_FECHADAS,
+    // Limite por IP e por rota, em memória (o painel roda num processo só), ligado em
+    // produção. O padrão da biblioteca, 3 a cada 10 s, deixava ~25 mil senhas por dia por IP.
+    // O login tem folga para a equipe de uma Câmara que sai pelo mesmo IP.
+    rateLimit: {
+      customRules: {
+        '/sign-in/email': { window: QUINZE_MINUTOS, max: 20 },
+        '/sign-up/email': { window: 60 * 60, max: 5 },
+        '/change-password': { window: QUINZE_MINUTOS, max: 5 },
+        '/two-factor/*': { window: QUINZE_MINUTOS, max: 10 },
+      },
+    },
+    advanced: {
+      // Atrás da Cloudflare, o IP vem no `cf-connecting-ip` (ela sobrescreve o que o cliente
+      // mandar); o `x-forwarded-for` fica para outro proxy. Sem nenhum dos dois, todos caem
+      // na mesma conta do limite, por rota.
+      ipAddress: { ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'] },
+    },
     databaseHooks: {
       user: {
         create: {
@@ -83,6 +138,9 @@ export function criarAuth() {
       }),
       // Obrigatório para super admin e admins de órgão (a exigência fica em apps/painel/lib/sessao.ts).
       twoFactor({ trustDeviceMaxAge: DIAS_DISPOSITIVO_CONFIAVEL * 24 * 60 * 60 }),
+      // Login, 2FA, cadastro e convite no registro de acessos (e o convite aceito no histórico
+      // do órgão). Depois do `twoFactor`: precisa ver a resposta que ele deu.
+      registroDeAcessos(),
       // Grava os cookies de sessão quando a API é chamada em Server Actions. Sempre o último.
       nextCookies(),
     ],

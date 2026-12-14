@@ -2,7 +2,7 @@
  * Cria (ou promove) um super admin da equipe WWS.
  * Lê SUPERADMIN_EMAIL, SUPERADMIN_NOME e SUPERADMIN_SENHA do ambiente (veja .env.example).
  */
-import { obterPrisma } from '@portal/db';
+import { obterPrisma, obterPrismaPlataforma } from '@portal/db';
 import { criarAuth } from '../src/config';
 import { criarSuperAdmin } from '../src/superadmin';
 
@@ -20,3 +20,4 @@ await criarSuperAdmin(criarAuth(), {
 });
 console.log(`Super admin pronto: ${SUPERADMIN_EMAIL}`);
 await obterPrisma().$disconnect();
+await obterPrismaPlataforma().$disconnect();

@@ -13,7 +13,7 @@
  * O pacote tem dados pessoais e senhas: não compartilhe.
  */
 import { execFileSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -172,6 +172,13 @@ function prepararEnv(dominio: string | undefined): { criado: boolean; dominio: s
     const segredo = existsSync(doPainel) ? lerVariavel(readFileSync(doPainel, 'utf8'), 'BETTER_AUTH_SECRET') : '';
     if (!segredo) throw new Error('BETTER_AUTH_SECRET não encontrado em apps/painel/.env.');
     conteudo = definirVariavel(conteudo, 'BETTER_AUTH_SECRET', segredo);
+  }
+  // Par da chave de consulta na fila de avisos (a vitrine cifra, o painel abre). Não depende
+  // do volume do banco: o .env que já existe ganha o par se ainda não tiver.
+  if (!lerVariavel(conteudo, 'AVISOS_CHAVE_PRIVADA')) {
+    const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    conteudo = definirVariavel(conteudo, 'AVISOS_CHAVE_PUBLICA', publicKey.export({ type: 'spki', format: 'der' }).toString('base64'));
+    conteudo = definirVariavel(conteudo, 'AVISOS_CHAVE_PRIVADA', privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'));
   }
   if (dominio) conteudo = definirVariavel(conteudo, 'DOMINIO', normalizarDominio(dominio));
   writeFileSync(arquivo, conteudo);

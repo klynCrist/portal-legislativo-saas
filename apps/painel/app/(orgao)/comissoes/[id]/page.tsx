@@ -108,7 +108,7 @@ export default async function EditarComissao({ params, searchParams }: PaginaPro
           </ul>
         )}
 
-        <div className="mt-6 cartao p-6">
+        <div className="mt-6 cartao p-5 sm:p-6">
           <h3 className="font-semibold">Incluir membro</h3>
           {disponiveis.length > 0 ? (
             <FormularioMembro comissaoId={comissao.id} funcoes={FUNCOES} vereadores={disponiveis} />
@@ -130,7 +130,7 @@ export default async function EditarComissao({ params, searchParams }: PaginaPro
         </div>
       </section>
 
-      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-6">
+      <section aria-labelledby="titulo-excluir" className="mt-8 cartao p-5 sm:p-6">
         <h2 id="titulo-excluir" className="text-lg font-semibold">
           Excluir comissão
         </h2>

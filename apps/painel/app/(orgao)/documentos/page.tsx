@@ -2,7 +2,7 @@ import { listarAnosDosDocumentos, listarDocumentosDoPainel, listarTiposDeDocumen
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Paginacao } from '@/components/Paginacao';
-import { Aviso, CLASSE_LINK, CLASSE_LINK_BOTAO, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO } from '@/components/ui';
+import { Aviso, EtiquetaDePublicacao, CLASSE_BOTAO, VARIANTES_DO_BOTAO, CLASSE_CAMPO, CLASSE_LINK_DA_LISTA, EstadoVazio, LinkDeCriar, LinkSecundario, LinkLimparFiltros, ContagemDaLista } from '@/components/ui';
 import { paginaDoParametro, textoDoParametro } from '@/lib/formatos';
 import { FILTRO_DE_PUBLICACAO, situacaoDoParametro } from '@/lib/publicacao';
 import { exigirOrgaoAtivo } from '@/lib/sessao';
@@ -43,18 +43,12 @@ export default async function Documentos({ searchParams }: PaginaProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="titulo-da-pagina">Documentos legislativos</h1>
-        <div className="flex flex-wrap items-center gap-4">
-          <Link href="/documentos/tipos" className={CLASSE_LINK}>
-            Tipos de documento
-          </Link>
-          {tipos.length > 0 ? (
-            <Link href="/documentos/novo" className={CLASSE_LINK_BOTAO}>
-              Novo documento
-            </Link>
-          ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <LinkSecundario href="/documentos/tipos">Tipos de documento</LinkSecundario>
+          {tipos.length > 0 ? <LinkDeCriar href="/documentos/novo">Novo documento</LinkDeCriar> : null}
         </div>
       </div>
-      <p className="mt-2 text-tinta-suave">Leis, resoluções, projetos, requerimentos e outros documentos da Câmara.</p>
+      <p className="mt-1.5 text-tinta-suave">Leis, resoluções, projetos, requerimentos e outros documentos da Câmara.</p>
 
       {textoDoParametro(busca.excluido) ? (
         <div className="mt-4">
@@ -63,13 +57,13 @@ export default async function Documentos({ searchParams }: PaginaProps) {
       ) : null}
 
       {tipos.length === 0 ? (
-        <p className="mt-6 cartao p-4 text-tinta-suave">
-          Antes do primeiro documento, cadastre os tipos que a Câmara usa (ex.: Lei Ordinária, Requerimento) em{' '}
-          <Link href="/documentos/tipos" className={CLASSE_LINK}>
-            Tipos de documento
-          </Link>
-          .
-        </p>
+        <EstadoVazio
+          icone="documento"
+          titulo="Cadastre os tipos de documento primeiro"
+          acao={<LinkDeCriar href="/documentos/tipos">Cadastrar tipos de documento</LinkDeCriar>}
+        >
+          Antes do primeiro documento, cadastre os tipos que a Câmara usa (ex.: Lei Ordinária, Requerimento).
+        </EstadoVazio>
       ) : (
         <>
           {/* `key` com o valor da URL: "Limpar" navega sem recarregar, e só remontando o campo ele volta ao padrão. */}
@@ -131,26 +125,32 @@ export default async function Documentos({ searchParams }: PaginaProps) {
                 Filtrar
               </button>
               {filtrando ? (
-                <Link href="/documentos" className={CLASSE_LINK}>
+                <Link href="/documentos" className={`${CLASSE_BOTAO} ${VARIANTES_DO_BOTAO.fantasma}`}>
                   Limpar
                 </Link>
               ) : null}
             </div>
           </form>
 
-          <p role="status" className="mt-6 text-tinta-suave">
-            {resultado.total === 0
-              ? filtrando
-                ? 'Nenhum documento com esses filtros.'
-                : 'Nenhum documento ainda. Comece pelo botão “Novo documento”.'
-              : `${resultado.total} ${resultado.total === 1 ? 'documento' : 'documentos'}.`}
-          </p>
+          {resultado.total === 0 ? (
+            <EstadoVazio
+              icone="documento"
+              titulo={filtrando ? 'Nenhum documento com esses filtros.' : 'Nenhum documento ainda.'}
+              acao={
+                filtrando ? <LinkLimparFiltros href="/documentos" /> : <LinkDeCriar href="/documentos/novo">Novo documento</LinkDeCriar>
+              }
+            >
+              {filtrando ? 'Tente outro tipo, ano ou palavra.' : 'Leis, resoluções e requerimentos aparecem no portal quando publicados.'}
+            </EstadoVazio>
+          ) : (
+            <ContagemDaLista>{`${resultado.total} ${resultado.total === 1 ? 'documento' : 'documentos'}.`}</ContagemDaLista>
+          )}
 
           {resultado.itens.length > 0 ? (
             <div className="mt-4 overflow-x-auto cartao">
               <table className="w-full border-collapse text-left text-sm">
                 <caption className="sr-only">Documentos do órgão, do mais recente ao mais antigo</caption>
-                <thead className="border-b border-linha bg-papel text-xs tracking-[0.06em] text-tinta-fraca uppercase">
+                <thead className="cabecalho-da-tabela">
                   <tr>
                     <th scope="col" className="px-4 py-2 font-semibold">
                       Documento
@@ -168,9 +168,9 @@ export default async function Documentos({ searchParams }: PaginaProps) {
                 </thead>
                 <tbody>
                   {resultado.itens.map((documento) => (
-                    <tr key={documento.id} className="border-t border-linha transition-colors hover:bg-papel align-top">
+                    <tr key={documento.id} className="border-t border-linha transition-colors hover:bg-stone-50 align-top">
                       <td className="px-4 py-3">
-                        <Link href={`/documentos/${documento.id}`} className={`font-medium ${CLASSE_LINK}`}>
+                        <Link href={`/documentos/${documento.id}`} className={CLASSE_LINK_DA_LISTA}>
                           {tituloDoDocumento({ tipo: documento.tipo.nome, numero: documento.numero, ano: documento.ano })}
                         </Link>
                         <span className="mt-1 line-clamp-2 block text-tinta-suave">{documento.ementa}</span>

@@ -5,16 +5,18 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  anosDaSecaoDaTransparencia,
   buscar,
+  buscarPaginasProprias,
   comOrgao,
   encontrarOrgaoIdPorHost,
   implantarOrgao,
   listarComissoes,
   listarDocumentos,
   listarEventosEntre,
+  listarItensDaTransparencia,
   listarNoticiasPublicadas,
   listarProximosEventos,
-  listarTransparencia,
   listarVereadores,
   obterArquivo,
   obterDocumento,
@@ -26,6 +28,9 @@ import {
   obterVereador,
   PAGINA_INICIAL,
   paginaPublicada,
+  paginasPropriasNoAr,
+  paginasPropriasPublicadas,
+  secoesPublicadasDaTransparencia,
   termosDeBusca,
 } from '../src';
 import { URLS_TESTE } from './ambiente';
@@ -84,11 +89,19 @@ describe('papel da vitrine', () => {
     expect((await listarDocumentos(V, {})).total).toBe(1);
     expect((await obterFiltrosDeDocumentos(V)).anos).toEqual([2026]);
     expect(await obterDocumento(V, 'lei', 2026, 1)).not.toBeNull();
-    expect(await listarTransparencia(V)).toHaveLength(1);
+    expect(await secoesPublicadasDaTransparencia(V)).toEqual([{ categoria: 'PESSOAL', total: 1, ultimaPublicacao: null }]);
+    expect((await listarItensDaTransparencia(V, 'PESSOAL')).itens.map((item) => item.titulo)).toEqual(['Folha']);
+    expect(await anosDaSecaoDaTransparencia(V, 'PESSOAL')).toEqual([]);
     expect((await obterArquivo(V, 'chave-da-vitrine'))?.tipo).toBe('image/jpeg');
     // A página inicial copiada na implantação; o rascunho não faz parte do que a vitrine lê.
     expect(await paginaPublicada(V, PAGINA_INICIAL)).toMatchObject({ template: 'camara', templateVersao: 1 });
     await expect(comOrgao(V, (tx) => tx.pagina.findFirst({ select: { rascunho: true } }))).rejects.toThrow(/permission denied/i);
+    // Páginas próprias (Fase 8a): o mapa do site e a busca leem `publicada` e `texto_busca`.
+    expect(await paginasPropriasPublicadas(V)).toEqual([]);
+    expect(await buscarPaginasProprias(V, termosDeBusca('historia'))).toEqual([]);
+    // Menu do portal (Fase 8b): a coluna do menu e as páginas próprias que ele usa.
+    expect(await comOrgao(V, (tx) => tx.orgaoConfig.findUnique({ where: { orgaoId: V }, select: { menu: true } }))).toEqual({ menu: null });
+    expect(await paginasPropriasNoAr(V, ['pagina-que-nao-existe'])).toEqual([]);
 
     const resultados = await buscar(V, termosDeBusca('orcamento'));
     expect(resultados.noticias?.total).toBe(1);
@@ -114,6 +127,9 @@ describe('papel da vitrine', () => {
     ).rejects.toThrow(/permission denied/i);
     await expect(comOrgao(V, (tx) => tx.membroComissao.deleteMany())).rejects.toThrow(/permission denied/i);
     await expect(comOrgao(V, (tx) => tx.membroMesaDiretora.deleteMany())).rejects.toThrow(/permission denied/i);
+    // As páginas, que o painel cria, publica, tira do ar e exclui (Fase 8a).
+    await expect(comOrgao(V, (tx) => tx.pagina.updateMany({ data: { publicada: false } }))).rejects.toThrow(/permission denied/i);
+    await expect(comOrgao(V, (tx) => tx.pagina.deleteMany())).rejects.toThrow(/permission denied/i);
     await expect(
       comOrgao(V, (tx) =>
         tx.arquivo.create({ data: { orgaoId: V, chave: 'x', caminho: 'x', nome: 'x', nomeOriginal: 'x', tipo: 'image/png', bytes: 1 } }),

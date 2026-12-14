@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  abrirSegredo,
   type AutorDaAlteracao,
   comOrgao,
   consultarSolicitacao,
@@ -110,7 +111,7 @@ describe('LGPD na vitrine', () => {
     registrada = { ...recebida, id: await idPeloProtocolo(A, recebida.protocolo) };
 
     const fila = await obterPrismaPlataforma().avisoEmail.findMany({ where: { orgaoId: A, referenciaId: registrada.id } });
-    expect(fila.map((aviso) => [aviso.tipo, aviso.segredo]).sort()).toEqual([
+    expect(fila.map((aviso) => [aviso.tipo, abrirSegredo(aviso.segredo)]).sort()).toEqual([
       ['NOVA_SOLICITACAO', null],
       ['SOLICITACAO_RECEBIDA', recebida.chave],
     ]);

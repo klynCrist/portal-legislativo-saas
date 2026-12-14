@@ -1,57 +1,40 @@
 import { Icone } from '@portal/ui';
 import Link from 'next/link';
-import { Brasao } from '@/components/Brasao';
-import { Iniciais } from '@/components/pagina';
+import { MarcaDaArea } from '@/components/Brasao';
 import { sair } from '@/lib/acoes-sessao';
-import type { MarcaDoOrgao } from '@/lib/orgao';
 
 interface CabecalhoProps {
-  /** Órgão ativo (white-label). Sem ele, mostra o `titulo`. */
-  marca?: MarcaDoOrgao | null;
-  titulo?: string;
+  titulo: string;
   usuario: { nome: string; email: string };
-  trocarOrgao?: boolean;
   superAdmin?: boolean;
 }
 
 const ACAO_DA_CONTA =
-  'inline-flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-tinta-suave transition-colors hover:bg-papel hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca';
+  'inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-tinta-suave transition-colors hover:bg-stone-100 hover:text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca';
 
-/** Topo do painel: o órgão ativo (brasão e nome) e a conta. As seções vêm na barra logo abaixo. */
-export function Cabecalho({ marca, titulo, usuario, trocarOrgao, superAdmin }: CabecalhoProps) {
+/** Topo das áreas sem barra lateral (Minha conta): a área, a volta ao painel e a saída. */
+export function Cabecalho({ titulo, usuario, superAdmin }: CabecalhoProps) {
   return (
-    <header className="border-b border-linha bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+    <header className="material sticky top-0 z-30 border-b border-linha bg-white/85 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          {marca ? (
-            <Brasao marca={marca} />
-          ) : (
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-marca text-white shadow-sm">
-              <Icone nome="camara" className="size-5" />
-            </span>
-          )}
+          <MarcaDaArea icone="escudo" tamanho={34} />
           <div className="min-w-0 leading-tight">
-            <p className="truncate font-semibold text-tinta">{marca?.nomeOficial ?? titulo}</p>
-            {marca && titulo ? <p className="mt-0.5 text-xs text-tinta-fraca">{titulo}</p> : null}
+            <p className="truncate text-sm font-semibold text-tinta">{titulo}</p>
+            <p className="mt-0.5 truncate text-xs text-tinta-fraca">{usuario.email}</p>
           </div>
         </div>
         <nav aria-label="Conta" className="flex flex-wrap items-center gap-1">
-          {trocarOrgao ? (
-            <Link href="/selecionar-orgao" className={ACAO_DA_CONTA}>
-              <Icone nome="camara" className="size-4" />
-              Trocar órgão
-            </Link>
-          ) : null}
+          <Link href="/" className={ACAO_DA_CONTA}>
+            <Icone nome="seta-esquerda" className="size-4" />
+            Voltar ao painel
+          </Link>
           {superAdmin ? (
             <Link href="/super-admin" className={ACAO_DA_CONTA}>
               <Icone nome="escudo" className="size-4" />
               Super Admin
             </Link>
           ) : null}
-          <Link href="/conta/seguranca" className={ACAO_DA_CONTA} title={usuario.email}>
-            <Iniciais nome={usuario.nome} tamanho="pequeno" pessoa />
-            <span className="max-w-[12rem] truncate">{usuario.nome}</span>
-          </Link>
           <form action={sair}>
             <button type="submit" className={ACAO_DA_CONTA}>
               <Icone nome="sair" className="size-4" />

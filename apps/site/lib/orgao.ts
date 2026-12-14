@@ -1,5 +1,6 @@
 import { enderecoDoArquivo } from '@portal/arquivos';
 import {
+  acessoBloqueado,
   comOrgao,
   encontrarOrgaoIdPorHost,
   MODULOS_NATIVOS,
@@ -8,6 +9,7 @@ import {
   RESUMO_DA_IMAGEM,
   type ResumoDaImagem,
 } from '@portal/db';
+import { lerMenu, type MenuDoPortal } from '@portal/db/menu';
 import { type TemaAcessivel, temaAcessivel } from '@portal/ui';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -36,6 +38,10 @@ export interface OrgaoDaVitrine {
   tema: TemaAcessivel;
   /** Ouvidoria e e-SIC no portal ou em outro sistema (contrato). */
   modulos: ModulosDoOrgao;
+  /** Contrato bloqueado ou encerrado (ou suspenso com o prazo vencido): só a página de indisponibilidade. */
+  bloqueado: boolean;
+  /** Menu do cabeçalho montado no painel (Fase 8b); `null` usa o padrão do template. */
+  menu: MenuDoPortal | null;
 }
 
 /** O brasão aparece pequeno (cabeçalho, rodapé): a versão de 480 px, quando existe, basta. */
@@ -52,7 +58,7 @@ export const resolverOrgao = cache(async (host: string): Promise<OrgaoDaVitrine 
     await tx.orgaoConfig.findUnique({ where: { orgaoId }, include: { brasaoArquivo: { select: RESUMO_DA_IMAGEM } } }),
     await tx.contrato.findFirst({
       orderBy: { criadoEm: 'desc' },
-      select: { ouvidoria: true, ouvidoriaLink: true, esic: true, esicLink: true },
+      select: { status: true, bloqueioEm: true, ouvidoria: true, ouvidoriaLink: true, esic: true, esicLink: true },
     }),
   ]);
   if (!config) return null;
@@ -77,13 +83,18 @@ export const resolverOrgao = cache(async (host: string): Promise<OrgaoDaVitrine 
     templateVersao: config.templateVersao,
     tema: temaAcessivel(config.corPrimaria, config.corDestaque),
     modulos: contrato ? modulosDoContrato(contrato) : MODULOS_NATIVOS,
+    bloqueado: acessoBloqueado(contrato),
+    menu: lerMenu(config.menu),
   };
 });
 
 /** Para as páginas de [host]: o órgão do host ou 404. */
 export async function exigirOrgao(params: Promise<{ host: string }>): Promise<OrgaoDaVitrine> {
   const orgao = await resolverOrgao((await params).host);
-  if (!orgao) notFound();
+  // Portal bloqueado também para aqui: o layout mostra a página de indisponível, e o conteúdo
+  // da página nem é buscado. Sem isso, o Next desenhava a página mesmo sem o layout mostrá-la,
+  // e ela ia escondida nos dados da resposta.
+  if (!orgao || orgao.bloqueado) notFound();
   return orgao;
 }
 
@@ -93,5 +104,7 @@ export async function exigirOrgao(params: Promise<{ host: string }>): Promise<Or
  */
 export async function orgaoDaRequisicao(): Promise<OrgaoDaVitrine | null> {
   const host = normalizarHost((await headers()).get('host'));
-  return host ? resolverOrgao(host) : null;
+  const orgao = host ? await resolverOrgao(host) : null;
+  // Portal bloqueado: os formulários recusam como se o órgão não existisse.
+  return orgao && !orgao.bloqueado ? orgao : null;
 }

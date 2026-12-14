@@ -20,7 +20,8 @@ interface Contexto {
 export async function GET(_requisicao: Request, { params }: Contexto) {
   const { host, chave, caminho } = await params;
   const orgao = await resolverOrgao(host);
-  if (!orgao || caminho.length > 2) return arquivoNaoEncontrado();
+  // Portal bloqueado: os arquivos também ficam indisponíveis.
+  if (!orgao || orgao.bloqueado || caminho.length > 2) return arquivoNaoEncontrado();
 
   const arquivo = await obterArquivo(orgao.id, chave);
   if (!arquivo) return arquivoNaoEncontrado();

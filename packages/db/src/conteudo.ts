@@ -1,4 +1,4 @@
-import { RESUMO_DA_IMAGEM, RESUMO_DO_ARQUIVO } from './arquivos';
+import { RESUMO_DA_IMAGEM } from './arquivos';
 import { comOrgao } from './orgao';
 
 export const NOTICIAS_POR_PAGINA = 9;
@@ -41,6 +41,7 @@ export async function obterNoticiaPublicada(orgaoId: string, slug: string) {
   return comOrgao(orgaoId, (tx) =>
     tx.noticia.findFirst({
       where: { slug, ...visivelNaVitrine() },
+      omit: { textoNormalizado: true },
       include: { categoria: { select: { nome: true, slug: true } }, imagemArquivo: { select: RESUMO_DA_IMAGEM } },
     }),
   );
@@ -153,29 +154,3 @@ export async function listarProximosEventos(orgaoId: string, aPartirDe: Date, li
     }),
   );
 }
-
-// --- Transparência ----------------------------------------------------------
-
-/** Itens publicados, na ordem das seções (enum `CategoriaTransparencia`); arquivos mais novos primeiro. */
-export async function listarTransparencia(orgaoId: string) {
-  return comOrgao(orgaoId, (tx) =>
-    tx.itemTransparencia.findMany({
-      where: { publicado: true },
-      orderBy: [{ categoria: 'asc' }, { ordem: 'asc' }, { data: { sort: 'desc', nulls: 'last' } }, { titulo: 'asc' }],
-      select: {
-        id: true,
-        categoria: true,
-        titulo: true,
-        descricao: true,
-        url: true,
-        formato: true,
-        bytes: true,
-        referencia: true,
-        data: true,
-        arquivo: { select: RESUMO_DO_ARQUIVO },
-      },
-    }),
-  );
-}
-
-export type ItemDeTransparencia = Awaited<ReturnType<typeof listarTransparencia>>[number];
